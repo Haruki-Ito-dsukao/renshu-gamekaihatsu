@@ -209,6 +209,11 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .dd{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;background:var(--text);color:var(--ink);font-family:var(--font-num);font-weight:700;font-size:17px}
 .outcome{margin:0;font-size:14px;line-height:1.7}
 .brief p{margin:0 0 8px;font-size:14px}
+.wlist{display:flex;flex-direction:column;gap:6px}
+.wbtn{display:flex;flex-direction:column;gap:2px;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;font-size:14px;cursor:pointer}
+.wbtn[aria-pressed="true"]{border:2px solid var(--own);background:#2a1d18}
+.tchip small{display:block;font-size:10.5px;color:var(--muted);font-weight:400}
+.tchip[aria-pressed="true"] small{color:var(--ink)}
 .uhead .mini{width:30px;height:40px;object-fit:cover;object-position:top;border-radius:4px;background:#090f17}
 
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -464,57 +469,110 @@ const SK={
   ikoma:['飛刃・極','飛刃の射程+1.5、威力1.35倍・命中+6'],
 };
 const F='';
-// 所属：取れるスキル・装備と戦い方の傾向が変わる。自分の所属のスキル・装備は安く、他の所属のものは高い
-const AFF={
-  taisaku:{n:'特異事案対策室',c:'#7fb2ff',d:'警察の裏部署。銃器と連携、数で押す。援護・足止め・集中射撃が得意',
-    eq:['hg_ast','hg_hnd','ar_ast','ar_hnd','ar_met','sg_ast','gl_met','silencer','lead','star','dummy','escudo'],
-    sk:['shootLink','pinShoot','quick','pistolApt','dpistol','sgApt','wshot','glApt','escortApt','silApt']},
-  kyuka:{n:'退魔の旧家',c:'#e8c25a',d:'代々怪異を祓ってきた術者の家系。霊刀と結界で、前に立って斬り祓う',
-    eq:['kogetsu','spear','senku','genyo','raygust','thruster','escudo','asteroid','meteora'],
-    sk:['kogetsuApt','ukedachi','genyoApt','nitoryu','ikoma','thrCharge','escAtk','meleeLink','escortApt','learning']},
-  tantei:{n:'調査事務所',c:'#9ad6a0',d:'探偵・記者の民間人。情報で戦う。遠くから撃ち、隠れ、罠を張る',
-    eq:['hg_ast','egret','lightning','cham','dummy','star','spider','silencer'],
-    sk:['hearing','intuition','precise','harass','mobSnipe','cling','chamApt','spiderApt','stealthShot','foresight']},
-  gojo:{n:'異能者互助会',c:'#ff8a6a',d:'生まれつき力を持つはぐれ者の集まり。身体強化と高い機動力で斬り込む',
-    eq:['scorpion','gh','kogetsu','asteroid','viper','cham'],
-    sk:['scorpApt','ghStrike','ghMove','legs','mantis','kanjou','decoy','mixFA','learning','intuition']},
-  minzoku:{n:'民俗学研究会',c:'#c49bff',d:'怪異を「理解」して挑む研究者。符で追い詰め、弱らせ、封じる',
-    eq:['hound','viper','meteora','asteroid','lead','star','tele','escudo'],
-    sk:['leadHound','birdcage','compFA','trionL','foresight','shootLink','tpApt','liar','pinShoot','precise']},
-  keiyaku:{n:'契約者',c:'#ff5d8f',d:'怪異と取り引きして力を得た者。霊力の上限が高く強力だが、代償の癖がある',
-    eq:['ibis','meteora','scorpion','asteroid','cham','gh'],
-    sk:['trionPress','trionXL','vital','sleepLearn','aftoWar','trionL','mantis','unstShoot'],trMax:40},
+/* ---- 武器：1人1つ。種類ごとに仕組みが違う ----
+   ammo=弾数（撃ち切ると次のターンの初めに装填）、stand=移動中は撃てず撃つと足が止まる、curse=振るたびにHPを削る、
+   shiki=式神（使い魔）を1体連れていく、parry=正面の斬撃を受け流す */
+Object.assign(TRIG,{
+  tekko:{n:'異能の拳',k:'blade',r:1.2,arc:200,ap:2,acc:12,pw:u=>u.atk+1},
+  jugu:{n:'妖刀',k:'blade',r:1.5,arc:160,ap:3,acc:12,pw:u=>u.atk+6,curse:1},
+  jusou:{n:'呪詛',k:'shoot',r:5,arc:100,ap:3,acc:6,pw:u=>u.atk*.3+u.tr*.8+4,curse:1},
+  shiki:{n:'式神札',k:'shoot',r:3,arc:160,ap:3,acc:10,homing:1,pw:u=>u.tr*.6+2,shiki:1},
+  kami:{n:'噛みつき',k:'blade',r:1.5,arc:180,ap:3,acc:10,pw:u=>u.atk+1,foe:1},
+});
+Object.assign(TRIG.kogetsu,{n:'刀',parry:1});
+Object.assign(TRIG.spear,{n:'槍'});
+Object.assign(TRIG.hound,{n:'追尾符'});
+Object.assign(TRIG.meteora,{n:'爆符'});
+Object.assign(TRIG.egret,{n:'狙撃銃',ammo:3,stand:1});
+Object.assign(TRIG.hg_ast,{n:'拳銃',ammo:6});
+Object.assign(TRIG.ar_ast,{n:'短機関銃',ammo:4});
+Object.assign(TRIG.sg_ast,{n:'散弾銃',ammo:3,near:1});
+const AMX={reload:4};// 弾を撃ち切ったら、次のターンの初めの装填に行動力4
+const WDESC={
+  kogetsu:'近接。正面からの斬撃を受け流せる（受けの構えでなくても）',spear:'近接。間合いが長い（2.2マス）が、扇は狭い',tekko:'近接。間合いは短いが、ほぼ全方位に届き、行動力2で連打できる',
+  hg_ast:'弾6発。軽く、近い距離で取り回しがいい',ar_ast:'弾4発。射程4.5で威力も高いが、すぐ撃ち切る',sg_ast:'弾3発。近いほど威力が上がる（隣なら1.3倍）',
+  egret:'弾3発・射程8.5。移動中は撃てず、撃つとその場で足が止まる。撃つと位置を気取られる',
+  hound:'術。相手を追いかけて当たる（霊感で捉えた相手にも撃てる）',meteora:'術。着弾点のまわりにも爆風が届く',
+  shiki:'術。近くの相手を符で撃つ。戦闘開始時に式神（小さな使い魔）を1体連れていく',
+  jugu:'近接・強力。振るたびに自分のHPが1減る',jusou:'術・強力。撃つたびに自分のHPが1減る',
 };
-const COMMON_EQ=['shield','bag','hg_ast'];
-// [名前, 盤面表示, [行動力,霊力,攻撃,防御,回避,援護,技術], メイン4枠, サブ4枠, スキル, 3, 3]
+// 技：4枠。発動する技はそのターンに1つだけ選べ、気力を使う
+// slot：S=発動（このターンに選ぶ）、M=武器に付く、P=持っているだけで効く
+const TECH={
+  kekkai:{n:'結界',ref:'shield',slot:'S',ki:1,d:'正面180度に結界を張り、受けるダメージを減らす'},
+  ishikabe:{n:'石壁の術',ref:'escudo',slot:'S',ki:2,d:'正面90度に硬い石の壁を立てる'},
+  ongyo:{n:'隠形',ref:'bag',slot:'S',ki:1,d:'気配を消し、相手の霊感に捉えられなくなる'},
+  onshin:{n:'隠身',ref:'cham',slot:'S',ki:2,d:'姿を消す。自動攻撃の対象にならない（武器も使えない）'},
+  juatsu:{n:'重圧の呪',ref:'lead',slot:'S',ki:2,d:'銃・術の攻撃が呪いをまとい、当てた相手の行動力を4削る（ダメージはない）',need:['gun','snipe','shoot']},
+  tsuiseki:{n:'追跡札',ref:'star',slot:'S',ki:1,d:'銃・術で当てた相手を、次のターンまで味方全員が見られる',need:['gun','shoot']},
+  shoon:{n:'消音',ref:'silencer',slot:'S',ki:1,d:'銃・術の攻撃が静かになる（「暗殺」と組み合わせる）',need:['gun','shoot']},
+  koushi:{n:'鋼糸',ref:'spider',slot:'S',ki:2,d:'移動の終わりに周り3×3へ糸を張る。相手は入るのに行動力+1'},
+  hijin:{n:'飛刃',ref:'senku',slot:'M',d:'刀・槍の斬撃を飛ばす（射程3.2）',need:['kogetsu','spear']},
+  yuragi:{n:'揺らぎ刃',ref:'genyo',slot:'M',d:'刀・槍の命中+10',need:['kogetsu','spear']},
+  chouyaku:{n:'跳躍',ref:'gh',slot:'P',d:'段差を4段まで跳べる'},
+  teni:{n:'転移',ref:'tele',slot:'P',d:'1ターンに1回、見通しの通る4マス以内へ瞬間移動（行動力3）'},
+  otori:{n:'囮人形',ref:'dummy',slot:'P',d:'作戦中に、相手の霊感に偽の気配（◇）を置ける'},
+};
+for(const k of Object.keys(SK))if(!TECH[k])TECH[k]={n:SK[k][0],sk:k,slot:'K',d:SK[k][1]};
+// 所属：使える武器と、安く覚えられる技
+const AFF={
+  taisaku:{n:'特異事案対策室',c:'#7fb2ff',d:'警察の裏部署。銃と連携、数で押す。足止めと集中射撃が得意',
+    w:['hg_ast','ar_ast','sg_ast','egret'],t:['kekkai','tsuiseki','juatsu','shoon','otori','shootLink','pinShoot','quick','pistolApt','sgApt','escortApt']},
+  kyuka:{n:'退魔の旧家',c:'#e8c25a',d:'代々怪異を祓ってきた術者の家系。刀と結界で、前に立って斬り祓う',
+    w:['kogetsu','spear','hound'],t:['hijin','yuragi','kekkai','ishikabe','kogetsuApt','ukedachi','genyoApt','meleeLink','escortApt','ikoma']},
+  tantei:{n:'調査事務所',c:'#9ad6a0',d:'探偵・記者の民間人。情報で戦う。遠くから撃ち、隠れ、罠を張る',
+    w:['hg_ast','egret','shiki'],t:['ongyo','onshin','koushi','otori','tsuiseki','shoon','hearing','intuition','precise','cling','stealthShot','mobSnipe']},
+  gojo:{n:'異能者互助会',c:'#ff8a6a',d:'生まれつき力を持つはぐれ者。高い機動力で懐に飛び込む',
+    w:['tekko','kogetsu','spear'],t:['chouyaku','ongyo','legs','ghStrike','ghMove','kanjou','decoy','learning','intuition']},
+  minzoku:{n:'民俗学研究会',c:'#c49bff',d:'怪異を「理解」して挑む研究者。符で追い詰め、弱らせ、封じる',
+    w:['hound','meteora','shiki'],t:['juatsu','tsuiseki','teni','ishikabe','kekkai','leadHound','trionL','foresight','liar','shootLink']},
+  keiyaku:{n:'契約者',c:'#ff5d8f',d:'怪異と取り引きして力を得た者。呪具は強いが、使うたびに身を削る',
+    w:['jugu','jusou','tekko'],t:['onshin','chouyaku','trionPress','trionXL','vital','sleepLearn','aftoWar','trionL'],trMax:40},
+};
+const XPT={maxTech:4};
+// [名前, 盤面表示, [行動力,霊力,攻撃,防御,回避,援護,技術], 武器側, 技側, スキル, 3, 3]
 const MEM={
-  npc_shiraishi:['白石 由紀','白',[15,12,6,6,6,7,8],['hound','asteroid','shield',F],['meteora',F,'shield','bag'],['shootLink','trionL'],3,3],
-  npc_hattori:['服部 春彦','服',[15,7,9,7,7,6,8],['kogetsu','senku','shield',F],['asteroid',F,'shield','bag'],['kogetsuApt','ukedachi'],3,3],
-  kai_oni:['鬼（首魁）','鬼',[15,22,12,10,6,6,8],['club','youki',F,F],['club','youki',F,F],['aftoWar','learning'],3,3],
-  kai_kamaitachi:['鎌鼬','鼬',[18,8,8,5,10,5,8],['claw','gh',F,F],['claw','youki',F,F],['legs','ghStrike'],3,3],
-  kai_tengu:['天狗','天',[15,10,8,6,7,6,9],['wind','gh','youki',F],['wind','bag','youki',F],['shootLink','ghMove'],3,3],
-  kai_nekomata:['猫又','猫',[16,8,8,5,8,5,8],['claw','cham','youki',F],['claw','bag','youki',F],['chamApt','decoy'],3,3],
-  tai_aizawa:['相沢 豹子','相',[15,8,9,8,7,9,9],['ar_ast','ar_met','shield',F],['hg_ast','silencer','shield','bag'],['shootLink','escortApt'],3,3],
-  tai_tada:['多田 勇','多',[15,7,8,8,7,7,7],['sg_ast','shield',F,F],['hg_ast','shield','bag',F],['sgApt','wshot'],3,3],
-  tai_washio:['鷲尾 剛','鷲',[13,7,8,7,5,6,10],['egret','lightning','shield',F],['bag','shield',F,F],['precise','harass'],3,3],
+  npc_shiraishi:['白石 由紀','白',[15,12,6,6,6,7,8],['hound'],['kekkai','ongyo'].map(k=>TECH[k].ref),['shootLink','trionL'],3,3],
+  npc_hattori:['服部 春彦','服',[15,7,9,7,7,6,8],['kogetsu','senku'],['shield','bag'],['kogetsuApt','ukedachi'],3,3],
+  kai_oni:['鬼（首魁）','鬼',[15,22,11,10,6,6,8],['club'],['youki'],['aftoWar','learning'],3,3],
+  kai_kamaitachi:['鎌鼬','鼬',[18,8,7,5,10,5,8],['claw','gh'],['youki'],['legs','ghStrike'],3,3],
+  kai_tengu:['天狗','天',[15,10,7,6,7,6,9],['wind','gh'],['bag','youki'],['shootLink','ghMove'],3,3],
+  kai_nekomata:['猫又','猫',[16,8,7,5,8,5,8],['claw'],['cham','youki'],['chamApt','decoy'],3,3],
+  tai_aizawa:['相沢 豹子','相',[15,8,9,8,7,9,9],['ar_ast'],['shield','silencer'],['shootLink','escortApt'],3,3],
+  tai_tada:['多田 勇','多',[15,7,8,8,7,7,7],['sg_ast'],['shield','bag'],['sgApt'],3,3],
+  tai_washio:['鷲尾 剛','鷲',[13,7,8,7,5,6,10],['egret'],['bag','shield'],['precise','harass'],3,3],
+  shikigami:['式神','式',[16,4,6,4,9,4,6],['kami'],[],[],3,3],
 };
 // 立ち絵（ななみゆきさんの素材を縮小したもの）
 const PORT={npc_shiraishi:'images/npc_shiraishi.png',npc_hattori:'images/npc_hattori.png',kai_oni:'images/yk_oni.png',kai_kamaitachi:'images/yk_kamaitachi.png',kai_tengu:'images/yk_tengu.png',kai_nekomata:'images/yk_nekomata.png',
   tai_aizawa:'images/npc_aizawa.png',tai_tada:'images/npc_police.png',tai_washio:'images/npc_jieikan.png'};
 const PC_PORTS=['pc01','pc02','pc03','pc04','pc05','pc06','pc07','pc08','pc09','pc10','pc11','pc12','pc13','pc14'];
+// キャラ（保存データ）→ 戦闘用の [武器側, 技側, スキル]
+function charLoadout(c){
+  const tech=(c.tech||[]).filter(k=>TECH[k]);
+  const M=[c.w,...tech.filter(k=>TECH[k].slot==='M').map(k=>TECH[k].ref)];
+  const S=tech.filter(k=>TECH[k].slot==='S'||TECH[k].slot==='P').map(k=>TECH[k].ref);
+  const sk=tech.filter(k=>TECH[k].slot==='K').map(k=>TECH[k].sk);
+  return{M,S,sk};}
+// 旧形式（メイン4・サブ4）のキャラを、武器1つ＋技に直す
+function migrateChar(c){if(c.w)return c;
+  const all=[...(c.M||[]),...(c.S||[])].filter(Boolean);
+  const wl=Object.values(AFF).flatMap(a=>a.w);
+  c.w=all.find(t=>wl.includes(t))||(AFF[c.aff]?AFF[c.aff].w[0]:'kogetsu');
+  c.tech=(c.sk||[]).filter(k=>TECH[k]).slice(0,XPT.maxTech);c.unlW=[];delete c.M;delete c.S;delete c.sk;return c;}
 const HELP=[];
+
 /* ---- 事務所（作ったキャラクター）：この端末に保存 ---- */
 const CKEY='yakyo-chars-v1';
 const MK_P=[['tr','霊力',1,24],['atk','攻撃',1,15],['def','防御・援護',1,15],['mob','機動',1,12],['tec','技術',1,15],['cmd','指揮',1,10]];
 const pMax=(c,k)=>{const d=MK_P.find(x=>x[0]===k);return k==='tr'&&AFF[c.aff]&&AFF[c.aff].trMax?AFF[c.aff].trMax:d[3];};
-function loadCustomStore(){try{const o=JSON.parse(localStorage.getItem(CKEY)||'{}');return{chars:Array.isArray(o.chars)?o.chars:[],team:[]};}catch(e){return{chars:[],team:[]};}}
+function loadCustomStore(){try{const o=JSON.parse(localStorage.getItem(CKEY)||'{}');return{chars:Array.isArray(o.chars)?o.chars.map(migrateChar):[],team:[]};}catch(e){return{chars:[],team:[]};}}
 function saveCustomStore(o){try{localStorage.setItem(CKEY,JSON.stringify({chars:o.chars}));return true;}catch(e){return false;}}
 const mkStats=p=>[p.mob+8,p.tr,p.atk,p.def,p.mob,Math.floor((p.def+p.cmd)/2+.5),p.tec];
 function registerCustom(){
   for(const k of Object.keys(MEM))if(k.startsWith('c_')){delete MEM[k];delete PORT[k];}
-  for(const c of loadCustomStore().chars){if(c.lost)continue;const id='c_'+c.id;
-    const ok=t=>!t||(TRIG[t]&&!TRIG[t].virt)?t||'':'';
-    MEM[id]=[c.name,c.s,mkStats(c.p),c.M.map(ok),c.S.map(ok),c.sk.filter(k=>SK[k]),3,3];PORT[id]='images/'+c.port+'.png';}
+  for(const c of loadCustomStore().chars){migrateChar(c);if(c.lost)continue;const id='c_'+c.id,L=charLoadout(c);
+    MEM[id]=[c.name,c.s,mkStats(c.p),L.M,L.S,L.sk,3,3];PORT[id]='images/'+c.port+'.png';}
 }
 const customIds=()=>Object.keys(MEM).filter(k=>k.startsWith('c_'));
 const helpPool=()=>customIds();
@@ -885,7 +943,7 @@ function sideVision(M,side){
     if(!seen)for(const a of mine){
       if(has(a,'hearing')&&dist(a,e)<=10){seen=true;break;}
       if(!ch&&canSee(M,a,e.x,e.y)){seen=true;break;}}
-    if(seen)vis.add(e.uid);else if(ch||!isAct(e,'bag'))radar.add(e.uid);
+    if(seen)vis.add(e.uid);else if((ch||!isAct(e,'bag'))&&mine.some(a=>dist(a,e)<=senseR(a,e)))radar.add(e.uid);
     else if(mine.some(a=>has(a,'kanjou')&&e.mid!=='kuga'&&canSee(M,e,a.x,a.y)))radar.add(e.uid);}
   const fake=(M.dummies||[]).filter(d=>d.side!==side).map(d=>({id:d.id,x:d.x,y:d.y}));
   // オペレーター支援：人数が少ない部隊ほどオペレーターの手が空き、近くでバッグワームを使う敵の気配を知らせてくれる（3×3マスのどこか）
@@ -934,29 +992,31 @@ function profiles(u){
   const tb=has(u,'trionXL')?2:has(u,'trionL')?1:0;
   for(const sd of SIDES){
     const t=live(u,sd);
-    if(t==='escudo'&&has(u,'escAtk'))out.push({sd,t,n:'エスクード攻撃',k:'esc',r:3,arc:TRIG.escudo.arc||120,ap:3,acc:20,pw:0,esc:1,arcShot:1});
+    if(t==='escudo'&&has(u,'escAtk'))out.push({sd,t,n:'石壁崩し',k:'esc',r:3,arc:TRIG.escudo.arc||120,ap:3,acc:20,pw:0,esc:1,arcShot:1});
     if(!isAtk(t))continue;
     const T=TRIG[t],ot=live(u,other(sd));
+    if(T.ammo&&(u.ammo==null?T.ammo:u.ammo)<=0)continue;// 弾切れ
+    if(T.stand&&u.path&&u.path.length)continue;// 狙撃銃は移動中に撃てない
     const p={sd,t,n:T.n,k:T.k,r:T.r,arc:T.arc,ap:T.ap,acc:T.acc,homing:T.homing,splash:T.splash,splashR:T.splash?1+tb:0,arcShot:T.arcShot,pierce:T.pierce,pw:T.pw(u)};
     if(T.k==='shoot'||T.k==='gun')p.r+=tb;
     if(T.k==='blade'&&has(u,'ghStrike')&&hasT(u,'gh'))p.r+=1;
     if(T.k==='snipe'&&has(u,'precise'))p.r+=1;
     if(t==='raygust'&&sideHas(u,sd,'thruster')){p.r=2.3;p.pw+=2;p.n='レイガスト＋スラスター';if(has(u,'thrCharge'))p.acc+=10;}
-    if(isKog(t)&&sideHas(u,sd,'genyo')){p.acc+=10;p.n=t==='spear'?'幻踊弧月（槍）':'幻踊弧月';if(has(u,'genyoApt'))p.pw+=2;}
+    if(isKog(t)&&sideHas(u,sd,'genyo')){p.acc+=10;p.n='揺らぎ'+T.n;if(has(u,'genyoApt'))p.pw+=2;}
     if(t==='kogetsu'&&has(u,'exAtk'))p.acc+=10;
     if(t.startsWith('hg_')&&has(u,'pistolApt'))p.pw+=1;
-    if(ot==='lead'&&['gun','snipe','shoot'].includes(T.k)){p.lead=4;p.splash=0;p.splashR=0;p.acc-=15;p.n='鉛弾'+T.n;
-      if(t==='lightning'&&has(u,'leadSnipe')){p.r=10;p.acc=12;p.n='鉛弾狙撃';}
-      if(t==='hound'&&has(u,'leadHound')){p.r=4;p.acc=22;p.n='鉛弾追尾弾';}}
+    if(ot==='lead'&&['gun','snipe','shoot'].includes(T.k)){p.lead=4;p.splash=0;p.splashR=0;p.acc-=15;p.n='重圧の'+T.n;
+      if(t==='lightning'&&has(u,'leadSnipe')){p.r=10;p.acc=12;p.n='重圧狙撃';}
+      if(t==='hound'&&has(u,'leadHound')){p.r=4;p.acc=22;p.n='重圧の追尾符';}}
     if(ot==='star'&&(T.k==='gun'||T.k==='shoot'))p.star=1;
-    if(ot==='silencer'&&(T.k==='gun'||T.k==='shoot')){p.silenced=1;p.n+='（サイレンサー）';}
+    if(ot==='silencer'&&(T.k==='gun'||T.k==='shoot')){p.silenced=1;p.n+='（消音）';}
     out.push(p);
     // 鉛弾（改）：同じ側の拳銃で鉛弾も撃てる
-    if(t.startsWith('hg_')&&sideHas(u,sd,'leadKai')&&!p.lead)out.push(Object.assign({},p,{lead:4,splash:0,splashR:0,acc:p.acc-15,n:'鉛弾（改）：'+T.n}));
-    if(isKog(t)&&sideHas(u,sd,'senku'))out.push(Object.assign({},p,{n:has(u,'ikoma')?'生駒旋空':t==='spear'?'旋空弧月（槍）':'旋空弧月',r:3.2+(has(u,'ikoma')?1.5:0),arc:70,ap:T.ap+1,acc:p.acc-5+(has(u,'ikoma')?IKX.acc:0),pw:(u.atk+2)*(has(u,'ikoma')?IKX.pw:1)}));
+    if(t.startsWith('hg_')&&sideHas(u,sd,'leadKai')&&!p.lead)out.push(Object.assign({},p,{lead:4,splash:0,splashR:0,acc:p.acc-15,n:'重圧弾：'+T.n}));
+    if(isKog(t)&&sideHas(u,sd,'senku'))out.push(Object.assign({},p,{n:has(u,'ikoma')?'飛刃・極':'飛刃',r:3.2+(has(u,'ikoma')?1.5:0),arc:70,ap:T.ap+1,acc:p.acc-5+(has(u,'ikoma')?IKX.acc:0),pw:(u.atk+2)*(has(u,'ikoma')?IKX.pw:1)}));
   }
   if(has(u,'mantis')&&live(u,'M')==='scorpion'&&live(u,'S')==='scorpion')
-    out.push({sd:'MS',t:'scorpion',n:'マンティス',k:'blade',r:2.6,arc:120,ap:5,acc:5,pierce:.5,pw:(u.atk+2)*1.7});
+    out.push({sd:'MS',t:'scorpion',n:'双爪',k:'blade',r:2.6,arc:120,ap:5,acc:5,pierce:.5,pw:(u.atk+2)*1.7});
   return out;
 }
 const wireCost=u=>has(u,'spiderApt')?1:2;
@@ -1019,6 +1079,10 @@ function guardVal(e,a,p){
   // 狙撃銃を構えたまま斬りかかられると、片手のシールドではさばききれない（近接防御スキルがあれば別）
   if(p&&p.k==='blade'&&dist(e,a)<=2.5&&SIDES.some(sd=>{const t=live(e,sd);return!!t&&TRIG[t].k==='snipe';})&&!closeDefOn(e))g*=SN_CQ.gmul;
   if(p&&p.k==='blade'&&closeDefOn(e))g=Math.max(g,effDef(e)+3);
+  // 受けの構え：結界などの技と重なる（大きい方＋小さい方の半分）
+  if(e.stance==='grd'&&inFanXY(e,a.x,a.y,STX.grdArc)){const gs=STX.grd+effDef(e)*STX.grdK+e.tr*STX.grdTr;g=Math.max(g,gs)+Math.min(g,gs)*STX.stack;}
+  {const w=TRIG[live(e,'M')];if(p&&p.k==='blade'&&w&&w.parry&&inFanXY(e,a.x,a.y,w.arc,faceOf(e,'M')))g=Math.max(g,effDef(e)+2);}
+  if(e.stance==='atk')g*=STX.atkGuard;
   if(has(e,'ukedachi')&&p.k==='blade')for(const sd of SIDES){const t=live(e,sd);if(t&&TRIG[t].k==='blade'&&inFanXY(e,a.x,a.y,TRIG[t].arc,faceOf(e,sd)))g=Math.max(g,effDef(e)+3);}
   return g;
 }
@@ -1041,14 +1105,31 @@ function pointPlan(M,u){
       const s=(direct?10:5)+P.pw*.1-c*.3;
       if(!best||s>best.s)best={p:P,e:e.uid,cost:c,s};}}
   return best;}
+// 構え：攻め（命中・威力↑、守り↓）／受け（正面の攻撃を減らす）／避け（当たりにくいが、自分の攻撃も当たりにくい）
+const STX={acc:{atk:10,eva:-10},eva:{eva:15},pw:{atk:1.15},grd:4,grdK:.8,grdTr:.2,grdArc:180,atkGuard:.5,stack:.5};
+const STN={atk:'攻め',grd:'受け',eva:'避け'};
+// 気力：技を使うと減る。ターンごとに少しだけ戻る
+const KIX={base:4,trDiv:4,regen:1};
+const kiMax=u=>KIX.base+Math.floor(u.tr/KIX.trDiv);
+const KI={};for(const k in TECH)if(TECH[k].ki)KI[TECH[k].ref]=TECH[k].ki;
+const REFN={};for(const k in TECH)if(TECH[k].ref)REFN[TECH[k].ref]=TECH[k].n;
+// 霊感：気配（◇）が分かる距離
+const SNX={base:5,kai:3,loud:3,trDiv:6};
+const isKai=u=>String(u.mid).startsWith('kai_');
+const senseR=(a,e)=>SNX.base+(isKai(a)?SNX.kai:0)+(isKai(e)?SNX.loud:0)+Math.floor(a.tr/SNX.trDiv);
+function aiStance(M,side,onlyUid){
+  for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
+    const r=roleOf(u),hp=u.hp/u.maxhp;
+    u.stance=hp<.35?'eva':(r==='A'&&hp>.5)?'atk':'grd';}}
 // 怪異の弱点：調べて分かっていれば、自分の陣営の攻撃がその種類で強くなる
 function weakMul(M,a,e,P){const W=M.weak;if(!W||!W.known||a.side!=='P'||!W.mids.includes(e.mid))return 1;return W.kinds.includes(P.k)?W.mul:1;}
 function doAttack(M,a,pl,ev,dmg,reg,link){
   const e=byId(M,pl.e),P=pl.p;a.lastShot=M.turn;
   // オペレーター支援：狙撃は弾道から撃った位置を割り出され、そのターンの間は撃った隊員が見える（1人部隊は次のターンまで）
   if(M.rw&&OPX.rev&&P.k==='snipe'){M.opRev=M.opRev||{};for(const sd of sidesOf(M)){if(sd===a.side)continue;const L=opLevel(M,sd);if(L>0){(M.opRev[sd]=M.opRev[sd]||{})[a.uid]=M.turn+(L>=2?1:0);M.ovc=null;}}}
-  if(P.drop){a.chamOff=true;const k=slotKey(P.sd);a[k]=P.t;ev.push({k:'note',uid:a.uid,side:a.side,txt:lbl(a)+' カメレオン解除'});}
+  if(P.drop){a.chamOff=true;const k=slotKey(P.sd);a[k]=P.t;ev.push({k:'note',uid:a.uid,side:a.side,txt:lbl(a)+' 隠身を解いた'});}
   a.cur-=pl.cost;a.engaged=1;e.engaged=1;
+  {const T=TRIG[P.t];if(T&&!P.esc){if(T.ammo){if(a.ammo==null)a.ammo=T.ammo;a.ammo--;}if(T.curse&&a.hp>1)a.hp-=T.curse;if(T.stand)a.path=[];}}
   const kjM=has(e,'kanjou')?(a.mid==='kuga'?KJX.kugaMul:1):0,kj=kjM>0;const aw=aware(e,a),ix=has(e,'intuition')||kj,dd=dist(a,e),cov=coverOf(M,e,a,P);
   const clk=M.turn*TICKS+M.tick,hot=e.lastAtk!=null&&e.lastAtk>=clk-1;
   // ランク戦：数の有利（援護・死角のカバー・集中攻撃）
@@ -1084,6 +1165,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
     if(kj)acc-=KJX.acc*kjM;
     if(has(a,'aftoWar'))acc+=HYX.acc;if(has(e,'aftoWar'))acc-=HYX.eva;
     if(has(e,'snMaster'))acc-=AZX.eva;
+    acc+=(STX.acc[a.stance]||0)-(STX.eva[e.stance]||0);
     if(P.k==='snipe'&&has(a,'snMaster'))acc+=10;
     if(P.k==='snipe'&&dd<SN_CQ.r&&!has(a,'snMaster'))acc-=SN_CQ.acc;
     if(P.k==='snipe'&&!has(a,'snMaster')&&angDiff(Math.atan2(e.y-a.y,e.x-a.x),fAng(faceOf(a,P.sd==='S'?'S':'M')))>SNIPE_CORE*Math.PI/360+1e-6)acc-=SNIPE_EDGE;// 狙撃銃は至近距離だと取り回しが悪い
@@ -1107,6 +1189,8 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(has(a,'unstShoot')&&(P.k==='shoot'||P.k==='gun'))pm*=.7+rnd()*.4;
   if(has(a,'unstSnipe')&&P.k==='snipe')pm*=.8+rnd()*.35;
   if(P.pt&&has(a,'foresight'))pm*=1.2;
+  if(TRIG[P.t]&&TRIG[P.t].near)pm*=dd<=1.5?1.3:dd<=2.5?1.15:1;
+  pm*=STX.pw[a.stance]||1;
   if(clingOn)pm*=1.2;
   const pw=P.pw*DMG*pm*weakMul(M,a,e,P);let blocked=0,gu=null;
   {const gs=(aw||cd)?guardVal(e,a,P):0,gc=cov?cov.g:0;
@@ -1177,14 +1261,15 @@ function moveToward(M,u,ex,ey,stop){
   return[nx,ny,c];
 }
 function stepTick(M){
+  if(M.tick===0)for(const u of M.units){if(!u.alive)continue;const c=KI[u.sub];if(c){if((u.ki||0)>=c)u.ki-=c;else u.sub=null;}}
   const ev=[],U=M.units.filter(u=>u.alive);
   const clk=M.turn*TICKS+M.tick;
   for(const u of U){u.ghNow=null;u.decoyOn=!!u.decoy&&u.decoy>=clk+1;}
   if(M.tick===0)for(const u of U){if(!u.dmPlan||!u.dmPlan.length)continue;M.dummies=M.dummies||[];
     for(const c of u.dmPlan){if(u.cur<1)break;u.cur-=1;M.dmSeq=(M.dmSeq||0)+1;M.dummies.push({id:M.dmSeq,side:u.side,x:c.x,y:c.y,by:u.uid});
       const mine=M.dummies.filter(d=>d.by===u.uid);if(mine.length>3)M.dummies.splice(M.dummies.indexOf(mine[0]),1);}
-    if(u.side==='P')ev.push({k:'note',uid:u.uid,side:'P',txt:`${lbl(u)} ダミービーコンを${u.dmPlan.length}個設置`});u.dmPlan=[];}
-  if(M.tick===0)for(const u of U)if(isCham(u)){const c=has(u,'chamApt')?1:2;u.cur=Math.max(0,u.cur-c);ev.push({k:'note',uid:u.uid,side:u.side,txt:lbl(u)+` カメレオン起動（行動力-${c}）`});}
+    if(u.side==='P')ev.push({k:'note',uid:u.uid,side:'P',txt:`${lbl(u)} 囮人形を${u.dmPlan.length}個置いた`});u.dmPlan=[];}
+  if(M.tick===0)for(const u of U)if(isCham(u)){const c=has(u,'chamApt')?1:2;u.cur=Math.max(0,u.cur-c);ev.push({k:'note',uid:u.uid,side:u.side,txt:lbl(u)+` 隠身（行動力-${c}）`});}
   const v1=visAll(M);
   for(const u of U){if(!u.chase)continue;const e=byId(M,u.chase);
     if(!e||!e.alive||!(v1[u.side].vis.has(e.uid)||v1[u.side].radar.has(e.uid)))continue;
@@ -1269,8 +1354,8 @@ function stepTick(M){
   if(M.dummies&&M.dummies.length){const keep=[];
     for(const d of M.dummies){const a=M.units.find(o=>o.alive&&o.side!==d.side&&canSee(M,o,d.x,d.y));
       if(!a){keep.push(d);continue;}
-      if(d.side==='P')ev.push({k:'note',uid:d.by,side:'P',txt:`ダミービーコン（${lbl(byId(M,d.by))}）が見破られた`});
-      else if(a.side==='P')ev.push({k:'note',uid:a.uid,side:'P',txt:`${lbl(a)} レーダーの◇はダミーだった`});}
+      if(d.side==='P')ev.push({k:'note',uid:d.by,side:'P',txt:`囮人形（${lbl(byId(M,d.by))}）が見破られた`});
+      else if(a.side==='P')ev.push({k:'note',uid:a.uid,side:'P',txt:`${lbl(a)} 気配の◇は囮だった`});}
     M.dummies=keep;}
   M.tick++;
   return ev;
@@ -1293,6 +1378,8 @@ function startTurn(M){
   M.tick=0;M.phase='plan';
   for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){u.side=b.to;u.f2=u.f;(M.notices=M.notices||[]).push(b.msg||`${u.name}が裏切った！`);}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
+  for(const u of M.units){if(!u.alive)continue;if(!u.stance)u.stance='grd';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
+    const W=TRIG[u.slots.M[0]];u.reloading=0;if(W&&W.ammo){if(u.ammo==null)u.ammo=W.ammo;if(u.ammo<=0){u.ammo=W.ammo;u.cur=Math.max(0,u.cur-AMX.reload);u.reloading=1;}}}
   for(const u of M.units){if(!u.alive)continue;u.leadNow=0;if(u.leadW){u.cur=Math.max(0,u.cur-u.leadW);u.leadNow=u.leadW;u.leadW=0;}}
   for(const sd of sidesOf(M))remember(M,sd,sideVision(M,sd));
 }
@@ -1307,6 +1394,7 @@ function evalResult(M){if(M.rw)return rwResult(M);const p=aliveN(M,'P'),e=aliveN
 
 /* ================= CPU ================= */
 function aiPlan(M,side,lvl,onlyUid){
+  aiStance(M,side,onlyUid);
   const st=M.rw&&AIX.style&&(!AIX.styleSd||AIX.styleSd[side])?RW_STYLE[M.teams&&M.teams[side]]:null;
   if(!st||!st.aix)return aiPlanCore(M,side,lvl,onlyUid,st);
   const save={};for(const k in st.aix){save[k]=AIX[k];AIX[k]=st.aix[k];}
@@ -2040,7 +2128,8 @@ function tickTimer(){const M=G.M;if(!M||M.phase!=='plan'||!M.deadline){stopTimer
 function rwHud(M,pts,alive){
   $('#hP').textContent=pts.P||0;$('#hE').textContent=Math.max(0,...sidesOf(M).filter(s=>s!=='P').map(s=>pts[s]||0));
   $('#hNeed').textContent=G.scn?'目標：首魁を倒す':'撃破1点・生存点2';
-  $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name} <b class="num">${pts[sd]||0}</b>点・残${alive(sd)}</span>`).join('')}</div>`;
+  if(G.scn){$('#hP').textContent=alive('P');$('#hE').textContent=sidesOf(M).filter(s=>s!=='P').reduce((a,s)=>a+alive(s),0);}
+  $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
 function renderHud(){
   const M=G.M,R=RULES[M.rule];
@@ -2076,7 +2165,8 @@ function renderCard(){
   if(!u||!u.alive){el.innerHTML='<p class="hint">マップ上の味方（朱）をタップして指示を出します。</p>';return;}
   const cost=pathCost(M,u),left=u.ap-cost;
   const mC=sideChoices(u,'M'),sC=sideChoices(u,'S');
-  const chip=(slot,t)=>`<button type="button" class="tchip" data-slot="${slot}" data-t="${t}" aria-pressed="${u[slot]===t||(!u[slot]&&t==='')}">${t?TRIG[t].n:'なし'}</button>`;
+  const chip=(slot,t)=>`<button type="button" class="tchip" data-slot="${slot}" data-t="${t}" aria-pressed="${u[slot]===t||(!u[slot]&&t==='')}">${t?(REFN[t]||TRIG[t].n)+(KI[t]?`<small>気力${KI[t]}</small>`:''):'使わない'}</button>`;
+  const W=TRIG[u.slots.M[0]];
   const ATK=['blade','shoot','gun'],ANY=['blade','shoot','gun','snipe'];
   const aM=bestOnSide(u,'M',ATK)||bestOnSide(u,'M',ANY),aS=bestOnSide(u,'S',ATK)||bestOnSide(u,'S',ANY);
   const canFA=!!(aM&&aS&&!(TRIG[aM.t].k==='snipe'&&TRIG[aS.t].k==='snipe'));
@@ -2102,15 +2192,12 @@ function renderCard(){
   for(const sd of SIDES)for(const t of u.slots[sd]){if(!t)continue;const k=TRIG[t].k;if(k==='opt'||k==='gh')passive.push(`${TRIG[t].n}（${sdn(sd)}）：${TDESC[t]}`);}
   el.innerHTML=`
   <div class="uhead">${PORT[u.mid]?`<img class="mini" src="${PORT[u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':'協力者'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
-  <div class="apline">行動力 <b>${u.ap}</b>${u.leadNow&&M.phase==='plan'?` <span class="neg">（鉛弾の重りで-${u.leadNow}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 攻撃・防御に <b class="${left<2?'neg':''}">${left}</b>${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'レーダー上の敵';})()}</b>`:''}</div>
-  <div class="tsel"><span>メイン</span><div class="tchips">${mC.map(t=>chip('main',t)).join('')}${chip('main','')}</div></div>
-  <div class="tsel"><span>サブ</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div>
-  <div class="tsel"><span>構え</span><div class="seg stance${canDR?' four':''}" role="group" aria-label="構え">
-    <button type="button" data-st="n" aria-pressed="${!isFA(u)&&!isFG(u)&&!isDR(u)}">通常</button>
-    <button type="button" data-st="fa" aria-pressed="${isFA(u)}"${canFA?'':' disabled'}>フルアタック</button>
-    <button type="button" data-st="fg" aria-pressed="${isFG(u)}"${canFG?'':' disabled'}>フルガード</button>${canDR?`<button type="button" data-st="dr" aria-pressed="${isDR(u)}">両手護法剣</button>`:''}</div></div>
-  <div class="tsel"><span>向き</span><div class="seg facesel" role="group" aria-label="向きを変える手">${[['B','両手'],['M','メインだけ'],['S','サブだけ']].map(([k,n])=>`<button type="button" data-fs="${k}" aria-pressed="${(ui.faceSd||'B')===k}">${n}</button>`).join('')}</div></div>
+  <div class="apline">気力 <b>${u.ki??kiMax(u)}</b>/${kiMax(u)} ｜ 行動力 <b>${u.ap}</b>${u.leadNow&&M.phase==='plan'?` <span class="neg">（重圧で-${u.leadNow}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 攻撃・防御に <b class="${left<2?'neg':''}">${left}</b>${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
+  <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
+  ${sC.length?`<div class="tsel"><span>技</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div>`:''}
+  <div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}">${STN[k]}</button>`).join('')}</div></div>
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
+  <p class="note">${{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：正面180度からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は使うたびに気力を払う（維持するターンごとに）':''}</p>
   ${mode}
   <div class="uctl">
     <div class="pad" role="group" aria-label="向き">${[7,0,1,6,-1,2,5,4,3].map(f=>f<0?`<button type="button" class="mid" data-f="chase" aria-pressed="${!!u.chase}" title="見えている相手を追いかける（追跡移動）">追跡</button>`:(()=>{const fs=ui.faceSd||'B',mine=fs==='S'?u.f2:u.f,oth=fs==='S'?u.f:u.f2;return `<button type="button" data-f="${f}" class="${u.f2!==u.f&&oth===f?'alt':''}" aria-pressed="${!u.chase&&mine===f}" aria-label="向き${ARW[f]}">${ARW[f]}</button>`;})()).join('')}</div>
@@ -2119,7 +2206,7 @@ function renderCard(){
       ${hasT(u,'dummy')?`<button type="button" class="btn sm" id="uDummy" aria-pressed="${ui.mode==='dummy'}">${ui.mode==='dummy'?'置くマスをタップ…（もう一度押すと終了）':`囮設置（このターン ${u.dmPlan.length}/2）`}</button>`:''}
       <div class="row2"><button type="button" class="btn sm" id="uPoint" aria-pressed="${!!u.point||ui.mode==='point'}">${u.point?'地点攻撃を解除':ui.mode==='point'?'マスをタップ…':'地点攻撃'}</button><button type="button" class="btn sm" id="uEsc" aria-pressed="${!!u.escort||ui.mode==='escort'}">${u.escort?'護衛を解除':ui.mode==='escort'?'味方をタップ…':'護衛'}</button></div>
       <button type="button" class="btn sm" id="uAuto">このユニットをおまかせ</button>
-      <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}（${sdn(p.sd)}）：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
+      <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
       ${u.sk.length?`<p class="skills">${u.sk.map(s=>`${SK[s][0]}：${SK[s][1]}`).join('<br>')}</p>`:''}
     </div>
@@ -2130,7 +2217,7 @@ function renderCard(){
     u[slot]=t;
     if(t==='cham')ui.msg='隠身術の間はもう片方の手も使えません';
     fixActive(u);ui.touched[u.uid]=1;renderCard();renderChips();draw();};
-  for(const b of el.querySelectorAll('.facesel button'))b.onclick=()=>{ui.faceSd=b.dataset.fs;renderCard();};
+  for(const b of el.querySelectorAll('[data-stc]'))b.onclick=()=>{u.stance=b.dataset.stc;ui.touched[u.uid]=1;renderCard();renderChips();};
   for(const b of el.querySelectorAll('.stance button'))b.onclick=()=>{
     const st=b.dataset.st;
     if(st==='fa'&&canFA){u.main=aM.t;u.sub=aS.t;}
@@ -2219,10 +2306,10 @@ function evLines(M,ev,vis,all){
   const out=[];
   const name=uid=>{const u=byId(M,uid);if(all||u.side==='P'||vis.vis.has(uid)||!u.alive)return lbl(u);return'？？';};
   for(const e of ev){let li=null;
-    if(e.k==='atk'){const res={hit:`${e.d}ダメージ`,miss:'回避',block:'シールドで防御',break:`シールド貫通 ${e.d}`,lead:'鉛弾で行動力-4',esc:'足元にエスクード（行動力-3）'}[e.r];
-      li=[e.as==='P'?'o':'e',`${name(e.a)} → ${name(e.e)}　${e.n}${e.fa?'〔フルアタック〕':''}${e.star?'〔マーク〕':''}${e.stealth?'〔隠密射撃〕':''}${e.learn?'〔学習で軽減〕':''}${e.splash?'（爆風）':''}${e.link?'〔'+e.link+'〕':''}${e.cover?'〔'+name(e.cover)+'が護衛〕':''}${e.pin?'〔足止め〕':''}${e.harass?'〔牽制〕':''}${e.blind&&e.r!=='miss'?'〔死角〕':''}${e.warn?'〔死角を味方がカバー〕':''}${e.sup?'〔援護'+(e.sup>1?'×'+e.sup:'')+'〕':''}${e.foc?'〔集中攻撃〕':''}${e.web?'〔ワイヤー破壊'+e.web+'マス〕':''}：${res}${e.vital?'〔急所〕':''}`];}
+    if(e.k==='atk'){const res={hit:`${e.d}ダメージ`,miss:'回避',block:'防いだ',break:`守りを破って ${e.d}`,lead:'重圧で行動力-4',esc:'足元に石壁（行動力-3）'}[e.r];
+      li=[e.as==='P'?'o':'e',`${name(e.a)} → ${name(e.e)}　${e.n}${e.star?'〔マーク〕':''}${e.stealth?'〔暗殺〕':''}${e.learn?'〔見切りで軽減〕':''}${e.splash?'（爆風）':''}${e.link?'〔'+e.link+'〕':''}${e.cover?'〔'+name(e.cover)+'がかばった〕':''}${e.pin?'〔足止め〕':''}${e.harass?'〔牽制〕':''}${e.blind&&e.r!=='miss'?'〔死角〕':''}${e.warn?'〔死角を味方がカバー〕':''}${e.sup?'〔援護'+(e.sup>1?'×'+e.sup:'')+'〕':''}${e.foc?'〔集中攻撃〕':''}${e.web?'〔糸を'+e.web+'マス断った〕':''}：${res}${e.vital?'〔急所〕':''}`];}
     else if(e.k==='bail'){li=['x',`${name(e.uid)} 戦闘不能`];}
-    else if(e.k==='wire'&&(all||e.side==='P'||vis.vis.has(e.uid)))li=[e.side==='P'?'o':'e',`${name(e.uid)} ワイヤーを張った`];
+    else if(e.k==='wire'&&(all||e.side==='P'||vis.vis.has(e.uid)))li=[e.side==='P'?'o':'e',`${name(e.uid)} 鋼糸を張った`];
     else if(e.k==='note'&&(all||e.side==='P'))li=[e.side==='P'?'o':'e',e.txt];
     if(li)out.push(li);}
   return out;
@@ -2546,36 +2633,40 @@ function showLeague(){
 // 経験点と判定の数値
 const XP={param:4,tr:2,own:6,other:12,eq:5,maxSk:5,createCap:45,startSk:2,
   reward:{clear:12,fail:4,kill:2,survive:4}};
-const PCX={hp:8};// 作ったキャラクターのHP上乗せ
+const PCX={hp:10};// 作ったキャラクターのHP上乗せ
 const DICE={target:8,div:3};// 2D6＋(能力÷3) が目標値以上で成功。6ゾロは大成功、1ゾロは失敗
 const PN=Object.fromEntries(MK_P.map(x=>[x[0],x[1]]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const portSrc=k=>'images/'+k+'.png';
 const chars=()=>loadCustomStore().chars;
 function putChar(c){const st=loadCustomStore();const i=st.chars.findIndex(x=>x.id===c.id);if(i>=0)st.chars[i]=c;else st.chars.push(c);const ok=saveCustomStore(st);registerCustom();return ok;}
-const eqPool=c=>[...new Set([...COMMON_EQ,...AFF[c.aff].eq,...(c.unl||[])])].filter(t=>TRIG[t]&&!TRIG[t].virt&&!TRIG[t].foe);
-const skCost=(c,k)=>AFF[c.aff].sk.includes(k)?XP.own:XP.other;
+const wPool=c=>[...new Set([...AFF[c.aff].w,...(c.unlW||[])])];
+const allW=()=>[...new Set(Object.values(AFF).flatMap(a=>a.w))];
+const techCost=(c,k)=>AFF[c.aff].t.includes(k)?XP.own:XP.other;
+// 武器に合わない技（銃用の技を刀で持つ、など）
+const techFits=(c,k)=>{const T=TECH[k],w=TRIG[c.w];if(!T.need)return true;return T.need.includes(c.w)||(w&&T.need.includes(w.k));};
 const pCostXP=k=>k==='tr'?XP.tr:XP.param;
 const ptotal=p=>Object.values(p).reduce((a,b)=>a+b,0);
 const DEF_BUILD={
-  taisaku:{p:{tr:8,atk:9,def:8,mob:7,tec:8,cmd:5},M:['ar_ast','shield','',''],S:['hg_ast','shield','bag','']},
-  kyuka:{p:{tr:7,atk:10,def:8,mob:7,tec:8,cmd:5},M:['kogetsu','senku','shield',''],S:['asteroid','shield','bag','']},
-  tantei:{p:{tr:7,atk:8,def:6,mob:6,tec:12,cmd:6},M:['egret','shield','',''],S:['bag','shield','hg_ast','']},
-  gojo:{p:{tr:6,atk:10,def:6,mob:10,tec:8,cmd:5},M:['scorpion','gh','shield',''],S:['scorpion','shield','bag','']},
-  minzoku:{p:{tr:12,atk:7,def:7,mob:6,tec:8,cmd:5},M:['hound','asteroid','shield',''],S:['meteora','shield','bag','']},
-  keiyaku:{p:{tr:16,atk:8,def:6,mob:6,tec:6,cmd:3},M:['ibis','shield','',''],S:['meteora','shield','bag','']},
+  taisaku:{p:{tr:8,atk:9,def:8,mob:7,tec:8,cmd:5},w:'ar_ast',t:['kekkai','shootLink']},
+  kyuka:{p:{tr:7,atk:10,def:8,mob:7,tec:8,cmd:5},w:'kogetsu',t:['hijin','kekkai']},
+  tantei:{p:{tr:7,atk:8,def:6,mob:6,tec:12,cmd:6},w:'egret',t:['ongyo','precise']},
+  gojo:{p:{tr:6,atk:10,def:6,mob:10,tec:8,cmd:5},w:'tekko',t:['chouyaku','legs']},
+  minzoku:{p:{tr:12,atk:7,def:7,mob:6,tec:8,cmd:5},w:'hound',t:['kekkai','trionL']},
+  keiyaku:{p:{tr:16,atk:8,def:6,mob:6,tec:6,cmd:3},w:'jugu',t:['onshin','vital']},
 };
 const SURN=['朝霧','神崎','柊','鳴海','九条','真柴','氷室','藤代','月岡','宵宮','黒瀬','白鷺'],GIVN=['蓮','透','葵','灯','湊','凛','慧','澪','朔','紬','玄','冴'];
 function newChar(aff,port){aff=aff||'kyuka';const b=DEF_BUILD[aff];
-  return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,p:Object.assign({},b.p),M:b.M.slice(),S:b.S.slice(),sk:AFF[aff].sk.slice(0,XP.startSk),unl:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
+  return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,p:Object.assign({},b.p),w:b.w,tech:b.t.slice(),unlW:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
 function randomChar(){const affs=Object.keys(AFF),aff=affs[Math.floor(Math.random()*affs.length)];
   const c=newChar(aff,PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]);
   const sn=SURN[Math.floor(Math.random()*SURN.length)],gn=GIVN[Math.floor(Math.random()*GIVN.length)];c.name=sn+' '+gn;c.s=[...gn][0];
-  const pool=AFF[aff].sk.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}c.sk=pool.slice(0,XP.startSk);return c;}
+  c.w=AFF[aff].w[Math.floor(Math.random()*AFF[aff].w.length)];
+  const pool=AFF[aff].t.filter(k=>techFits(c,k));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}c.tech=pool.slice(0,XP.startSk);return c;}
 function charWarn(c){const w=[];
   if(!c.name)w.push('名前を入れてください');
-  if(![...c.M,...c.S].some(isAtk))w.push('攻撃できる装備（近接武器・術・銃・狙撃銃）を最低1つ入れてください');
-  for(const sd of SIDES){const a=c[sd].filter(Boolean);if(new Set(a).size!==a.length)w.push(`${sd==='M'?'メイン':'サブ'}に同じ装備が2つ入っています`);}
+  if(!c.w||!TRIG[c.w])w.push('武器を選んでください');
+  const bad=c.tech.filter(k=>!techFits(c,k));if(bad.length)w.push(`${bad.map(k=>TECH[k].n).join('・')}は今の武器では使えません（${TRIG[c.w].n}）`);
   return w;}
 
 /* ---- ホーム ---- */
@@ -2583,23 +2674,19 @@ function initHub(){
   const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.length-alive.length;
   $('#hSum').textContent=alive.length?`事務所のキャラクター：${alive.length}人${lost?`（ロスト ${lost}人）`:''}`:'まずは事務所でキャラクターを作りましょう';
   $('#hScn').onclick=()=>openScnList();$('#hOffice').onclick=()=>openOffice();
-  $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">得意な装備：${a.eq.slice(0,6).map(t=>TRIG[t].n).join('・')}</span></div>`).join('');
+  $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">武器：${a.w.map(t=>TRIG[t].n).join('・')}</span></div>`).join('');
 }
 
 /* ---- 事務所 ---- */
 let OF={mode:'list',c:null,msg:''};
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
-function slotSel(c,sd,j){const pool=eqPool(c),cur=c[sd][j]||'',groups={};
-  for(const k of pool){const g=TKIND[TRIG[k].k];(groups[g]=groups[g]||[]).push(k);}
-  if(cur&&!pool.includes(cur))(groups['（使えなくなった装備）']=[]).push(cur);
-  return `<select data-sd="${sd}" data-j="${j}" aria-label="${sd==='M'?'メイン':'サブ'}${j+1}"><option value="">（空き）</option>${Object.entries(groups).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${k}"${k===cur?' selected':''}>${TRIG[k].n}</option>`).join('')}</optgroup>`).join('')}</select>`;}
-function charCard(c){const a=AFF[c.aff],st=mkStats(c.p);
+function charCard(c){const a=AFF[c.aff],st=mkStats(c.p),W=TRIG[c.w];
   return `<div class="ccard"><img src="${portSrc(c.port)}" alt=""><div class="cinfo"><b>${esc(c.name)}</b> <span class="tag" style="color:${a.c};border-color:${a.c}">${a.n}</span>
-    <span class="note">HP ${Math.round(15+c.p.tr*.5)}・行動力 ${st[0]}・経験点 <b class="num">${c.exp}</b></span>
+    <span class="note">HP ${Math.round(15+c.p.tr*.5)}・行動力 ${st[0]}・気力 ${KIX.base+Math.floor(c.p.tr/KIX.trDiv)}・経験点 <b class="num">${c.exp}</b></span>
     <span class="note">${MK_P.map(([k,n])=>`${n.replace('・援護','')}${c.p[k]}`).join(' ')}</span>
-    <span class="note">${[...c.M,...c.S].filter(Boolean).filter((t,i,ar)=>ar.indexOf(t)===i).map(t=>TRIG[t]?TRIG[t].n:t).join('・')}</span>
-    <span class="skills">${c.sk.map(k=>SK[k]?SK[k][0]:k).join('・')||'スキルなし'}</span>
+    <span class="note">武器：${W?W.n:'なし'}</span>
+    <span class="skills">技：${(c.tech||[]).map(k=>TECH[k]?TECH[k].n:k).join('・')||'なし'}</span>
     <span class="note">出撃 ${c.runs||0}回・成功 ${c.clears||0}回</span></div></div>`;}
 function renderOffice(){
   const B=$('#oBody'),Fo=$('#oFoot');oMsg(OF.msg);
@@ -2626,33 +2713,31 @@ function renderOffice(){
       <div class="f"><span>立ち絵</span><div class="pgrid">${PC_PORTS.map(k=>`<button type="button" class="pbtn" data-p="${k}" aria-pressed="${c.port===k}"><img src="${portSrc(k)}" alt="立ち絵${k}"></button>`).join('')}</div></div></div>
       <div class="card"><b>所属</b><div class="affsel">${Object.entries(AFF).map(([k,x])=>`<button type="button" class="btn sm" data-aff="${k}" aria-pressed="${c.aff===k}" style="${c.aff===k?`border-color:${x.c};color:${x.c}`:''}">${x.n}</button>`).join('')}</div>
       <p class="note">${a.d}${a.trMax?`（霊力の上限 ${a.trMax}）`:''}</p></div>`;
-  }else{
-    h+=`<div class="card">${charCard(c)}</div>`;
-  }
+  }else h+=`<div class="card">${charCard(c)}</div>`;
   // 能力
   h+=`<div class="card"><div class="row"><b class="grow">能力</b>${isNew?`<span class="num ${tot>XP.createCap?'warnt':''}">合計 ${tot}／${XP.createCap}</span>`:`<span class="num">経験点 ${c.exp}</span>`}</div><div class="mkparams">${MK_P.map(([k,n,lo])=>{const hi=pMax(c,k),v=c.p[k];
     const canUp=isNew?(v<hi&&tot<XP.createCap):(v<hi&&c.exp>=pCostXP(k));
     return `<div class="mkp"><span>${n}${isNew?'':`<small class="note">（${pCostXP(k)}点）</small>`}</span>${isNew?`<button type="button" class="btn sm" data-k="${k}" data-d="-1"${v<=lo?' disabled':''} aria-label="${n}を下げる">−</button>`:'<span></span>'}<div><b>${v}</b><div class="bar"><i style="width:${Math.round(v/hi*100)}%"></i></div></div><button type="button" class="btn sm" data-k="${k}" data-d="1"${canUp?'':' disabled'} aria-label="${n}を上げる">＋</button></div>`;}).join('')}</div>
-    <p class="note">HP ${Math.round(15+c.p.tr*.5)}・行動力 ${mkStats(c.p)[0]}（＝機動+8）・回避＝機動・援護＝防御と指揮の平均。判定では能力÷3が2D6に足される。</p></div>`;
-  // 装備
-  h+=`<div class="card"><b>装備（メイン4枠・サブ4枠）</b><p class="note">戦闘中に同時に使えるのはメインから1つ、サブから1つ。所属「${a.n}」の装備と共通装備（結界・隠れ蓑・拳銃）が使える。${isNew?'':'ほかの所属の装備は経験点で習得できる。'}</p>
-    <div class="slots2"><div class="scol"><span class="sl">メイン（利き手）</span>${[0,1,2,3].map(j=>slotSel(c,'M',j)).join('')}</div><div class="scol"><span class="sl">サブ</span>${[0,1,2,3].map(j=>slotSel(c,'S',j)).join('')}</div></div>
-    <p class="note warnt">${slotWarnings({M:c.M,S:c.S}).join('<br>')}</p>
-    ${isNew?'':(()=>{const other=[...new Set(Object.values(AFF).flatMap(x=>x.eq))].filter(t=>!eqPool(c).includes(t));return other.length?`<details><summary class="note">ほかの所属の装備を習得する（${XP.eq}点）</summary><div class="tchips">${other.map(t=>`<button type="button" class="tchip" data-unl="${t}"${c.exp<XP.eq?' disabled':''}>${TRIG[t].n}</button>`).join('')}</div></details>`:'';})()}</div>`;
-  // スキル
-  const own=a.sk,others=Object.values(AFF).flatMap(x=>x.sk).filter((k,i,ar)=>ar.indexOf(k)===i&&!own.includes(k));
-  const skBtn=k=>{const has=c.sk.includes(k),cost=skCost(c,k);
-    if(isNew)return `<button type="button" class="tchip" data-sk="${k}" aria-pressed="${has}" title="${SK[k][1]}">${SK[k][0]}</button>`;
-    return has?`<span class="tchip on">${SK[k][0]}</span>`:`<button type="button" class="tchip" data-sk="${k}"${c.exp<cost||c.sk.length>=XP.maxSk?' disabled':''}>${SK[k][0]}（${cost}点）</button>`;};
-  h+=`<div class="card"><div class="row"><b class="grow">スキル</b><span class="num">${c.sk.length}／${isNew?XP.startSk:XP.maxSk}</span></div>
-    <p class="note">${isNew?`作成時は所属のスキルから${XP.startSk}つ選ぶ。`:`所属のスキルは${XP.own}点、ほかの所属のスキルは${XP.other}点で覚えられる（最大${XP.maxSk}つ）。`}</p>
-    <div class="tchips">${own.map(skBtn).join('')}</div>
-    ${isNew?'':`<details><summary class="note">ほかの所属のスキル</summary><div class="tchips">${others.map(skBtn).join('')}</div></details>`}
-    <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SK[k][0]}</b>：${SK[k][1]}</p>`).join('')}</div></div>`;
+    <p class="note">HP ${Math.round(15+c.p.tr*.5)}・行動力 ${mkStats(c.p)[0]}（＝機動+8）・気力 ${KIX.base+Math.floor(c.p.tr/KIX.trDiv)}（＝4＋霊力÷4）。判定では能力÷3が2D6に足される。</p></div>`;
+  // 武器
+  const wp=wPool(c),other=allW().filter(t=>!wp.includes(t));
+  h+=`<div class="card"><b>武器（1つ）</b><div class="wlist">${wp.map(t=>`<button type="button" class="wbtn" data-w="${t}" aria-pressed="${c.w===t}"><b>${TRIG[t].n}</b><span class="note">${WDESC[t]||''}</span></button>`).join('')}</div>
+    ${isNew?'':other.length?`<details><summary class="note">ほかの所属の武器を習得する（${XP.eq}点）</summary><div class="tchips">${other.map(t=>`<button type="button" class="tchip" data-unl="${t}"${c.exp<XP.eq?' disabled':''}>${TRIG[t].n}</button>`).join('')}</div></details>`:''}</div>`;
+  // 技
+  const own=a.t,others=Object.values(AFF).flatMap(x=>x.t).filter((k,i,ar)=>ar.indexOf(k)===i&&!own.includes(k));
+  const cap=isNew?XP.startSk:XPT.maxTech;
+  const tBtn=k=>{const T=TECH[k],has=c.tech.includes(k),fit=techFits(c,k),cost=techCost(c,k);
+    const tag=T.slot==='S'?`発動・気力${T.ki}`:T.slot==='M'?'武器に付く':'常時';
+    if(isNew)return `<button type="button" class="tchip" data-t="${k}" aria-pressed="${has}"${fit?'':' disabled'} title="${T.d}">${T.n}<small>${tag}</small></button>`;
+    return has?`<button type="button" class="tchip on" data-forget="${k}" title="タップで忘れる">${T.n}<small>${tag}</small></button>`:`<button type="button" class="tchip" data-t="${k}"${c.exp<cost||c.tech.length>=cap||!fit?' disabled':''}>${T.n}<small>${cost}点・${tag}</small></button>`;};
+  h+=`<div class="card"><div class="row"><b class="grow">技</b><span class="num">${c.tech.length}／${cap}</span></div>
+    <p class="note">${isNew?`作成時は所属の技から${XP.startSk}つ選ぶ。`:`所属の技は${XP.own}点、ほかの所属の技は${XP.other}点で覚えられる（最大${XPT.maxTech}つ。覚えた技をタップすると忘れる）。`}「発動」の技は、戦闘中にそのターン使うものを1つ選び、気力を払う。</p>
+    <div class="tchips">${own.map(tBtn).join('')}</div>
+    ${isNew?'':`<details><summary class="note">ほかの所属の技</summary><div class="tchips">${others.map(tBtn).join('')}</div></details>`}
+    <div class="skdesc">${c.tech.map(k=>`<p class="note"><b>${TECH[k].n}</b>：${TECH[k].d}</p>`).join('')}</div></div>`;
   B.innerHTML=h;
   Fo.innerHTML=isNew?'<button type="button" class="btn" id="oCancel">やめる</button><button type="button" class="btn pri grow" id="oSave">事務所に登録</button>'
     :'<button type="button" class="btn" id="oCancel">一覧へ</button><button type="button" class="btn" id="oDel">引退させる</button><button type="button" class="btn pri grow" id="oSave">保存</button>';
-  // 入力
   if(isNew){
     $('#oName').oninput=e=>{c.name=e.target.value.trim();if(!c._sT){c.s=[...c.name.replace(/\s/g,'')].slice(-1).join('');$('#oShort').value=c.s;}};
     $('#oShort').oninput=e=>{c.s=e.target.value.trim();c._sT=1;};
@@ -2663,12 +2748,13 @@ function renderOffice(){
     if(isNew){c.p[k]=clamp(c.p[k]+d,1,pMax(c,k));}
     else if(d>0&&c.exp>=pCostXP(k)&&c.p[k]<pMax(c,k)){c.p[k]++;c.exp-=pCostXP(k);}
     renderOffice();};
-  for(const sel of B.querySelectorAll('.slots2 select'))sel.onchange=()=>{c[sel.dataset.sd][+sel.dataset.j]=sel.value;renderOffice();};
-  for(const b of B.querySelectorAll('[data-unl]'))b.onclick=()=>{if(c.exp<XP.eq)return;c.exp-=XP.eq;c.unl=[...(c.unl||[]),b.dataset.unl];oMsg(`${TRIG[b.dataset.unl].n}を習得（保存で確定）`);renderOffice();};
-  for(const b of B.querySelectorAll('[data-sk]'))b.onclick=()=>{const k=b.dataset.sk;
-    if(isNew){if(c.sk.includes(k))c.sk=c.sk.filter(x=>x!==k);else if(c.sk.length<XP.startSk)c.sk.push(k);else{oMsg(`作成時のスキルは${XP.startSk}つまでです`);return;}}
-    else{const cost=skCost(c,k);if(c.exp<cost||c.sk.length>=XP.maxSk)return;c.sk.push(k);c.exp-=cost;oMsg(`${SK[k][0]}を覚えた（保存で確定）`);}
+  for(const b of B.querySelectorAll('[data-w]'))b.onclick=()=>{c.w=b.dataset.w;const bad=c.tech.filter(k=>!techFits(c,k));if(bad.length)oMsg(`${bad.map(k=>TECH[k].n).join('・')}は${TRIG[c.w].n}では使えません`);else oMsg('');renderOffice();};
+  for(const b of B.querySelectorAll('[data-unl]'))b.onclick=()=>{if(c.exp<XP.eq)return;c.exp-=XP.eq;c.unlW=[...(c.unlW||[]),b.dataset.unl];oMsg(`${TRIG[b.dataset.unl].n}を習得（保存で確定）`);renderOffice();};
+  for(const b of B.querySelectorAll('[data-t]'))b.onclick=()=>{const k=b.dataset.t;
+    if(isNew){if(c.tech.includes(k))c.tech=c.tech.filter(x=>x!==k);else if(c.tech.length<XP.startSk)c.tech.push(k);else{oMsg(`作成時の技は${XP.startSk}つまでです`);return;}}
+    else{const cost=techCost(c,k);if(c.exp<cost||c.tech.length>=XPT.maxTech)return;c.tech.push(k);c.exp-=cost;oMsg(`${TECH[k].n}を覚えた（保存で確定）`);}
     renderOffice();};
+  for(const b of B.querySelectorAll('[data-forget]'))b.onclick=()=>{const k=b.dataset.forget;if(!confirm(`${TECH[k].n}を忘れます（経験点は戻りません）`))return;c.tech=c.tech.filter(x=>x!==k);renderOffice();};
   $('#oCancel').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};
   if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（事務所から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
   $('#oSave').onclick=()=>{const w=charWarn(c);if(isNew&&tot>XP.createCap)w.push(`能力の合計が${XP.createCap}を超えています`);if(w.length){oMsg(w[0]);return;}
@@ -2682,7 +2768,7 @@ function renderOffice(){
 const SCENARIOS=[{
   id:'kamikakushi',n:'雨宮町の神隠し',type:'特殊型',diff:'★★☆',
   d:'雨の続く山の手の住宅地で、子どもが三人消えた。古い神社の周りで、いくつもの勢力が動き出す。',
-  map:'cityC',weather:'storm',turns:8,size:25,
+  map:'cityC',weather:'storm',turns:7,size:25,
   // 出現範囲 [左,上,右,下]（マップに対する割合）。北の高台に神社、怪異はそこに潜む
   zones:{pc:[.3,.82,.7,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
   allies:['npc_shiraishi','npc_hattori'],
@@ -2792,10 +2878,16 @@ function buildScnMatch(R,o){
   if(R.sec.betrayer&&!exposed){const u=M.units.find(x=>x.mid===R.sec.betrayer);const to=RW_SIDES[ids.indexOf('cult')];
     if(u)M.betray=[{uid:u.uid,turn:3,to,msg:`${u.name}が刃をこちらに向けた！「悪いな。あれと契約したのは俺だ」`}];}
   if(R.flags.scout)for(const u of M.units)if(u.side!=='P')u.mark={P:1};
+  addFamiliars(M);
   // 主人公補正：作ったキャラクターは少しだけ打たれ強い
   for(const u of M.units)if(u.mid===R.pcMid){u.maxhp+=PCX.hp;u.hp=u.maxhp;}
   placeZones(M,S.zones,ids,o.seed);startTurn(M);
   return M;
+}
+// 式神札を持つ者は、式神（小さな使い魔）を1体連れていく
+function addFamiliars(M){
+  for(const u of M.units.slice()){if(!u.alive||u.slots.M[0]!=='shiki')continue;
+    const f=makeUnit('shikigami',u.side,'',u.uid+'f',false);f.name=`式神（${u.name.split(' ').pop()}）`;f.familiar=u.uid;f.x=u.x;f.y=u.y;M.units.push(f);}
 }
 // 勢力ごとの出現範囲（0〜1の割合で指定）に、まとまって配置する
 function placeZones(M,Z,ids,seed){
@@ -2850,7 +2942,7 @@ function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0};
   for(let i=0;i<n;i++){const rng=mulberry32(1000+i*7919),c=o.char||randomChar();
     const S=SCENARIOS[0],R={sid:S.id,cid:c.id,pcMid:'c_'+c.id,sec:S.roll(rng),known:{weak:rng()<(o.pw??.35),betray:rng()<(o.pb??.35),tai:true},flags:{},scene:''};
     const t=rng();if(t<.3)R.flags.alliance=R.sec.tai==='nego';else if(t<.55)R.flags.truce=R.sec.tai!=='nego';
-    MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),c.M,c.S,c.sk,3,3];
+    {const L=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L.M,L.S,L.sk,3,3];}
     const M=buildScnMatch(R,{lvl:1,seed:5000+i});M.sim=1;
     for(let g=0;g<30;g++){for(const sd of sidesOf(M))aiPlan(M,sd,sd==='P'?2:M.lvl);while(M.tick<TICKS&&anyAction(M))stepTick(M);if(endTurn(M))break;}
     const r=scnOutcome(M,R);if(r.win&&r.pcAlive)out.win++;if(!r.pcAlive)out.lost++;out.exp+=r.exp;out.turns+=M.turn;
