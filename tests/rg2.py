@@ -1,0 +1,23 @@
+import pathlib
+GAME_URL=(pathlib.Path(__file__).resolve().parent.parent/'wt-sim.html').as_uri()
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(GAME_URL);pg.wait_for_timeout(300)
+    pg.click('#hNext');pg.wait_for_timeout(200)
+    pg.click('#sUnits details[data-u="P4"] summary');pg.wait_for_timeout(100)
+    opts=pg.evaluate("()=>[...document.querySelectorAll('#tr-P4-S1 option')].map(o=>o.value)")
+    print('rgshield in setup options:', 'rgshield' in opts)
+    pg.select_option('#tr-P4-S1','raygust');pg.wait_for_timeout(150)
+    pg.click('#sStart');pg.wait_for_timeout(300)
+    st=lambda: pg.evaluate("()=>{const u=__wt.G.M.units.find(x=>x.uid==='P4');return [u.main,u.sub]}")
+    pg.click('#chips .chip[data-u="P4"]');pg.wait_for_timeout(100)
+    print('default',st(), 'chips', pg.evaluate("()=>[...document.querySelectorAll('.tchip')].map(c=>c.dataset.slot+':'+c.dataset.t)"))
+    pg.click('.stance button[data-st="dr"]');pg.wait_for_timeout(100); print('DR',st())
+    pg.locator('#uCard').screenshot(path='./out_c_osamu_dr.png')
+    pg.click('.stance button[data-st="fg"]');pg.wait_for_timeout(100); print('FG',st())
+    pg.click('.stance button[data-st="n"]');pg.wait_for_timeout(100); print('N',st())
+    pg.locator('#uCard').screenshot(path='./out_c_osamu_n.png')
+    print('ERR',errs);b.close()

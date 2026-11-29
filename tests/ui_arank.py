@@ -1,0 +1,26 @@
+import pathlib
+GAME_URL=(pathlib.Path(__file__).resolve().parent.parent/'wt-sim.html').as_uri()
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(GAME_URL);pg.wait_for_timeout(300)
+    pg.evaluate("localStorage.clear()");pg.reload();pg.wait_for_timeout(300)
+    pg.click('#hKind button[data-v="rw"]');pg.wait_for_timeout(100)
+    print('groups',pg.evaluate("[...document.querySelectorAll('#hRwTeam optgroup')].map(g=>g.label+':'+g.children.length).join(' ')"))
+    pg.select_option('#hRwTeam','arashiyama');pg.wait_for_timeout(150)
+    print('style',pg.inner_text('#hRwStyle'))
+    pg.click('#hRwRand');pg.wait_for_timeout(100)
+    print('opp',pg.evaluate("[...document.querySelectorAll('#hRwOpp select')].map(s=>s.value).join(',')"))
+    pg.click('#hTim button[data-v="0"]');pg.click('#hNext');pg.wait_for_timeout(200);pg.click('#sStart');pg.wait_for_timeout(400)
+    uid=pg.evaluate("G.M.units.find(u=>u.mid==='arashiyama').uid");pg.evaluate(f"selectUnit('{uid}')");pg.wait_for_timeout(200)
+    n=pg.evaluate("(()=>{const dj=ui.dj;let c=0;const u=byId(G.M,ui.sel);for(let i=0;i<dj.d.length;i++){const x=i%G.M.map.W,y=(i/G.M.map.W)|0;if(isFinite(dj.d[i])&&(Math.abs(x-u.x)>1||Math.abs(y-u.y)>1)&&dj.prev[i]===u.y*G.M.map.W+u.x)c++;}return c})()")
+    print('teleport cells from start',n)
+    pg.screenshot(path='./out_ui_arank.png')
+    pg.evaluate("ui.speed=3")
+    for t in range(3):
+        pg.click('#bAutoAll');pg.wait_for_timeout(50);pg.click('#bGo')
+        pg.wait_for_function("()=>!document.querySelector('#modal').hidden||(G.M&&G.M.phase==='plan')",timeout=90000);pg.wait_for_timeout(150)
+    print('turn',pg.evaluate("G.M.turn"))
+    print('ERR',errs);b.close()

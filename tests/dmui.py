@@ -1,0 +1,27 @@
+import pathlib
+GAME_URL=(pathlib.Path(__file__).resolve().parent.parent/'wt-sim.html').as_uri()
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(GAME_URL);pg.wait_for_timeout(300)
+    print('holders:',pg.evaluate("()=>Object.entries(MEM).filter(([k,v])=>[...v[3],...v[4]].includes('dummy')).map(([k,v])=>v[0])"))
+    pg.click('#hKind button[data-v="rw"]');pg.select_option('#hRwTeam','azuma');pg.click('#hTim button[data-v="0"]')
+    pg.click('#hNext');pg.wait_for_timeout(200);pg.click('#sStart');pg.wait_for_timeout(300)
+    uid=pg.evaluate("()=>G.M.units.find(u=>u.side==='P'&&hasT(u,'dummy')).uid")
+    pg.click(f'#chips .chip[data-u="{uid}"]');pg.wait_for_timeout(100)
+    pg.click('#uDummy');pg.wait_for_timeout(100)
+    xy=pg.evaluate(f"()=>{{const u=G.M.units.find(x=>x.uid==='{uid}');return [u.x,u.y,G.M.map.W]}}")
+    def tap(x,y):
+        pg.evaluate("window.scrollTo(0,0)");r=pg.evaluate("()=>{const r=document.querySelector('#cv').getBoundingClientRect();return [r.left,r.top,r.width/G.M.map.W]}")
+        pg.mouse.click(r[0]+(x+.5)*r[2],r[1]+(y+.5)*r[2]);pg.wait_for_timeout(100)
+    W=xy[2];tx=min(W-1,xy[0]+3);tap(tx,xy[1]);tap(max(0,xy[0]-3),xy[1])
+    print('plan:',pg.evaluate(f"()=>G.M.units.find(x=>x.uid==='{uid}').dmPlan"),'| btn:',pg.inner_text('#uDummy'))
+    pg.click('#uDummy');pg.evaluate("window.scrollTo(0,0)");pg.wait_for_timeout(100)
+    pg.locator('#board').screenshot(path='./out_dm_plan.png')
+    pg.click('#bGo');pg.evaluate("ui.speed=3")
+    pg.wait_for_function("()=>G.M&&G.M.phase==='plan'||!document.querySelector('#modal').hidden",timeout=60000)
+    print('dummies on map:',pg.evaluate("()=>(G.M.dummies||[]).map(d=>d.side+'@'+d.x+','+d.y)"))
+    print('log:',pg.inner_text('#log')[:300].replace('\n',' / '))
+    print('ERR',errs);b.close()

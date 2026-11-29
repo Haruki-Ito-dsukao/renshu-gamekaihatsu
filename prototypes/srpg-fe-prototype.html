@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>灰の砦 — 戦術シミュレーションRPG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=BIZ+UDPGothic:wght@400;700&family=M+PLUS+1+Code:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* wt-sim.html の画面部品（カード・ボタン・HUD・ログ・モーダル）を流用。色だけ「夜の軍議卓」に変更：自軍＝青、敵軍＝赤 */
+:root{
+  --ink:#14110e;
+  --panel:#1e1a16;
+  --panel2:#27221c;
+  --line:#3b3329;
+  --text:#efe6d8;
+  --muted:#a89a86;
+  --own:#5fb0ff;
+  --foe:#ff6a55;
+  --warn:#e8c25a;
+  --bad:#ff5470;
+  --good:#7fd08a;
+  --font-display:'Dela Gothic One','Hiragino Kaku Gothic StdN','Yu Gothic',sans-serif;
+  --font-body:'BIZ UDPGothic','Hiragino Sans','Noto Sans JP','Yu Gothic',sans-serif;
+  --font-num:'M PLUS 1 Code',ui-monospace,'SFMono-Regular',Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--text);font-family:var(--font-body);-webkit-text-size-adjust:100%}
+body{touch-action:manipulation;line-height:1.55}
+#app{max-width:540px;margin:0 auto;padding:14px 16px 36px}
+.scr{display:flex;flex-direction:column;gap:12px}
+[hidden]{display:none!important}
+.kicker{font-family:var(--font-num);font-size:11px;letter-spacing:.16em;color:var(--muted)}
+h1{font-family:var(--font-display);font-weight:400;font-size:40px;line-height:1.05;margin:2px 0 0;letter-spacing:.02em}
+h1 em{font-style:normal;color:var(--warn)}
+h2{font-family:var(--font-display);font-weight:400;font-size:22px;line-height:1.25;margin:0}
+.num{font-family:var(--font-num);font-variant-numeric:tabular-nums}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1}
+.f{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;color:var(--text);background:var(--panel2);border:0;border-left:1px solid var(--line);padding:9px 4px;cursor:pointer}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed="true"]{background:var(--own);color:#08131f;font-weight:700}
+.btn{font:inherit;font-weight:700;font-size:15px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer}
+.btn.pri{background:var(--own);border-color:var(--own);color:#08131f}
+.btn.atk{background:var(--foe);border-color:var(--foe);color:#1f0904}
+.btn.sm{padding:7px 10px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
+button:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.note{font-size:12.5px;color:var(--muted);margin:0}
+.foot{font-size:12px;color:var(--muted);margin:4px 2px 0}
+.hero{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.hero canvas{width:132px;height:154px;border-radius:8px;border:1px solid var(--line)}
+.rules summary{cursor:pointer;font-weight:700}
+.rules ol{margin:8px 0 0;padding-left:20px;font-size:13.5px;display:flex;flex-direction:column;gap:6px}
+.stlist{display:flex;flex-direction:column;gap:8px}
+.stbtn{text-align:left;display:flex;flex-direction:column;gap:2px;line-height:1.45}
+.stbtn small{font-weight:400;font-size:12.5px;color:var(--muted)}
+.stbtn.pri small{color:#173452}
+.stbtn .clr{color:var(--good);font-size:12px}
+.roster{display:flex;flex-direction:column;gap:6px}
+.rrow{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.glyph{display:grid;place-items:center;width:30px;height:30px;border-radius:15px;background:var(--own);color:#08131f;font-weight:700;font-size:15px}
+.glyph.foe{background:var(--foe);color:#1f0904}
+.rrow b{font-size:14px}
+.stats{font-family:var(--font-num);font-size:12px;color:var(--muted);line-height:1.5}
+/* battle */
+.hud{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.hud-l,.hud-r{display:flex;flex-direction:column;font-size:12px;color:var(--muted);line-height:1.3}
+.hud-r{text-align:right}
+.hud b{color:var(--text);font-size:15px}
+.phase{font-family:var(--font-display);font-size:20px;line-height:1.1;text-align:center}
+.phase.P{color:var(--own)}.phase.E{color:var(--foe)}
+.board{display:block;overflow:auto;background:#0b0907;border:1px solid var(--line);border-radius:10px;padding:6px}
+#cv{display:block;margin:0 auto;touch-action:manipulation}
+.uhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.uhead b{font-size:16px}
+.tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 6px}
+.hp{margin-left:auto;font-family:var(--font-num);font-size:13px}
+.hpb{height:5px;border-radius:3px;background:#0b0907;overflow:hidden}.hpb i{display:block;height:100%;background:var(--good)}
+.actgrid{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start}
+.pad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:4px}
+.pad button{font:inherit;font-size:17px;border-radius:7px;border:1px solid var(--line);background:var(--panel2);color:var(--text);cursor:pointer;padding:0}
+.pad button[aria-pressed="true"]{background:var(--own);color:#08131f;border-color:var(--own)}
+.pad .mid{font-size:11px;font-weight:700;color:var(--muted);display:grid;place-items:center;border:0;background:none}
+.acts{display:flex;flex-direction:column;gap:6px}
+.hint{font-size:13.5px;color:var(--muted);margin:0}
+.mode{margin:0;font-size:12.5px;padding:6px 9px;border-radius:7px;border:1px solid var(--line)}
+.mode.warn{border-color:var(--warn);color:var(--warn)}
+.mode.bad{border-color:var(--foe);color:#ffb3a6}
+table.fc{border-collapse:collapse;width:100%;font-size:14px}
+table.fc td{padding:5px 4px;border-top:1px solid var(--line);text-align:center;font-family:var(--font-num)}
+table.fc td.k{color:var(--muted);font-family:var(--font-body);font-size:12px}
+table.fc th{font-weight:700;font-size:14px;padding:2px 4px 6px}
+table.fc th.o{color:var(--own)}table.fc th.e{color:var(--foe)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:12.5px;max-height:180px;overflow:auto}
+.log li{border-left:3px solid var(--line);padding-left:7px}
+.log li.o{border-color:var(--own)}.log li.e{border-color:var(--foe)}.log li.x{border-color:var(--warn);font-weight:700}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(8,6,4,.72);display:grid;place-items:center;padding:20px;z-index:10}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:10px}
+.mres{font-family:var(--font-display);font-size:46px;line-height:1}
+.mres.W{color:var(--warn)}.mres.L{color:var(--foe)}.mres.U{color:var(--good);font-size:30px}
+.mbox p{margin:0;font-size:14px}
+.lvt{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;font-family:var(--font-num);font-size:14px}
+.lvt span{padding:4px 6px;border:1px solid var(--line);border-radius:6px}
+.lvt span.up{border-color:var(--good);color:var(--good)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ===== ホーム ===== -->
+<section id="scr-home" class="scr">
+  <div class="hero">
+    <div>
+      <div class="kicker">戦術シミュレーションRPG</div>
+      <h1>灰の<em>砦</em></h1>
+      <p class="note">高さ・向き・地形で戦う、全3章の短編SRPG</p>
+    </div>
+    <canvas id="heroCv" width="132" height="154" aria-label="盤面の例"></canvas>
+  </div>
+  <div class="card">
+    <b>章を選ぶ</b>
+    <div class="stlist" id="hStages"></div>
+    <div class="f"><span>演出の速さ</span><div class="seg" id="hSpd"><button type="button" data-v="normal">ふつう</button><button type="button" data-v="fast">速い</button></div></div>
+  </div>
+  <div class="card">
+    <div class="row"><b class="grow">仲間</b><span class="note" id="hRosterN"></span></div>
+    <div class="roster" id="hRoster"></div>
+  </div>
+  <details class="card rules">
+    <summary>遊び方</summary>
+    <ol>
+      <li>自軍の番：仲間をタップ → 青いマスへ移動 → 「攻撃」「回復」「待機」を選ぶ。全員が行動すると敵の番になる。</li>
+      <li>移動は上下左右。段差は1段ごとに移動力+1、一度に上れるのは2段まで（騎兵は1段）。森は移動力2（騎兵は3）。川・城壁は通れない。</li>
+      <li><b>向き</b>：ユニットには向きがある。待機するときに矢印で向きを決める。<b>横</b>から攻撃すると命中+10・威力×1.1、<b>背後</b>からなら命中+20・威力×1.3で、<b>反撃されない</b>。</li>
+      <li><b>高さ</b>：相手より高い所から攻撃すると、1段ごとに命中+8・威力+1（2段まで）。弓は高さ2以上の場所から射程+1。弓の矢は高い建物や森にさえぎられる。</li>
+      <li>攻撃すると、相手が射程内で正面か横を向いていれば反撃してくる。速さが4以上上回ると2回攻撃。</li>
+      <li>魔法は守備ではなく魔防で受ける（地形の守備効果は半分）。</li>
+      <li>砦・村・玉座の上にいると、自分の番の初めにHPが回復する。</li>
+      <li>「危険範囲」で、敵が次の番に攻撃できるマスを赤く表示。敵をタップすると、その敵の届く範囲が見える。</li>
+      <li>第2章は<b>霧</b>：仲間の周りしか見えない。高い所ほど遠くまで見えるが、森は視線をさえぎる。</li>
+      <li>レオンが倒れると敗北。ほかの仲間は倒れても撤退扱いで、次の章には戻ってくる。経験値100でレベルアップ。</li>
+    </ol>
+  </details>
+  <button type="button" class="btn sm" id="hReset">記録を消して最初から</button>
+  <p class="foot">登場人物・地名はすべてこのゲームのオリジナルです。</p>
+</section>
+
+<!-- ===== 戦闘 ===== -->
+<section id="scr-battle" class="scr" hidden>
+  <div class="hud">
+    <div class="hud-l"><span id="bStage">第1章</span><b class="num" id="bTurn">ターン 1</b></div>
+    <div class="phase P" id="bPhase">自軍</div>
+    <div class="hud-r"><span>勝利条件</span><b id="bGoal">敵の全滅</b></div>
+  </div>
+  <div class="board" id="board"><canvas id="cv" aria-label="戦場のマップ"></canvas></div>
+  <div class="card" id="panel"></div>
+  <div class="row">
+    <button type="button" class="btn sm" id="bDanger" aria-pressed="false">危険範囲</button>
+    <button type="button" class="btn sm" id="bAuto">おまかせ</button>
+    <button type="button" class="btn sm" id="bSpeed">速い</button>
+    <span class="grow"></span>
+    <button type="button" class="btn sm pri" id="bEnd">ターン終了</button>
+  </div>
+  <ol id="log" class="log"></ol>
+  <div class="row"><button type="button" class="btn sm" id="bQuit">戦闘をやめる</button></div>
+</section>
+
+</div>
+
+<div id="modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mRes">
+  <div class="kicker" id="mKick"></div>
+  <div class="mres" id="mRes"></div>
+  <div id="mBody"></div>
+  <div class="row" id="mBtns"></div>
+</div></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+
+/* ================= 調整用の定数（数値はここで一括管理） ================= */
+const CFG={
+  hitBase:70, hitSkl:2, avoSpd:2,        // 命中＝基本＋武器＋技×2 − (相手の速さ×2＋地形回避)
+  hiHit:8, hiDmg:1, hiMax:2, hiRange:2,  // 高低差1段ごとの命中・威力（最大2段）／弓の射程+1になる高さ
+  dir:{front:{hit:0,mul:1,crit:0,n:'正面'},side:{hit:10,mul:1.1,crit:5,n:'横'},back:{hit:20,mul:1.3,crit:10,n:'背後'}},
+  frontDeg:60, sideDeg:120,              // 相手の向きから何度までが正面・横か
+  dbl:4, climb:2, upCost:1, critMul:2,
+  healBase:8,
+  vision:4,                              // 霧の章の視界（高さ2ごとに+1）
+  exp:{hit:10,miss:1,kill:30,boss:30,heal:12,lvDiff:3,need:100},
+};
+// CPUの思考の重み
+const AIX={dmg:1,kill:14,leaderHit:4,risk:.55,ter:.6,back:2,danger:1.2,leaderDanger:4,healW:1.3,bossGoal:6};
+const SPD={normal:{step:110,strike:430,pause:260},fast:{step:40,strike:170,pause:80}};
+const K=['hp','str','mag','skl','spd','def','res'];
+const KN={hp:'HP',str:'力',mag:'魔',skl:'技',spd:'速',def:'守',res:'魔防'};
+
+/* ================= 地形 ================= */
+// h=高さ、c=移動コスト、av=回避、df=守備、tall=視線をさえぎる高さ（森）
+const TER={
+  '.':{n:'草原',h:0,c:1,av:0,df:0,col:'#34452a'},
+  'r':{n:'道',h:0,c:1,av:0,df:0,col:'#584b37'},
+  'f':{n:'森',h:0,c:2,cavC:3,av:20,df:1,tall:2,col:'#26391f'},
+  'h':{n:'丘',h:1,c:1,av:10,df:0,col:'#4d5e33'},
+  'H':{n:'高台',h:2,c:1,av:15,df:1,col:'#66733f'},
+  '~':{n:'川',h:0,c:Infinity,block:1,av:0,df:0,col:'#1e4461'},
+  '=':{n:'橋',h:0,c:1,av:0,df:0,col:'#6a5338'},
+  'v':{n:'村',h:0,c:1,av:10,df:1,heal:.15,col:'#4b4530'},
+  'F':{n:'砦',h:1,c:1,av:20,df:2,heal:.2,col:'#5b554c'},
+  '#':{n:'城壁',h:3,c:Infinity,block:1,av:0,df:0,col:'#3a3532'},
+  'p':{n:'石床',h:1,c:1,av:0,df:0,col:'#4b453d'},
+  'T':{n:'玉座',h:1,c:1,av:20,df:2,heal:.2,col:'#7a6224'},
+};
+
+/* ================= 武器・兵種 ================= */
+const WEP={
+  sword:{n:'剣',pw:5,hit:10,r:[1,1]},
+  lance:{n:'槍',pw:7,hit:0,r:[1,1]},
+  axe:{n:'斧',pw:8,hit:-10,r:[1,1]},
+  bow:{n:'弓',pw:6,hit:5,r:[2,3],los:true,hiR:true},
+  magic:{n:'魔法',pw:6,hit:5,r:[1,2],mag:true},
+  heal:{n:'杖',pw:0,hit:0,r:[1,1],heal:true},
+};
+const CLS={
+  lord:{n:'剣士',g:'剣',w:'sword',mov:5,grow:{hp:80,str:45,mag:5,skl:55,spd:55,def:35,res:25}},
+  lance:{n:'槍兵',g:'槍',w:'lance',mov:5,grow:{hp:90,str:50,mag:0,skl:35,spd:30,def:50,res:15}},
+  archer:{n:'弓兵',g:'弓',w:'bow',mov:5,grow:{hp:70,str:45,mag:5,skl:60,spd:45,def:25,res:20}},
+  cleric:{n:'僧侶',g:'僧',w:'heal',mov:5,grow:{hp:60,str:0,mag:55,skl:40,spd:45,def:15,res:55}},
+  mage:{n:'魔道士',g:'魔',w:'magic',mov:5,grow:{hp:60,str:0,mag:60,skl:45,spd:45,def:15,res:45}},
+  cav:{n:'騎兵',g:'騎',w:'lance',mov:7,cav:1,climb:1,grow:{hp:80,str:45,mag:0,skl:40,spd:45,def:35,res:15}},
+  thief:{n:'山賊',g:'斧',w:'axe',mov:5},
+  soldier:{n:'兵士',g:'兵',w:'lance',mov:5},
+  eArcher:{n:'弓兵',g:'弓',w:'bow',mov:5},
+  sorc:{n:'呪術師',g:'呪',w:'magic',mov:5},
+  eCav:{n:'騎兵',g:'騎',w:'lance',mov:7,cav:1,climb:1},
+  eCleric:{n:'修道士',g:'僧',w:'heal',mov:5},
+  boss:{n:'将',g:'将',w:'axe',mov:5},
+};
+// 敵の Lv1 能力 [hp,str,mag,skl,spd,def,res] と、レベルごとの伸び（%）
+const EST={thief:[19,5,0,3,5,3,0],soldier:[20,5,0,3,3,6,0],eArcher:[17,4,0,5,4,3,1],sorc:[16,0,5,4,4,2,4],eCav:[21,6,0,4,5,5,1],eCleric:[16,0,4,3,4,2,5],boss:[28,7,0,5,4,6,2]};
+const EGROW={hp:80,str:40,mag:40,skl:35,spd:35,def:30,res:25};
+
+/* ================= 仲間・章 ================= */
+const ROSTER0=[
+  {id:'leon',name:'レオン',c:'lord',lv:1,exp:0,s:[20,6,0,7,8,5,1],leader:true},
+  {id:'mira',name:'ミラ',c:'lance',lv:1,exp:0,s:[22,7,0,4,5,7,1]},
+  {id:'toya',name:'トウヤ',c:'archer',lv:1,exp:0,s:[18,6,0,7,6,4,2]},
+  {id:'sera',name:'セラ',c:'cleric',lv:1,exp:0,s:[17,0,6,5,6,2,7]},
+];
+const JOIN={1:[{id:'kai',name:'カイ',c:'mage',lv:3,exp:0,s:[19,0,8,7,7,3,6]}],2:[{id:'gald',name:'ガルド',c:'cav',lv:5,exp:0,s:[26,9,0,7,7,8,2]}]};
+const E=(c,x,y,lv,ai,o)=>Object.assign({c,x,y,lv,ai},o||{});
+const STAGES=[
+  {n:'第1章　国境の村',d:'山賊が村を荒らしている。橋を渡って追い払え。',goal:'rout',fog:false,
+   map:["..ff..hh..ff",
+        ".fff.hHh..f.",
+        "..f..hh...v.",
+        "....rrrr....",
+        ".v..r..r.ff.",
+        "....r..r.fff",
+        "~~~~=~~=~~~~",
+        "..f.r..r....",
+        ".ff.r..rr..h",
+        "....r...r.hH",
+        "..hh.r..r.hh",
+        ".hHh.r..r...",
+        "..hh.rrrr.f.",
+        "....f..v..ff",
+        ".ff........f",
+        "..f..F......"],
+   pStart:[[5,14],[6,14],[4,15],[7,15],[3,14],[8,14]],
+   enemies:[E('thief',3,3,1,'charge'),E('thief',8,4,1,'charge'),E('thief',5,4,2,'ambush'),E('eArcher',6,1,1,'hold'),E('soldier',10,4,1,'ambush')]},
+  {n:'第2章　霧の森',d:'霧の森に山賊の頭目が潜む。頭目ガロウを倒せ。',goal:'boss',fog:true,
+   map:["ff..fFf..fff",
+        "f.ff.ff.ff.f",
+        "..f..f..f...",
+        ".ff.hhh..ff.",
+        "f..hHHh.f..f",
+        "ff..hh..ff..",
+        "..f....f..f.",
+        ".fff.ff..ff.",
+        "f....f.f...f",
+        "..ff...f.f..",
+        ".f..~~~...f.",
+        "ff.~~~~~.ff.",
+        "..f....f....",
+        ".f..ff...f..",
+        "f..f..f..f.f",
+        "..f..v....f."],
+   pStart:[[4,15],[6,15],[3,15],[7,15],[5,14],[8,15]],
+   enemies:[E('boss',5,0,3,'guard',{boss:1,name:'ガロウ'}),E('thief',2,3,2,'ambush'),E('thief',9,5,3,'ambush'),E('eArcher',4,4,2,'hold'),E('sorc',5,4,2,'hold'),
+            E('soldier',1,6,2,'ambush'),E('thief',10,7,2,'ambush'),E('eArcher',8,2,3,'ambush'),E('thief',6,8,2,'charge')]},
+  {n:'第3章　灰の砦',d:'砦を奪い返せ。将ヴァルクを倒し、レオンを玉座で待機させれば勝利。',goal:'seize',fog:false,
+   map:["############",
+        "#pppppTpppp#",
+        "#pFppppppFp#",
+        "#pppp##pppp#",
+        "####p##p####",
+        "..h.r..r.h..",
+        ".hH.r..r.Hh.",
+        "..h.rrrr.h..",
+        "f...r..r...f",
+        "ff..r..r..ff",
+        "~~~~=~~=~~~~",
+        "....r..r....",
+        ".f..r..r..f.",
+        "ff.rrrrrr.ff",
+        ".f...vv...f.",
+        "..F......F.."],
+   pStart:[[5,14],[6,14],[4,13],[7,13],[5,13],[6,13]],
+   enemies:[E('boss',6,1,7,'guard',{boss:1,name:'ヴァルク'}),E('soldier',4,4,5,'hold'),E('soldier',7,4,5,'hold'),E('eArcher',2,2,4,'hold'),E('eArcher',9,2,4,'hold'),
+            E('sorc',5,2,4,'hold'),E('eCleric',6,3,4,'hold'),E('eCav',2,6,4,'ambush'),E('eCav',9,6,4,'ambush'),E('thief',1,8,4,'charge'),E('thief',10,8,4,'charge'),E('soldier',5,7,4,'charge')]},
+];
+const GOALN={rout:'敵の全滅',boss:'頭目の撃破',seize:'玉座の制圧'};
+
+/* ================= 基本道具（wt-sim.html から流用） ================= */
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+let rnd=Math.random;
+const DIRS4=[[0,-1],[1,0],[0,1],[-1,0]];
+const ARW=['↑','↗','→','↘','↓','↙','←','↖'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function dirTo(dx,dy){if(!dx&&!dy)return null;const f=Math.round(Math.atan2(dy,dx)/(Math.PI/4))+2;return((f%8)+8)%8;}
+const fAng=f=>(f-2)*Math.PI/4;
+function angDiff(a,b){let d=Math.abs(a-b)%(2*Math.PI);return d>Math.PI?2*Math.PI-d:d;}
+const man=(ax,ay,bx,by)=>Math.abs(ax-bx)+Math.abs(ay-by);
+const byId=(M,id)=>M.units.find(u=>u.uid===id);
+const idx=(M,x,y)=>y*M.map.W+x;
+const terAt=(M,x,y)=>TER[M.map.t[y*M.map.W+x]];
+const hAt=(M,x,y)=>M.map.h[y*M.map.W+x];
+const wep=u=>WEP[CLS[u.c].w];
+const inB=(M,x,y)=>x>=0&&y>=0&&x<M.map.W&&y<M.map.H;
+
+/* ================= マップ ================= */
+function buildMap(st){
+  const rows=st.map,H=rows.length,W=12,t=[],h=[],lh=[];
+  for(let y=0;y<H;y++){if(rows[y].length!==W)console.warn('マップの行の長さが違う',y,rows[y]);
+    for(let x=0;x<W;x++){let c=rows[y][x]||'.';if(!TER[c])c='.';t.push(c);h.push(TER[c].h);lh.push(TER[c].h+(TER[c].tall||0));}}
+  return{W,H,t,h,lh};
+}
+// 射線：途中のマスが両端より高いとさえぎられる（森は高さ+2扱い）
+function los(M,ax,ay,bx,by){
+  const lim=Math.max(hAt(M,ax,ay),hAt(M,bx,by)),W=M.map.W;
+  const n=Math.ceil(Math.max(Math.abs(bx-ax),Math.abs(by-ay))*2);
+  for(let i=1;i<n;i++){const t=i/n,x=Math.round(ax+(bx-ax)*t),y=Math.round(ay+(by-ay)*t);
+    if((x===ax&&y===ay)||(x===bx&&y===by))continue;if(M.map.lh[y*W+x]>lim)return false;}
+  return true;
+}
+function occMap(M){const o=new Array(M.map.W*M.map.H).fill(null);for(const u of M.units)if(u.alive)o[idx(M,u.x,u.y)]=u;return o;}
+const unitAt=(M,x,y)=>M.units.find(u=>u.alive&&u.x===x&&u.y===y)||null;
+
+/* ================= 移動（wt-sim の stepCost / dijkstra を4方向・移動力制に） ================= */
+function stepCost(M,u,ax,ay,bx,by){
+  const T=terAt(M,bx,by);if(T.block)return Infinity;const C=CLS[u.c];
+  const d=hAt(M,bx,by)-hAt(M,ax,ay);if(d>(C.climb||CFG.climb))return Infinity;
+  return((C.cav&&T.cavC)||T.c)+Math.max(0,d)*CFG.upCost;
+}
+function reach(M,u,budget,x0,y0){
+  const{W,H}=M.map,N=W*H,d=new Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1);
+  const sx=x0!=null?x0:u.x,sy=y0!=null?y0:u.y,s=sy*W+sx;d[s]=0;const bk=[[s]],occ=occMap(M);
+  for(let dd=0;dd<bk.length;dd++){const b=bk[dd];if(!b)continue;
+    for(const i of b){if(d[i]!==dd)continue;const x=i%W,y=(i/W)|0;
+      for(const[dx,dy]of DIRS4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=ny*W+nx;
+        const o=occ[ni];if(o&&o.side!==u.side)continue;// 敵は通り抜けられない（味方は通れる）
+        const c=stepCost(M,u,x,y,nx,ny);if(c===Infinity)continue;const nd=dd+c;if(nd>budget)continue;
+        if(nd<d[ni]){d[ni]=nd;prev[ni]=i;(bk[nd]||(bk[nd]=[])).push(ni);}}}}
+  return{d,prev};
+}
+function pathTo(M,R,tx,ty){const W=M.map.W;let i=ty*W+tx;const p=[];while(R.prev[i]>=0){p.push([i%W,(i/W)|0]);i=R.prev[i];}return p.reverse();}
+function moveTiles(M,u,R){const out=[],occ=occMap(M);for(let i=0;i<R.d.length;i++){if(R.d[i]>u.mov)continue;if(occ[i]&&occ[i]!==u)continue;out.push(i);}return out;}
+// 目標までの道のり（移動力無制限、ユニットは無視）
+function fieldFrom(M,u,targets){
+  const{W,H}=M.map,N=W*H,d=new Array(N).fill(Infinity),bk=[];
+  for(const t of targets){const i=t.y*W+t.x;d[i]=0;(bk[0]||(bk[0]=[])).push(i);}
+  for(let dd=0;dd<bk.length;dd++){const b=bk[dd];if(!b)continue;
+    for(const i of b){if(d[i]!==dd)continue;const x=i%W,y=(i/W)|0;
+      for(const[dx,dy]of DIRS4){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const ni=ny*W+nx;
+        const c=stepCost(M,u,nx,ny,x,y);if(c===Infinity)continue;const nd=dd+c;
+        if(nd<d[ni]){d[ni]=nd;(bk[nd]||(bk[nd]=[])).push(ni);}}}}
+  return d;
+}
+
+/* ================= 視界（霧の章） ================= */
+const visionR=(M,u)=>CFG.vision+Math.floor(hAt(M,u.x,u.y)/2);
+function visSet(M,side){
+  if(!M.fog)return null;const{W,H}=M.map,v=new Uint8Array(W*H);
+  const mine=M.units.filter(u=>u.alive&&u.side===side);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(const a of mine){const d=Math.hypot(a.x-x,a.y-y);
+    if(d<=1.5||(d<=visionR(M,a)&&los(M,a.x,a.y,x,y))){v[y*W+x]=1;break;}}
+  return v;
+}
+
+/* ================= 戦闘の計算 ================= */
+function wRange(M,u,x,y){const w=wep(u);let r1=w.r[0],r2=w.r[1];if(w.hiR&&hAt(M,x,y)>=CFG.hiRange)r2++;return[r1,r2];}
+function canHit(M,u,ux,uy,tx,ty){
+  const w=wep(u);const md=man(ux,uy,tx,ty);const[r1,r2]=wRange(M,u,ux,uy);
+  if(md<r1||md>r2)return false;if(w.los&&md>1&&!los(M,ux,uy,tx,ty))return false;return true;
+}
+// 守る側 d から見て、(ax,ay) からの攻撃は正面・横・背後のどれか
+function relDir(d,ax,ay){
+  const dx=ax-d.x,dy=ay-d.y;if(!dx&&!dy)return'front';
+  const a=angDiff(Math.atan2(dy,dx),fAng(d.f))*180/Math.PI;
+  return a<=CFG.frontDeg?'front':a<=CFG.sideDeg?'side':'back';
+}
+function strike(M,a,ax,ay,d,dx,dy,dir){
+  const w=wep(a),T=terAt(M,dx,dy),B=CFG.dir[dir];
+  const hd=clamp(hAt(M,ax,ay)-hAt(M,dx,dy),-CFG.hiMax,CFG.hiMax);
+  const hit=clamp(Math.round(CFG.hitBase+w.hit+a.skl*CFG.hitSkl+hd*CFG.hiHit+B.hit-(d.spd*CFG.avoSpd+T.av)),0,100);
+  const atk=w.pw+(w.mag?a.mag:a.str)+Math.max(0,hd)*CFG.hiDmg;
+  const df=w.mag?d.res+Math.floor(T.df/2):d.def+T.df;
+  const dmg=Math.max(0,Math.round((atk-df)*B.mul));
+  const crit=clamp(Math.floor(a.skl/2)+B.crit-Math.floor(d.skl/3),0,40);
+  return{hit,dmg,crit};
+}
+// a が (ax,ay) から d を攻撃したときの予想
+function forecast(M,a,ax,ay,d){
+  const dir=relDir(d,ax,ay);
+  const A=strike(M,a,ax,ay,d,d.x,d.y,dir);
+  const dw=wep(d);
+  const can=!dw.heal&&dir!=='back'&&canHit(M,d,d.x,d.y,ax,ay);
+  const D=can?strike(M,d,d.x,d.y,a,ax,ay,'front'):null;
+  const aN=a.spd>=d.spd+CFG.dbl?2:1,dN=can?(d.spd>=a.spd+CFG.dbl?2:1):0;
+  return{dir,A,D,aN,dN};
+}
+// n回の攻撃で hp を削り切る確率（会心込み）
+function killProb(S,n,hp){
+  if(S.dmg<=0)return 0;const p=S.hit/100,c=S.crit/100;let tot=0;
+  const rec=(k,left,pr)=>{if(left<=0){tot+=pr;return;}if(k===0)return;rec(k-1,left,pr*(1-p));rec(k-1,left-S.dmg,pr*p*(1-c));rec(k-1,left-S.dmg*CFG.critMul,pr*p*c);};
+  rec(n,hp,1);return tot;
+}
+const expDmg=(S,n,hp)=>Math.min(hp,S.hit/100*S.dmg*(1+S.crit/100*(CFG.critMul-1))*n);
+const healAmt=u=>CFG.healBase+u.mag;
+
+/* ================= ユニット ================= */
+function statsAt(lv,base,grow){const s={};K.forEach((k,i)=>s[k]=base[i]+Math.floor((lv-1)*grow[k]/100));return s;}
+function makeUnit(src,side,uid){
+  const C=CLS[src.c];let s;
+  if(side==='P'){s={};K.forEach((k,i)=>s[k]=src.s[i]);}else s=statsAt(src.lv,EST[src.c],EGROW);
+  return Object.assign({uid,id:src.id||null,name:src.name||C.n,c:src.c,side,lv:src.lv,exp:src.exp||0,maxhp:s.hp,hp:s.hp,
+    str:s.str,mag:s.mag,skl:s.skl,spd:s.spd,def:s.def,res:s.res,mov:C.mov,x:src.x||0,y:src.y||0,f:side==='P'?0:4,
+    done:false,alive:true,ai:src.ai||'charge',boss:!!src.boss,leader:!!src.leader,woke:false});
+}
+function findFree(M,x,y){
+  const seen=new Set(),q=[[x,y]];
+  while(q.length){const[cx,cy]=q.shift();const k=cx+','+cy;if(seen.has(k)||!inB(M,cx,cy))continue;seen.add(k);
+    if(!terAt(M,cx,cy).block&&!unitAt(M,cx,cy))return[cx,cy];for(const[dx,dy]of DIRS4)q.push([cx+dx,cy+dy]);}
+  return[x,y];
+}
+function newBattle(si,roster){
+  const st=STAGES[si];
+  const M={si,map:buildMap(st),fog:st.fog,goal:st.goal,turn:1,phase:'P',units:[],over:null,seized:false};
+  roster.forEach((r,i)=>{const u=makeUnit(r,'P','P'+i);const p=st.pStart[i]||st.pStart[0];[u.x,u.y]=findFree(M,p[0],p[1]);M.units.push(u);});
+  st.enemies.forEach((e,i)=>{const u=makeUnit(e,'E','E'+i);[u.x,u.y]=findFree(M,e.x,e.y);M.units.push(u);});
+  return M;
+}
+
+/* ================= 行動の解決（状態を書き換え、演出用のイベントを返す） ================= */
+function gainExp(M,u,gain,rng,ev){
+  if(u.side!=='P'||!u.alive)return;gain=clamp(Math.round(gain),1,100);u.exp+=gain;const e={k:'exp',uid:u.uid,gain,ups:[]};
+  while(u.exp>=CFG.exp.need){u.exp-=CFG.exp.need;u.lv++;const up={lv:u.lv},G=CLS[u.c].grow;let any=false;
+    for(const k of K)if(rng()*100<G[k]){up[k]=1;any=true;}
+    if(!any){const k=K.slice().sort((a,b)=>G[b]-G[a])[0];up[k]=1;}
+    for(const k of K)if(up[k]){if(k==='hp'){u.maxhp++;u.hp++;}else u[k]++;}
+    e.ups.push(up);}
+  ev.push(e);
+}
+function fight(M,a,d,rng){
+  const fc=forecast(M,a,a.x,a.y,d),ev=[];
+  const seq=[[a,d,fc.A,fc.dir]];if(fc.D)seq.push([d,a,fc.D,'front']);
+  if(fc.aN>1)seq.push([a,d,fc.A,fc.dir]);if(fc.D&&fc.dN>1)seq.push([d,a,fc.D,'front']);
+  const hits={[a.uid]:0,[d.uid]:0};let killed=null;
+  for(const[x,y,S,dir]of seq){if(!x.alive||!y.alive)break;
+    const hit=rng()*100<S.hit,crit=hit&&rng()*100<S.crit;let dmg=hit?S.dmg*(crit?CFG.critMul:1):0;dmg=Math.min(dmg,y.hp);y.hp-=dmg;
+    if(hit)hits[x.uid]++;
+    ev.push({k:'strike',a:x.uid,d:y.uid,hit,crit,dmg,hp:y.hp,dir,mag:!!wep(x).mag,rng:man(x.x,x.y,y.x,y.y)>1});
+    if(y.hp<=0){y.alive=false;killed=y;ev.push({k:'die',uid:y.uid});}}
+  for(const[p,o]of[[a,d],[d,a]]){if(p.side!=='P'||!p.alive)continue;
+    let g=killed===o?CFG.exp.kill+(o.boss?CFG.exp.boss:0):hits[p.uid]?CFG.exp.hit:CFG.exp.miss;g+=(o.lv-p.lv)*CFG.exp.lvDiff;gainExp(M,p,g,rng,ev);}
+  return ev;
+}
+function heal(M,a,d,rng){const amt=Math.min(healAmt(a),d.maxhp-d.hp);d.hp+=amt;const ev=[{k:'heal',a:a.uid,d:d.uid,amt,hp:d.hp}];gainExp(M,a,CFG.exp.heal,rng,ev);return ev;}
+// plan = {to:[x,y], path, k:'atk'|'heal'|'wait', t:uid, f}
+function execPlan(M,u,plan,rng){
+  const ev=[];
+  if(plan.path&&plan.path.length){const from=[u.x,u.y];const last=plan.path[plan.path.length-1],pv=plan.path.length>1?plan.path[plan.path.length-2]:from;
+    u.x=last[0];u.y=last[1];u.f=dirTo(last[0]-pv[0],last[1]-pv[1]);ev.push({k:'move',uid:u.uid,from,path:plan.path});}
+  if(plan.k==='atk'||plan.k==='heal'){const t=byId(M,plan.t);u.f=dirTo(t.x-u.x,t.y-u.y);ev.push(...(plan.k==='atk'?fight(M,u,t,rng):heal(M,u,t,rng)));}
+  else if(plan.f!=null)u.f=plan.f;
+  u.done=true;afterAct(M,u);return ev;
+}
+function afterAct(M,u){
+  if(M.goal==='seize'&&u.alive&&u.leader&&M.map.t[idx(M,u.x,u.y)]==='T'&&!M.units.some(e=>e.alive&&e.side==='E'&&e.boss))M.seized=true;
+  M.over=outcome(M);
+}
+function outcome(M){
+  const P=M.units.filter(u=>u.side==='P'),E=M.units.filter(u=>u.side==='E');
+  if(P.some(u=>u.leader&&!u.alive)||!P.some(u=>u.alive))return'L';
+  if(M.goal==='rout'&&!E.some(u=>u.alive))return'W';
+  if(M.goal==='boss'&&!E.some(u=>u.alive&&u.boss))return'W';
+  if(M.goal==='seize'&&(M.seized||!E.some(u=>u.alive)))return'W';
+  return null;
+}
+// 番の初め：地形で回復し、行動済みを戻す
+function startPhase(M,side){
+  M.phase=side;const ev=[];
+  for(const u of M.units){if(!u.alive||u.side!==side)continue;u.done=false;const T=terAt(M,u.x,u.y);
+    if(T.heal&&u.hp<u.maxhp){const amt=Math.min(u.maxhp-u.hp,Math.max(1,Math.round(u.maxhp*T.heal)));u.hp+=amt;ev.push({k:'heal',a:null,d:u.uid,amt,hp:u.hp,ter:T.n});}}
+  return ev;
+}
+
+/* ================= CPUの思考 ================= */
+// side の敵（＝相手側）が次の番に攻撃できるマスの数
+function threatMap(M,side){
+  const{W,H}=M.map,cnt=new Uint8Array(W*H);
+  for(const e of M.units){if(!e.alive||e.side===side||wep(e).heal)continue;
+    const mov=e.ai==='guard'?0:e.mov,R=reach(M,e,mov),hit=new Uint8Array(W*H),occ=occMap(M);
+    for(let i=0;i<W*H;i++){if(R.d[i]>mov)continue;if(occ[i]&&occ[i]!==e&&occ[i].side===e.side)continue;const x=i%W,y=(i/W)|0;const[r1,r2]=wRange(M,e,x,y);
+      for(let ty=Math.max(0,y-r2);ty<=Math.min(H-1,y+r2);ty++)for(let tx=Math.max(0,x-r2);tx<=Math.min(W-1,x+r2);tx++){const md=man(x,y,tx,ty);if(md<r1||md>r2)continue;if(hit[ty*W+tx])continue;if(canHit(M,e,x,y,tx,ty))hit[ty*W+tx]=1;}}
+    for(let i=0;i<W*H;i++)cnt[i]+=hit[i];}
+  return cnt;
+}
+function faceNearest(M,u,x,y,foes){let b=null,bd=Infinity;for(const f of foes){const d=man(x,y,f.x,f.y);if(d<bd){bd=d;b=f;}}return b?dirTo(b.x-x,b.y-y):u.f;}
+function snap4(f){return f==null?0:[0,2,2,4,4,6,6,0][f];}
+function planFor(M,u,ctx){
+  ctx=ctx||{};const W=M.map.W,w=wep(u);
+  const vis=u.side==='P'&&M.fog?visSet(M,'P'):null;
+  const foes=M.units.filter(v=>v.alive&&v.side!==u.side&&(!vis||vis[idx(M,v.x,v.y)]));
+  const allies=M.units.filter(v=>v.alive&&v.side===u.side&&v!==u);
+  const mov=u.ai==='guard'?0:u.mov;
+  const R=reach(M,u,mov),tiles=moveTiles(M,u,Object.assign(R,{})).filter(i=>R.d[i]<=mov);
+  const thr=ctx.thr;// 相手の攻撃が届くマス
+  const terB=i=>{const T=TER[M.map.t[i]];return T.av/10+T.df+(T.heal?1:0);};
+  const dangerPen=i=>thr?thr[i]*(u.leader?AIX.leaderDanger:AIX.danger)*(u.hp<u.maxhp*.5?1.6:1):0;
+  const mk=(i,k,t,f)=>({to:[i%W,(i/W)|0],path:pathTo(M,R,i%W,(i/W)|0),k,t,f});
+  // 待機中の敵（hold は届く相手がいるときだけ、ambush は近づかれたら目覚める）
+  if(u.ai==='ambush'&&!u.woke&&foes.some(f=>man(f.x,f.y,u.x,u.y)<=u.mov+wRange(M,u,u.x,u.y)[1]+2))u.woke=true;
+  let best=null,bs=-Infinity;
+  if(w.heal){
+    for(const i of tiles){const x=i%W,y=(i/W)|0;
+      for(const a of allies){if(man(x,y,a.x,a.y)!==1)continue;const miss=a.maxhp-a.hp;if(miss<4)continue;
+        const s=Math.min(miss,healAmt(u))*AIX.healW*(a.leader?1.5:1)+terB(i)*AIX.ter-dangerPen(i);if(s>bs){bs=s;best=mk(i,'heal',a.uid);}}}
+  }else{
+    for(const i of tiles){const x=i%W,y=(i/W)|0;
+      for(const f of foes){if(!canHit(M,u,x,y,f.x,f.y))continue;const fc=forecast(M,u,x,y,f);
+        const kp=killProb(fc.A,fc.aN,f.hp);const dealt=expDmg(fc.A,fc.aN,f.hp);
+        const taken=fc.D?expDmg(fc.D,fc.dN,u.hp)*(1-kp*.8):0;const dieP=fc.D?killProb(fc.D,fc.dN,u.hp)*(1-kp):0;
+        let s=dealt*AIX.dmg+kp*AIX.kill+(f.leader?AIX.leaderHit:0)+(f.boss?(u.side==='P'?AIX.bossGoal:2):0)+(wep(f).heal?2:0)-taken*AIX.risk-dieP*(u.leader?40:u.boss?12:8)
+          +terB(i)*AIX.ter+(fc.dir==='back'?AIX.back:0)-dangerPen(i)*(kp>.8?.5:1);
+        if(fc.A.dmg<=0)s-=6;
+        if(s>bs){bs=s;best=mk(i,'atk',f.uid);}}}
+  }
+  // 自軍おまかせ：割に合わない攻撃はしない
+  if(best&&u.side==='P'&&best.k==='atk'&&bs<0&&!byId(M,best.t).boss)best=null;
+  if(best)return best;
+  // 攻撃・回復できないとき
+  const here=idx(M,u.x,u.y);
+  const passive=u.ai==='guard'||u.ai==='hold'||(u.ai==='ambush'&&!u.woke);
+  // 霧で敵が見えないとき（自軍おまかせ）は、敵のいそうな方へ進む
+  const seek=foes.length?foes:M.units.filter(v=>v.alive&&v.side!==u.side);
+  if(passive||!seek.length||mov===0){return{to:[u.x,u.y],path:[],k:'wait',f:faceNearest(M,u,u.x,u.y,foes)};}
+  let goal;
+  if(w.heal){// 回復役は味方の少し後ろ
+    const hurt=allies.filter(a=>a.hp<a.maxhp);goal=fieldFrom(M,u,(hurt.length?hurt:allies.length?allies:seek));
+  }else goal=fieldFrom(M,u,seek);
+  let bi=here,bv=Infinity;
+  for(const i of tiles){let v=goal[i]*2-terB(i)*.3+dangerPen(i)*(u.side==='P'?1.5:.3);
+    if(w.heal)v+=thr?thr[i]*3:0;
+    if(v<bv){bv=v;bi=i;}}
+  const p=mk(bi,'wait');p.f=faceNearest(M,u,bi%W,(bi/W)|0,foes);return p;
+}
+function orderUnits(M,side){
+  const foes=M.units.filter(v=>v.alive&&v.side!==side);
+  const nd=u=>Math.min(...foes.map(f=>man(u.x,u.y,f.x,f.y)),99);
+  return M.units.filter(u=>u.alive&&u.side===side&&!u.done).sort((a,b)=>(wep(a).heal?1:0)-(wep(b).heal?1:0)||nd(a)-nd(b));
+}
+
+/* ================= 保存 ================= */
+const SAVE_KEY='haitoride-srpg-v1';
+let SV=loadSave();
+function freshSave(){return{cleared:0,roster:JSON.parse(JSON.stringify(ROSTER0)),spd:'normal'};}
+function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s&&Array.isArray(s.roster))return s;}catch(e){}return freshSave();}
+function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(SV));}catch(e){}}
+function rosterFor(si,base){
+  const r=JSON.parse(JSON.stringify(base));
+  for(let k=1;k<=si;k++)for(const j of(JOIN[k]||[]))if(!r.some(x=>x.id===j.id))r.push(JSON.parse(JSON.stringify(j)));
+  return r;
+}
+function writeBack(M,roster){
+  for(const u of M.units){if(u.side!=='P')continue;const r=roster.find(x=>x.id===u.id);if(!r)continue;
+    r.lv=u.lv;r.exp=u.exp;r.s=[u.maxhp,u.str,u.mag,u.skl,u.spd,u.def,u.res];}
+}
+
+/* ================= 画面 ================= */
+const G={M:null,roster:null,scr:'home'};
+const ui={mode:'idle',sel:null,R:null,orig:null,tgt:null,peek:null,info:null,danger:false,dmap:null,cs:30,dpr:1,
+  fx:[],pos:{},hpShow:{},ghost:new Set(),busy:false,auto:false};
+const spd=()=>SPD[SV.spd==='fast'?'fast':'normal'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function show(s){G.scr=s;for(const k of['home','battle'])$('#scr-'+k).hidden=k!==s;window.scrollTo(0,0);}
+
+function initHome(){
+  const box=$('#hStages');box.innerHTML='';
+  STAGES.forEach((st,i)=>{const b=document.createElement('button');b.type='button';b.className='btn stbtn'+(i===SV.cleared?' pri':'');
+    const lock=i>SV.cleared;b.disabled=lock;
+    b.innerHTML=`<span>${st.n}${i<SV.cleared?' <span class="clr">✓クリア</span>':''}</span><small>${lock?'前の章をクリアすると遊べます':st.d+'（'+GOALN[st.goal]+(st.fog?'・霧':'')+'）'}</small>`;
+    b.onclick=()=>startBattle(i);box.appendChild(b);});
+  if(SV.cleared>=STAGES.length){const p=document.createElement('p');p.className='note';p.style.color='var(--warn)';p.textContent='全章クリア！ 好きな章をもう一度遊べます（レベルは引き継ぎ）。';box.appendChild(p);}
+  for(const b of $('#hSpd').children){b.setAttribute('aria-pressed',b.dataset.v===SV.spd);b.onclick=()=>{SV.spd=b.dataset.v;save();initHome();};}
+  const r=rosterFor(Math.min(SV.cleared,STAGES.length-1),SV.roster);$('#hRosterN').textContent=`${r.length}人`;
+  $('#hRoster').innerHTML=r.map(x=>`<div class="rrow"><span class="glyph">${CLS[x.c].g}</span><div><b>${x.name}</b> <span class="tag">${CLS[x.c].n}</span> <span class="num note">Lv${x.lv}</span>
+    <div class="stats">${K.map((k,i)=>KN[k]+x.s[i]).join(' ')} 移${CLS[x.c].mov}・${WEP[CLS[x.c].w].n}</div></div></div>`).join('');
+  $('#hReset').onclick=()=>{if(!confirm('レベルとクリア記録を消して最初からにします。よろしいですか？'))return;SV=freshSave();save();initHome();};
+  drawHero();
+}
+
+function startBattle(si){
+  G.roster=rosterFor(si,SV.roster);G.M=newBattle(si,G.roster);
+  Object.assign(ui,{mode:'idle',sel:null,R:null,orig:null,tgt:null,peek:null,info:null,danger:false,dmap:null,fx:[],pos:{},hpShow:{},ghost:new Set(),busy:false,auto:false});
+  $('#log').innerHTML='';show('battle');
+  const st=STAGES[si];$('#bStage').textContent=st.n.split('　')[0];$('#bGoal').textContent=GOALN[st.goal];
+  addLog(`${st.n}：${st.d}`,'x');
+  startPhase(G.M,'P');renderBattle();
+}
+function addLog(t,c){const li=document.createElement('li');li.textContent=t;if(c)li.className=c;const L=$('#log');L.prepend(li);while(L.children.length>60)L.lastChild.remove();}
+function renderHud(){const M=G.M;$('#bTurn').textContent=`ターン ${M.turn}`;const ph=$('#bPhase');ph.textContent=M.phase==='P'?'自軍の番':'敵軍の番';ph.className='phase '+M.phase;
+  const pl=M.phase==='P'&&!ui.busy;$('#bEnd').disabled=!pl;$('#bAuto').disabled=!pl;$('#bDanger').setAttribute('aria-pressed',ui.danger);$('#bSpeed').textContent=SV.spd==='fast'?'ふつう速度':'速い';}
+function renderBattle(){if(!G.M)return;renderHud();sizeCanvas();renderPanel();draw();}
+
+/* ---- 情報パネル ---- */
+function unitBlock(u){
+  const C=CLS[u.c],w=wep(u),hp=ui.hpShow[u.uid]!=null?ui.hpShow[u.uid]:u.hp;
+  return`<div class="uhead"><span class="glyph ${u.side==='E'?'foe':''}">${C.g}</span><b>${u.name}</b><span class="tag">${C.n} Lv${u.lv}</span>${u.boss?'<span class="tag" style="color:var(--warn)">頭目</span>':''}<span class="hp">HP ${hp}/${u.maxhp}</span></div>
+  <div class="hpb"><i style="width:${Math.round(hp/u.maxhp*100)}%;background:${hp/u.maxhp>.5?'var(--good)':hp/u.maxhp>.25?'var(--warn)':'var(--bad)'}"></i></div>
+  <div class="stats">${K.slice(1).map(k=>KN[k]+u[k]).join(' ')} 移${u.mov}　${w.n}（射程${w.r[0]===w.r[1]?w.r[0]:w.r[0]+'〜'+w.r[1]}${w.hiR?'、高所+1':''}）${u.side==='P'?'　経験'+u.exp:''}</div>`;
+}
+function terLine(M,x,y){const T=terAt(M,x,y);return`<p class="note">地形：<b style="color:var(--text)">${T.n}</b>　高さ${T.h}${T.block?'　通れない':`　回避+${T.av}　守備+${T.df}　移動${T.c}`}${T.heal?`　毎ターン回復${Math.round(T.heal*100)}%`:''}</p>`;}
+function renderPanel(){
+  const M=G.M,P=$('#panel');if(!M)return;
+  if(ui.busy){P.innerHTML=`<p class="hint">${M.phase==='E'?'敵が行動中…':'行動中…'}</p>`;return;}
+  const sel=ui.sel&&byId(M,ui.sel);
+  if(ui.mode==='move'&&sel){P.innerHTML=unitBlock(sel)+`<p class="hint">青いマスをタップして移動（自分をタップでその場で行動）。赤は攻撃が届く範囲。</p><div class="row"><button class="btn sm" id="pCancel">選び直す</button></div>`;$('#pCancel').onclick=cancelSel;return;}
+  if(ui.mode==='act'&&sel){
+    const tg=targetsOf(M,sel),isH=wep(sel).heal;
+    const pad=[7,0,1,6,-1,2,5,4,3].map(f=>f<0?`<span class="mid">向き</span>`:f%2?`<span></span>`:`<button type="button" data-f="${f}" aria-pressed="${sel.f===f}" aria-label="${ARW[f]}向き">${ARW[f]}</button>`).join('');
+    P.innerHTML=unitBlock(sel)+terLine(M,sel.x,sel.y)+`<div class="actgrid"><div class="pad" id="pPad">${pad}</div><div class="acts">
+      ${isH?`<button class="btn" id="pHeal" ${tg.length?'':'disabled'}>回復（${tg.length}人）</button>`:`<button class="btn atk" id="pAtk" ${tg.length?'':'disabled'}>攻撃（${tg.length}体）</button>`}
+      <button class="btn pri" id="pWait">待機</button><button class="btn sm" id="pBack">移動をやり直す</button></div></div>
+      <p class="note">待機する前に矢印で向きを決める（背中を敵に見せない）。攻撃・回復すると相手の方を向く。</p>`;
+    for(const b of $('#pPad').querySelectorAll('button'))b.onclick=()=>{sel.f=+b.dataset.f;renderPanel();draw();};
+    const tb=$('#pAtk')||$('#pHeal');if(tb)tb.onclick=()=>{ui.mode='target';ui.tgt=null;renderPanel();draw();};
+    $('#pWait').onclick=()=>commit({k:'wait',f:sel.f});$('#pBack').onclick=undoMove;return;}
+  if(ui.mode==='target'&&sel){
+    const t=ui.tgt&&byId(M,ui.tgt);
+    if(!t){P.innerHTML=unitBlock(sel)+`<p class="hint">${wep(sel).heal?'回復する味方':'攻撃する敵'}をタップ（黄色の枠）。</p><div class="row"><button class="btn sm" id="pBack">戻る</button></div>`;$('#pBack').onclick=()=>{ui.mode='act';renderPanel();draw();};return;}
+    if(wep(sel).heal){const amt=Math.min(healAmt(sel),t.maxhp-t.hp);
+      P.innerHTML=`<p class="hint"><b style="color:var(--own)">${sel.name}</b> が <b style="color:var(--own)">${t.name}</b> を回復：HP ${t.hp} → <b class="num" style="color:var(--good)">${t.hp+amt}</b>/${t.maxhp}</p><div class="row"><button class="btn" id="pNo">やめる</button><button class="btn pri grow" id="pGo">回復する</button></div>`;
+      $('#pNo').onclick=()=>{ui.tgt=null;renderPanel();draw();};$('#pGo').onclick=()=>commit({k:'heal',t:t.uid});return;}
+    const fc=forecast(M,sel,sel.x,sel.y,t);
+    const cell=(S,n)=>S?`${S.dmg}${n>1?'×2':''}`:'—';
+    const after=(hp,S,n)=>S?Math.max(0,hp-S.dmg*n):hp;
+    const dirMsg=fc.dir==='back'?`<p class="mode warn">背後から攻撃：命中+${CFG.dir.back.hit}・威力×${CFG.dir.back.mul}・反撃なし</p>`:fc.dir==='side'?`<p class="mode warn">横から攻撃：命中+${CFG.dir.side.hit}・威力×${CFG.dir.side.mul}</p>`:'';
+    const hd=hAt(M,sel.x,sel.y)-hAt(M,t.x,t.y);
+    P.innerHTML=`<table class="fc"><tr><th class="o">${sel.name}</th><th></th><th class="e">${t.name}</th></tr>
+      <tr><td>${sel.hp} → ${after(sel.hp,fc.D,fc.dN)}</td><td class="k">HP（全部当たると）</td><td>${t.hp} → ${after(t.hp,fc.A,fc.aN)}</td></tr>
+      <tr><td>${cell(fc.A,fc.aN)}</td><td class="k">ダメージ</td><td>${cell(fc.D,fc.dN)}</td></tr>
+      <tr><td>${fc.A.hit}%</td><td class="k">命中</td><td>${fc.D?fc.D.hit+'%':'—'}</td></tr>
+      <tr><td>${fc.A.crit}%</td><td class="k">会心</td><td>${fc.D?fc.D.crit+'%':'—'}</td></tr></table>
+      ${dirMsg}${hd>0?`<p class="mode">高所から（${Math.min(hd,CFG.hiMax)}段上）：命中・威力アップ</p>`:hd<0?`<p class="mode bad">低所から（${Math.min(-hd,CFG.hiMax)}段下）：命中ダウン</p>`:''}
+      ${!fc.D&&fc.dir!=='back'?'<p class="note">相手の射程外なので反撃されない。</p>':''}
+      <div class="row"><button class="btn" id="pNo">やめる</button><button class="btn atk grow" id="pGo">攻撃する</button></div>`;
+    $('#pNo').onclick=()=>{ui.tgt=null;renderPanel();draw();};$('#pGo').onclick=()=>commit({k:'atk',t:t.uid});return;}
+  // idle
+  const left=M.units.filter(u=>u.alive&&u.side==='P'&&!u.done).length;
+  const pk=ui.peek&&byId(M,ui.peek);
+  let h='';
+  if(pk&&pk.alive)h+=unitBlock(pk)+(pk.side==='E'?`<p class="note">赤い範囲：この敵が次に攻撃できるマス。${pk.ai==='hold'||pk.ai==='guard'?'（この敵はその場を守っている）':pk.ai==='ambush'&&!pk.woke?'（近づくと動き出す）':''}</p>`:'');
+  if(ui.info)h+=terLine(M,ui.info[0],ui.info[1]);
+  h+=`<p class="hint">行動できる仲間をタップ（残り${left}人）。敵をタップすると能力と届く範囲が見える。</p>`;
+  P.innerHTML=h;
+}
+function targetsOf(M,u){const w=wep(u);return M.units.filter(v=>v.alive&&v!==u&&(w.heal?(v.side===u.side&&v.hp<v.maxhp&&man(u.x,u.y,v.x,v.y)===1):(v.side!==u.side&&visible(M,v)&&canHit(M,u,u.x,u.y,v.x,v.y))));}
+function visible(M,u){if(u.side==='P'||!M.fog)return true;const v=ui.vis||(ui.vis=visSet(M,'P'));return!!v[idx(M,u.x,u.y)];}
+
+/* ---- 操作 ---- */
+function selectUnit(u){const M=G.M;ui.sel=u.uid;ui.mode='move';ui.orig={x:u.x,y:u.y,f:u.f};ui.R=reach(M,u,u.mov);ui.peek=null;renderPanel();draw();}
+function cancelSel(){ui.sel=null;ui.mode='idle';ui.R=null;ui.tgt=null;renderPanel();draw();}
+function undoMove(){const M=G.M,u=byId(M,ui.sel);if(!u)return;Object.assign(u,ui.orig);ui.R=reach(M,u,u.mov);ui.mode='move';ui.tgt=null;ui.vis=null;renderPanel();draw();}
+async function onBoardTap(ev){
+  const M=G.M;if(!M||M.over||ui.busy||M.phase!=='P')return;
+  const r=$('#cv').getBoundingClientRect(),x=Math.floor((ev.clientX-r.left)/ui.cs),y=Math.floor((ev.clientY-r.top)/ui.cs);if(!inB(M,x,y))return;
+  const hit=unitAt(M,x,y),u=hit&&visible(M,hit)?hit:null,sel=ui.sel&&byId(M,ui.sel);
+  if(ui.mode==='idle'){
+    if(u&&u.side==='P'&&!u.done){selectUnit(u);return;}
+    ui.peek=u?u.uid:null;ui.info=[x,y];renderPanel();draw();return;}
+  if(ui.mode==='move'){
+    if(u===sel){ui.mode='act';renderPanel();draw();return;}
+    const i=idx(M,x,y);
+    if(ui.R&&ui.R.d[i]<=sel.mov&&!hit){const path=pathTo(M,ui.R,x,y);const pv=path.length>1?path[path.length-2]:[sel.x,sel.y];const from=[sel.x,sel.y];
+      sel.x=x;sel.y=y;sel.f=dirTo(x-pv[0],y-pv[1]);ui.vis=null;ui.busy=true;renderPanel();await playEvents([{k:'move',uid:sel.uid,from,path}]);ui.busy=false;ui.mode='act';renderBattle();return;}
+    if(u&&u.side==='P'&&!u.done){selectUnit(u);return;}
+    cancelSel();return;}
+  if(ui.mode==='act'||ui.mode==='target'){
+    if(u&&targetsOf(M,sel).includes(u)){ui.mode='target';ui.tgt=u.uid;renderPanel();draw();return;}
+    if(ui.mode==='target'){ui.tgt=null;renderPanel();draw();}
+  }
+}
+async function commit(act){
+  const M=G.M,u=byId(M,ui.sel);if(!u)return;
+  const plan={path:[],k:act.k,t:act.t,f:act.f};
+  ui.sel=null;ui.R=null;ui.tgt=null;ui.mode='idle';ui.busy=true;renderHud();renderPanel();
+  const ev=execPlan(M,u,plan,rnd);ui.dmap=null;
+  await playEvents(ev);ui.busy=false;
+  if(await checkEnd())return;
+  if(!M.units.some(v=>v.alive&&v.side==='P'&&!v.done))return endTurn();
+  renderBattle();
+}
+async function autoPlayer(){
+  const M=G.M;if(M.phase!=='P'||ui.busy)return;cancelSel();ui.busy=true;renderHud();renderPanel();
+  for(;;){if(M.over)break;const thr=threatMap(M,'P');const list=orderUnits(M,'P');if(!list.length)break;const u=list[0];
+    const p=planFor(M,u,{thr});const ev=execPlan(M,u,p,rnd);ui.dmap=null;await playEvents(ev);if(M.over)break;}
+  ui.busy=false;if(await checkEnd())return;endTurn();
+}
+async function endTurn(){
+  const M=G.M;if(!M||M.over)return;cancelSel();ui.busy=true;
+  for(const u of M.units)if(u.side==='P')u.done=true;
+  const hv=startPhase(M,'E');renderBattle();addLog(`ターン${M.turn}　敵軍の番`,'e');await playEvents(hv);
+  for(;;){if(M.over)break;const thr=threatMap(M,'E');const list=orderUnits(M,'E');if(!list.length)break;const u=list[0];
+    const p=planFor(M,u,{thr});const ev=execPlan(M,u,p,rnd);ui.dmap=null;ui.vis=null;await playEvents(ev);}
+  ui.busy=false;if(await checkEnd())return;
+  M.turn++;const pv=startPhase(M,'P');ui.vis=null;addLog(`ターン${M.turn}　自軍の番`,'o');renderBattle();ui.busy=true;await playEvents(pv);ui.busy=false;renderBattle();
+}
+async function checkEnd(){
+  const M=G.M;if(!M.over)return false;renderBattle();
+  if(M.over==='W'){writeBack(M,G.roster);
+    for(const r of G.roster)if(!SV.roster.some(x=>x.id===r.id))SV.roster.push(r);
+    SV.roster=G.roster.map(r=>JSON.parse(JSON.stringify(r)));SV.cleared=Math.max(SV.cleared,M.si+1);save();}
+  const last=M.si>=STAGES.length-1;
+  openModal(M.over==='W'?'勝利':'敗北',M.over,STAGES[M.si].n,
+    M.over==='W'?`<p>${M.turn}ターンで${GOALN[M.goal]}を達成した。${last?'砦は取り戻された。物語はここでひと区切り。':'仲間のレベルは次の章に引き継がれる。'}</p>`:`<p>${M.units.some(u=>u.leader&&!u.alive)?'レオンが倒れた。':'部隊が全滅した。'}もう一度挑もう（この章で上がったレベルは戻る）。</p>`,
+    [['ホームへ','',()=>{closeModal();G.M=null;show('home');initHome();}],
+     M.over==='W'&&!last?['次の章へ','pri',()=>{closeModal();startBattle(M.si+1);}]:['もう一度','pri',()=>{closeModal();startBattle(M.si);}]]);
+  return true;
+}
+
+/* ---- 演出（イベントを順番に再生） ---- */
+let rafOn=false;
+function kick(){if(rafOn)return;rafOn=true;const fr=()=>{const now=performance.now();ui.fx=ui.fx.filter(f=>now-f.t0<f.dur);draw();if(ui.fx.length||ui.anim)requestAnimationFrame(fr);else rafOn=false;};requestAnimationFrame(fr);}
+async function playEvents(ev){
+  const M=G.M;
+  // 表示用のHP・位置・倒れたユニットを、イベント前の状態に巻き戻しておく
+  for(let i=ev.length-1;i>=0;i--){const e=ev[i];if(e.k==='strike')ui.hpShow[e.d]=e.hp+e.dmg;if(e.k==='heal')ui.hpShow[e.d]=e.hp-e.amt;if(e.k==='move')ui.pos[e.uid]=e.from.slice();if(e.k==='die')ui.ghost.add(e.uid);}
+  const S=spd();
+  for(const e of ev){
+    if(e.k==='move'){const u=byId(M,e.uid);const seen=()=>!M.fog||u.side==='P'||e.path.some(([x,y])=>(ui.vis||(ui.vis=visSet(M,'P')))[idx(M,x,y)]);
+      if(seen()){ui.anim=1;kick();let p=e.from;for(const q of e.path){const t0=performance.now();
+        await new Promise(res=>{const fr=()=>{const k=Math.min(1,(performance.now()-t0)/S.step);ui.pos[e.uid]=[p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k];draw();if(k<1)requestAnimationFrame(fr);else res();};requestAnimationFrame(fr);});p=q;}ui.anim=0;}
+      delete ui.pos[e.uid];draw();}
+    else if(e.k==='strike'){const a=byId(M,e.a),d=byId(M,e.d);const t0=performance.now();
+      ui.fx.push({k:'lunge',uid:a.uid,tx:d.x,ty:d.y,t0,dur:S.strike*.6});
+      if(e.rng)ui.fx.push({k:'shot',ax:a.x,ay:a.y,bx:d.x,by:d.y,t0,dur:S.strike*.6,col:e.mag?'200,150,255':'240,220,170'});
+      kick();await sleep(S.strike*.45);ui.hpShow[e.d]=e.hp;
+      ui.fx.push({k:'pop',x:d.x,y:d.y,txt:e.hit?(e.crit?e.dmg+'!!':String(e.dmg)):'ミス',col:e.hit?(e.crit?'#e8c25a':'#ff5470'):'#efe6d8',t0:performance.now(),dur:S.strike*1.6});
+      if(e.hit)ui.fx.push({k:'flash',uid:d.uid,t0:performance.now(),dur:S.strike*.5});
+      kick();renderPanelHP();
+      addLog(`${a.name} → ${d.name}：${e.hit?e.dmg+'ダメージ'+(e.crit?'（会心）':''):'ミス'}${e.dir!=='front'?'［'+CFG.dir[e.dir].n+'から］':''}`,a.side==='P'?'o':'e');
+      await sleep(S.strike*.75);}
+    else if(e.k==='die'){const u=byId(M,e.uid);ui.fx.push({k:'fade',uid:u.uid,x:u.x,y:u.y,t0:performance.now(),dur:S.strike*1.2});ui.ghost.delete(e.uid);kick();
+      addLog(u.side==='P'?`${u.name} は撤退した${u.leader?'……':''}`:`${u.name}${u.boss?'（頭目）':''} を倒した`,'x');ui.vis=null;await sleep(S.strike);}
+    else if(e.k==='heal'){const d=byId(M,e.d);ui.hpShow[e.d]=e.hp;ui.fx.push({k:'pop',x:d.x,y:d.y,txt:'+'+e.amt,col:'#7fd08a',t0:performance.now(),dur:S.strike*1.6});kick();
+      if(e.a){const a=byId(M,e.a);addLog(`${a.name} → ${d.name}：HP+${e.amt}`,a.side==='P'?'o':'e');}else if(d.side==='P'||visible(M,d))addLog(`${d.name}：${e.ter}でHP+${e.amt}`,d.side==='P'?'o':'e');
+      await sleep(S.pause+(e.a?S.strike*.5:0));}
+    else if(e.k==='exp'){const u=byId(M,e.uid);if(e.ups.length)await showLvUp(u,e.ups);}
+  }
+  ui.hpShow={};ui.ghost.clear();ui.vis=null;await sleep(S.pause);renderBattle();
+}
+function renderPanelHP(){if(ui.busy){renderPanel();}}
+function showLvUp(u,ups){return new Promise(res=>{
+  const tot={};for(const up of ups)for(const k of K)if(up[k])tot[k]=(tot[k]||0)+1;
+  const body=`<p><b>${u.name}</b> は Lv${ups[ups.length-1].lv} になった！</p><div class="lvt">${K.map(k=>`<span class="${tot[k]?'up':''}">${KN[k]} ${k==='hp'?u.maxhp:u[k]}${tot[k]?' +'+tot[k]:''}</span>`).join('')}</div>`;
+  addLog(`${u.name} レベルアップ（Lv${ups[ups.length-1].lv}）`,'x');
+  openModal('レベルアップ','U',CLS[u.c].n,body,[['OK','pri',()=>{closeModal();res();}]]);});}
+function openModal(t,cls,kick,body,btns){
+  $('#mKick').textContent=kick;const r=$('#mRes');r.textContent=t;r.className='mres '+cls;$('#mBody').innerHTML=body;
+  const B=$('#mBtns');B.innerHTML='';for(const[l,c,fn]of btns){const b=document.createElement('button');b.type='button';b.className='btn grow '+c;b.textContent=l;b.onclick=fn;B.appendChild(b);}
+  $('#modal').hidden=false;setTimeout(()=>B.lastChild&&B.lastChild.focus(),30);}
+function closeModal(){$('#modal').hidden=true;}
+
+/* ================= 描画（wt-sim の drawCells / drawUnitAt を地形・兵種用に） ================= */
+let FN=null;function fn(k){if(!FN){const cs=getComputedStyle(document.documentElement);FN={num:cs.getPropertyValue('--font-num'),body:cs.getPropertyValue('--font-body')};}return FN[k];}
+const SCOL={P:'95,176,255',E:'255,106,85'};
+function sizeCanvas(){
+  const M=G.M,c=$('#cv'),wrap=$('#board');const avail=Math.min(wrap.clientWidth-14,520);
+  ui.cs=Math.max(20,Math.floor(avail/M.map.W));ui.dpr=window.devicePixelRatio||1;
+  const w=ui.cs*M.map.W,h=ui.cs*M.map.H;c.style.width=w+'px';c.style.height=h+'px';c.width=Math.round(w*ui.dpr);c.height=Math.round(h*ui.dpr);
+}
+function drawCells(ctx,M,cs,fog){
+  const{W,H,h,t}=M.map;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,c=t[i],T=TER[c],hh=h[i],X=x*cs,Y=y*cs;
+    ctx.fillStyle=T.col;ctx.fillRect(X,Y,cs,cs);
+    if(c==='f'){ctx.fillStyle='#3d5a2c';for(const[a,b]of[[.3,.42],[.7,.36],[.5,.75]]){ctx.beginPath();ctx.moveTo(X+cs*a,Y+cs*(b-.26));ctx.lineTo(X+cs*(a+.17),Y+cs*(b+.1));ctx.lineTo(X+cs*(a-.17),Y+cs*(b+.1));ctx.closePath();ctx.fill();}}
+    else if(c==='~'){ctx.strokeStyle='rgba(140,200,235,.3)';ctx.lineWidth=1;ctx.beginPath();for(const fy of[.35,.7]){ctx.moveTo(X+cs*.15,Y+cs*fy);ctx.quadraticCurveTo(X+cs*.5,Y+cs*(fy-.12),X+cs*.85,Y+cs*fy);}ctx.stroke();}
+    else if(c==='='){ctx.fillStyle='rgba(0,0,0,.25)';for(let k=1;k<4;k++)ctx.fillRect(X,Y+cs*k/4,cs,1);}
+    else if(c==='v'){ctx.fillStyle='#8a5a3a';ctx.beginPath();ctx.moveTo(X+cs*.2,Y+cs*.5);ctx.lineTo(X+cs*.5,Y+cs*.22);ctx.lineTo(X+cs*.8,Y+cs*.5);ctx.closePath();ctx.fill();ctx.fillStyle='#c9b48a';ctx.fillRect(X+cs*.28,Y+cs*.5,cs*.44,cs*.3);}
+    else if(c==='F'){ctx.fillStyle='#7c7468';ctx.fillRect(X+cs*.18,Y+cs*.35,cs*.64,cs*.45);for(let k=0;k<3;k++)ctx.fillRect(X+cs*(.18+k*.25),Y+cs*.22,cs*.14,cs*.14);}
+    else if(c==='#'){ctx.fillStyle='rgba(0,0,0,.28)';for(let k=1;k<3;k++)ctx.fillRect(X,Y+cs*k/3,cs,1);ctx.fillRect(X+cs*.5,Y,1,cs/3);ctx.fillRect(X+cs*.25,Y+cs/3,1,cs/3);ctx.fillRect(X+cs*.75,Y+cs/3,1,cs/3);ctx.fillRect(X+cs*.5,Y+cs*2/3,1,cs/3);}
+    else if(c==='T'){ctx.fillStyle='#e8c25a';ctx.fillRect(X+cs*.3,Y+cs*.22,cs*.4,cs*.56);ctx.fillStyle='#8a2f2a';ctx.fillRect(X+cs*.36,Y+cs*.4,cs*.28,cs*.32);}
+    if(hh>0){ctx.fillStyle=`rgba(255,255,255,${.03+hh*.03})`;ctx.fillRect(X,Y,cs,Math.max(1,cs*.08));ctx.fillRect(X,Y,Math.max(1,cs*.08),cs);
+      ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(X,Y+cs-Math.max(1,cs*.08),cs,Math.max(1,cs*.08));ctx.fillRect(X+cs-Math.max(1,cs*.08),Y,Math.max(1,cs*.08),cs);
+      if(cs>=22&&c!=='#'){ctx.fillStyle='rgba(239,230,216,.42)';ctx.font=`${Math.round(cs*.28)}px ${fn('num')}`;ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(hh,X+cs*.1,Y+cs*.06);}}
+  }
+  ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=1;ctx.beginPath();
+  for(let x=1;x<W;x++){ctx.moveTo(x*cs+.5,0);ctx.lineTo(x*cs+.5,H*cs);}for(let y=1;y<H;y++){ctx.moveTo(0,y*cs+.5);ctx.lineTo(W*cs,y*cs+.5);}ctx.stroke();
+  if(fog){ctx.fillStyle='rgba(10,8,6,.55)';for(let i=0;i<W*H;i++)if(!fog[i])ctx.fillRect((i%W)*cs,((i/W)|0)*cs,cs,cs);}
+}
+function drawUnitAt(ctx,u,px,py,cs,o){
+  const r=cs*.36,dim=u.done&&u.side===G.M.phase;const col=dim?'#7b8088':u.side==='P'?'#5fb0ff':'#ff6a55';
+  ctx.globalAlpha=o.alpha!=null?o.alpha:1;
+  const a=fAng(u.f);ctx.beginPath();ctx.moveTo(px+Math.cos(a)*(r+cs*.17),py+Math.sin(a)*(r+cs*.17));ctx.lineTo(px+Math.cos(a+.55)*r*.92,py+Math.sin(a+.55)*r*.92);ctx.lineTo(px+Math.cos(a-.55)*r*.92,py+Math.sin(a-.55)*r*.92);ctx.closePath();ctx.fillStyle=col;ctx.fill();
+  ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fillStyle=o.flash?'#ffffff':col;ctx.fill();
+  const hp=ui.hpShow[u.uid]!=null?ui.hpShow[u.uid]:u.hp,ratio=u.maxhp?hp/u.maxhp:1;
+  ctx.lineWidth=Math.max(2,cs*.09);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.arc(px,py,r+cs*.07,0,Math.PI*2);ctx.stroke();
+  ctx.strokeStyle=ratio>.5?'#7fd08a':ratio>.25?'#e8c25a':'#ff5470';ctx.beginPath();ctx.arc(px,py,r+cs*.07,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio);ctx.stroke();
+  if(u.boss||u.leader){ctx.strokeStyle=u.boss?'#e8c25a':'#efe6d8';ctx.lineWidth=1.2;ctx.setLineDash([2,2]);ctx.beginPath();ctx.arc(px,py,r+cs*.17,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
+  if(o.sel){ctx.strokeStyle='#e8c25a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,r+cs*.2,0,Math.PI*2);ctx.stroke();}
+  ctx.fillStyle='#14110e';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${Math.round(cs*.4)}px ${fn('body')}`;ctx.fillText(CLS[u.c].g,px,py+cs*.02);
+  ctx.globalAlpha=1;
+}
+function tileFill(ctx,i,W,cs,fill,stroke){const x=(i%W)*cs,y=((i/W)|0)*cs;ctx.fillStyle=fill;ctx.fillRect(x+1,y+1,cs-2,cs-2);if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.strokeRect(x+1.5,y+1.5,cs-3,cs-3);}}
+function attackCover(M,u,tiles){// 移動先から攻撃・回復が届くマス
+  const{W,H}=M.map,out=new Uint8Array(W*H);
+  for(const i of tiles){const x=i%W,y=(i/W)|0;const[r1,r2]=wRange(M,u,x,y);
+    for(let ty=Math.max(0,y-r2);ty<=Math.min(H-1,y+r2);ty++)for(let tx=Math.max(0,x-r2);tx<=Math.min(W-1,x+r2);tx++){const md=man(x,y,tx,ty);if(md<r1||md>r2||out[ty*W+tx])continue;if(canHit(M,u,x,y,tx,ty))out[ty*W+tx]=1;}}
+  return out;
+}
+function draw(){
+  const M=G.M;if(!M)return;const c=$('#cv'),ctx=c.getContext('2d'),cs=ui.cs,W=M.map.W,N=W*M.map.H;
+  ctx.setTransform(ui.dpr,0,0,ui.dpr,0,0);ctx.clearRect(0,0,W*cs,M.map.H*cs);
+  const vis=M.fog?(ui.vis||(ui.vis=visSet(M,'P'))):null;
+  drawCells(ctx,M,cs,vis);
+  const ctr=v=>v*cs+cs/2,now=performance.now();
+  // 危険範囲
+  if(ui.danger&&M.phase==='P'){if(!ui.dmap){const fake=Object.assign({},M,{units:M.units.filter(u=>u.side==='P'||visible(M,u))});ui.dmap=threatMap(fake,'P');}
+    for(let i=0;i<N;i++)if(ui.dmap[i])tileFill(ctx,i,W,cs,`rgba(255,70,50,${.1+Math.min(3,ui.dmap[i])*.06})`);}
+  // 選択中：移動範囲と攻撃範囲
+  const sel=ui.sel&&byId(M,ui.sel);
+  if(sel&&ui.mode==='move'&&ui.R){const tiles=moveTiles(M,sel,ui.R),set=new Set(tiles),cov=attackCover(M,sel,tiles),heal=wep(sel).heal;
+    for(let i=0;i<N;i++){if(set.has(i))tileFill(ctx,i,W,cs,'rgba(95,176,255,.32)','rgba(95,176,255,.55)');else if(cov[i])tileFill(ctx,i,W,cs,heal?'rgba(127,208,138,.22)':'rgba(255,106,85,.24)');}}
+  if(sel&&(ui.mode==='act'||ui.mode==='target')){const cov=attackCover(M,sel,[idx(M,sel.x,sel.y)]);const heal=wep(sel).heal;
+    for(let i=0;i<N;i++)if(cov[i])tileFill(ctx,i,W,cs,heal?'rgba(127,208,138,.2)':'rgba(255,106,85,.2)');
+    for(const t of targetsOf(M,sel)){const x=t.x*cs,y=t.y*cs;ctx.strokeStyle=t.uid===ui.tgt?'#ffffff':'#e8c25a';ctx.lineWidth=2.2;ctx.strokeRect(x+2,y+2,cs-4,cs-4);
+      if(!heal){const d=relDir(t,sel.x,sel.y);if(d!=='front'){ctx.fillStyle='#e8c25a';ctx.font=`700 ${Math.round(cs*.28)}px ${fn('body')}`;ctx.textAlign='right';ctx.textBaseline='top';ctx.fillText(d==='back'?'背':'横',x+cs-3,y+2);}}}}
+  // 敵をタップしたときの届く範囲
+  const pk=ui.peek&&byId(M,ui.peek);
+  if(pk&&pk.alive&&ui.mode==='idle'){const mov=pk.ai==='guard'?0:pk.mov,R=reach(M,pk,mov),tiles=moveTiles(M,pk,R),set=new Set(tiles),cov=attackCover(M,pk,tiles);
+    for(let i=0;i<N;i++){if(set.has(i))tileFill(ctx,i,W,cs,pk.side==='E'?'rgba(255,150,120,.18)':'rgba(95,176,255,.2)');else if(cov[i])tileFill(ctx,i,W,cs,'rgba(255,70,50,.26)');}}
+  if(ui.info&&ui.mode==='idle'){ctx.strokeStyle='rgba(239,230,216,.7)';ctx.lineWidth=1.5;ctx.strokeRect(ui.info[0]*cs+1.5,ui.info[1]*cs+1.5,cs-3,cs-3);}
+  // ユニット
+  const lunge={},flash={};for(const f of ui.fx){if(f.k==='lunge'){const u=byId(M,f.uid);const k=Math.sin(Math.min(1,(now-f.t0)/f.dur)*Math.PI)*.28;lunge[f.uid]=[(f.tx-u.x)*k/Math.max(1,man(u.x,u.y,f.tx,f.ty)),(f.ty-u.y)*k/Math.max(1,man(u.x,u.y,f.tx,f.ty))];}if(f.k==='flash')flash[f.uid]=1;}
+  for(const u of M.units){if(!u.alive&&!ui.ghost.has(u.uid))continue;const p=ui.pos[u.uid]||[u.x,u.y];
+    if(u.side==='E'&&vis&&!vis[idx(M,Math.round(p[0]),Math.round(p[1]))]&&!lunge[u.uid])continue;
+    const l=lunge[u.uid]||[0,0];drawUnitAt(ctx,u,ctr(p[0]+l[0]),ctr(p[1]+l[1]),cs,{sel:u.uid===ui.sel,flash:flash[u.uid]&&((now/60|0)%2)});}
+  // 演出
+  for(const f of ui.fx){const k=clamp((now-f.t0)/f.dur,0,1);
+    if(f.k==='shot'){ctx.strokeStyle=`rgba(${f.col},${1-k})`;ctx.lineWidth=2;ctx.beginPath();const t=Math.min(1,k*1.6);ctx.moveTo(ctr(f.ax),ctr(f.ay));ctx.lineTo(ctr(f.ax+(f.bx-f.ax)*t),ctr(f.ay+(f.by-f.ay)*t));ctx.stroke();}
+    if(f.k==='fade'){const u=byId(M,f.uid);drawUnitAt(ctx,u,ctr(f.x),ctr(f.y)-k*cs*.3,cs,{alpha:1-k});}
+    if(f.k==='pop'){ctx.globalAlpha=1-k*k;ctx.fillStyle=f.col;ctx.font=`700 ${Math.round(cs*.5)}px ${fn('num')}`;ctx.textAlign='center';ctx.textBaseline='middle';
+      const yy=ctr(f.y)-cs*.5-k*cs*.5;ctx.strokeStyle='rgba(0,0,0,.75)';ctx.lineWidth=3;ctx.strokeText(f.txt,ctr(f.x),yy);ctx.fillText(f.txt,ctr(f.x),yy);ctx.globalAlpha=1;}}
+}
+function drawHero(){
+  const c=$('#heroCv'),dpr=window.devicePixelRatio||1;c.width=132*dpr;c.height=154*dpr;const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
+  const M={map:buildMap(STAGES[2]),units:[],fog:false};const cs=11;
+  ctx.save();ctx.translate(0,-cs*2);drawCells(ctx,M,cs,null);
+  const fake=(c,side,x,y,f,hp)=>({c,side,x,y,f,hp,maxhp:10,done:false,uid:'h'+x+y});
+  const gm=G.M;G.M={phase:'P'};
+  for(const u of[fake('lord','P',5,7,0,10),fake('archer','P',3,6,1,8),fake('soldier','E',4,4,4,6),fake('boss','E',6,1,4,10)])drawUnitAt(ctx,u,u.x*cs+cs/2,u.y*cs+cs/2,cs,{});
+  G.M=gm;ctx.restore();
+}
+
+/* ================= シミュレーション（バランス確認用：両軍CPUで最後まで） ================= */
+function avgRoster(si){// 章ごとに想定されるレベルまで平均的に育てた仲間
+  const r=rosterFor(si,ROSTER0),tgt=[1,4,7][si];
+  for(const x of r){const G2=CLS[x.c].grow,acc={};while(x.lv<tgt+(x.id==='kai'?0:0)&&x.lv<tgt){x.lv++;K.forEach((k,i)=>{acc[k]=(acc[k]||0)+G2[k]/100;const add=Math.floor(acc[k]);acc[k]-=add;x.s[i]+=add;});}}
+  return r;
+}
+function simBattle(si,seed,roster){
+  const rng=mulberry32(seed);const M=newBattle(si,roster||avgRoster(si));startPhase(M,'P');
+  for(let t=0;t<40&&!M.over;t++){
+    for(const side of['P','E']){if(M.over)break;if(side==='E')startPhase(M,'E');
+      for(;;){if(M.over)break;const thr=threatMap(M,side);const l=orderUnits(M,side);if(!l.length)break;execPlan(M,l[0],planFor(M,l[0],{thr}),rng);}}
+    if(!M.over){M.turn++;startPhase(M,'P');}}
+  return{res:M.over||'D',turns:M.turn,lost:M.units.filter(u=>u.side==='P'&&!u.alive).length,left:M.units.filter(u=>u.side==='E'&&u.alive).length};
+}
+function simStage(si,n){n=n||50;let w=0,t=0,lost=0;for(let s=1;s<=n;s++){const r=simBattle(si,s*7919);if(r.res==='W'){w++;t+=r.turns;}lost+=r.lost;}return{stage:si+1,win:w/n,avgTurns:w?+(t/w).toFixed(1):null,avgLost:+(lost/n).toFixed(2)};}
+
+/* ================= 起動 ================= */
+function bind(){
+  $('#cv').addEventListener('click',onBoardTap);
+  $('#bEnd').onclick=()=>{if(G.M&&G.M.phase==='P'&&!ui.busy)endTurn();};
+  $('#bAuto').onclick=autoPlayer;
+  $('#bDanger').onclick=()=>{ui.danger=!ui.danger;ui.dmap=null;renderHud();draw();};
+  $('#bSpeed').onclick=()=>{SV.spd=SV.spd==='fast'?'normal':'fast';save();renderHud();};
+  $('#bQuit').onclick=()=>{if(ui.busy)return;if(!confirm('戦闘をやめてホームに戻りますか？（この章の経験値は残りません）'))return;G.M=null;show('home');initHome();};
+  window.addEventListener('resize',()=>{if(G.M&&G.scr==='battle'){sizeCanvas();draw();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&G.M&&!ui.busy){if(ui.mode==='target'){ui.mode='act';ui.tgt=null;renderPanel();draw();}else if(ui.mode==='act')undoMove();else cancelSel();}});
+}
+bind();initHome();
+window.__srpg={CFG,AIX,STAGES,simBattle,simStage,newBattle,planFor,forecast,G,ui};
+</script>
+</body>
+</html>

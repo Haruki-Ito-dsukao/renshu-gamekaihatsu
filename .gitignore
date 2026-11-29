@@ -1,0 +1,13 @@
+# テストの出力
+tests/out_*
+__pycache__/
+*.pyc
+
+# 立ち絵などの素材の元zip（大きいのでリポジトリには入れない）
+*.zip
+
+# OS・エディタ
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/

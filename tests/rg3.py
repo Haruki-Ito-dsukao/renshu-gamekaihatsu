@@ -1,0 +1,25 @@
+import pathlib
+GAME_URL=(pathlib.Path(__file__).resolve().parent.parent/'wt-sim.html').as_uri()
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':844},device_scale_factor=2)
+    errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+    pg.goto(GAME_URL);pg.wait_for_timeout(300)
+    pg.click('#hNext');pg.wait_for_timeout(200);pg.click('#sStart');pg.wait_for_timeout(300)
+    def tap(x,y):
+        pg.evaluate("window.scrollTo(0,0)");pg.wait_for_timeout(50)
+        r=pg.evaluate("()=>{const r=document.querySelector('#cv').getBoundingClientRect();return [r.left,r.top,window.__wtcs||0]}")
+        cs=pg.evaluate("()=>document.querySelector('#cv').getBoundingClientRect().width/__wt.G.M.map.W")
+        pg.mouse.click(r[0]+(x+.5)*cs,r[1]+(y+.5)*cs);pg.wait_for_timeout(120)
+    us=pg.evaluate("()=>__wt.G.M.units.filter(u=>u.side==='P').map(u=>[u.uid,u.name,u.x,u.y])");print(us)
+    pg.click(f'#chips .chip[data-u="{us[0][0]}"]');pg.wait_for_timeout(100)
+    pg.click('#uPoint');pg.wait_for_timeout(100);print('btn:',pg.inner_text('#uPoint'))
+    tap(us[0][2],us[0][3]-4)
+    print('point',pg.evaluate(f"()=>__wt.G.M.units.find(u=>u.uid==='{us[0][0]}').point"))
+    pg.click('#uEsc');pg.wait_for_timeout(100);tap(us[1][2],us[1][3])
+    print('escort',pg.evaluate(f"()=>__wt.G.M.units.find(u=>u.uid==='{us[0][0]}').escort"),'sel still',pg.evaluate("()=>document.querySelector('#chips .chip[aria-pressed=true]').dataset.u"))
+    pg.evaluate("window.scrollTo(0,0)");pg.wait_for_timeout(100)
+    pg.screenshot(path='./out_s_point.png')
+    pg.locator('#uCard').screenshot(path='./out_c_point.png')
+    print('ERR',errs);b.close()
