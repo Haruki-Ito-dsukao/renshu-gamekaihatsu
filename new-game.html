@@ -570,7 +570,7 @@ const WDESC={
 // type：P=パッシブ、A=アクティブ（発動）、X=アクティブの攻撃。trig＝戦闘エンジンでの実体（武器側でなく「技」の手で使う）
 Object.assign(TRIG,{
   // 発動するだけのスキル（その場で効果を出す）
-  kusuri:{n:'応急薬',k:'act',arc:0},kemuri:{n:'煙玉',k:'act',arc:0},kiai:{n:'気合',k:'act',arc:0},shomei:{n:'照明弾',k:'act',arc:0},
+  kusuri:{n:'応急薬',k:'act',arc:0},kemuri:{n:'煙玉',k:'act',arc:0},kiai:{n:'気合',k:'act',arc:0},maekari:{n:'前借り',k:'act',arc:0},omiki:{n:'御神酒',k:'act',arc:0},shomei:{n:'照明弾',k:'act',arc:0},
   toppa:{n:'突入',k:'act',arc:0},teate:{n:'手当て',k:'act',arc:0},uwasa:{n:'噂を流す',k:'act',arc:0},nawo:{n:'名を暴く',k:'act',arc:0},
   honsho:{n:'本性',k:'act',arc:0},juka:{n:'獣化',k:'act',arc:0},kago:{n:'加護',k:'act',arc:0},fuin:{n:'封印の維持',k:'act',arc:0},
   daikekkai:{n:'大結界',k:'shield',arc:360,guard:7,gtr:0},
@@ -637,7 +637,7 @@ const SKILL={
   reiatsu:{n:'霊圧',cat:'aff',aff:'keiyaku',type:'P',flags:['trionPress'],d:'術が守りに止められにくく、受けるダメージ-30%'},
   kyusho:{n:'急所狙い',cat:'aff',aff:'keiyaku',type:'P',flags:['vital'],d:'ダメージを与えると30%で戦闘不能にする'},
   keiyakuX:{n:'契約の力',cat:'aff',aff:'keiyaku',type:'X',trig:'keiyakuX',uses:1,d:'契約相手の力を借りた大威力の一撃'},
-  fumitodo:{n:'踏みとどまる',cat:'aff',aff:'keiyaku',type:'P',mod:{fumi:1},d:'1戦闘に1回、HPが0になってもHP1で立ち上がる'},
+  maekari:{n:'前借り',cat:'aff',aff:'keiyaku',type:'A',trig:'maekari',uses:1,d:'覚悟+50。借り+1'},
   // ---- 下位流派
   iai:{n:'居合',cat:'sub',sub:'ken',type:'X',trig:'iai',uses:2,d:'行動力2で鋭く斬る。命中が高い'},
   kenke:{n:'剣の家系',cat:'sub',sub:'ken',type:'P',flags:['kogetsuApt'],d:'刀を持っていると行動力+2'},
@@ -645,7 +645,7 @@ const SKILL={
   kekkaiK:{n:'結界の心得',cat:'sub',sub:'kekkai',type:'P',mod:{usesPlus:{shield:1}},d:'結界の使用回数+1'},
   bakufu:{n:'爆符',cat:'sub',sub:'fu',type:'X',trig:'meteora',uses:2,jutsu:1,d:'爆風つきの術'},
   fujutsu:{n:'符術の心得',cat:'sub',sub:'fu',type:'P',mod:{jutsuPw:2},d:'術の威力アップ'},
-  kamitsukai:{n:'神の使い',cat:'sub',sub:'matsuri',type:'P',mod:{familiar:1},d:'土地神の使いを1体連れていく'},
+  omiki:{n:'御神酒',cat:'sub',sub:'matsuri',type:'A',trig:'omiki',uses:2,d:'神の使いのHPを全回復し、1ターン威力+2'},
   tatari:{n:'祟り',cat:'sub',sub:'matsuri',type:'X',trig:'tatari',uses:1,jutsu:1,d:'怪異の鎧を大きく削る呪い'},
   toppa:{n:'突入',cat:'sub',sub:'totsunyu',type:'A',trig:'toppa',uses:2,d:'1ターン、行動力+3'},
   shikin:{n:'至近射撃',cat:'sub',sub:'totsunyu',type:'P',flags:['sgApt'],d:'散弾銃が近いほど強い'},
@@ -705,7 +705,7 @@ const AFF={
 };
 // 階級：経験点の累計で上がり、スキル枠が増える（仮。成長システムを話し合うときに詰める）
 // 階級：名簿で経験点を払って昇格する（cost[i]＝階級iに上がるのに払う点）。階級が上がるとスキル枠が増える
-const RANKX={cost:[0,15,25,40,60],slots:[2,3,4,5,6]};
+const RANKX={cost:[0,25,40,65,100],slots:[2,3,4,5,6]};// 1回の稼ぎ（15〜22点）では最初の昇格にぎりぎり届かない。上の階級ほど重い
 const rankOf=c=>clamp(c.rank|0,0,RANKX.slots.length-1);
 const nextRankCost=c=>rankOf(c)<RANKX.slots.length-1?RANKX.cost[rankOf(c)+1]:null;
 const slotsOf=c=>RANKX.slots[rankOf(c)];
@@ -724,15 +724,34 @@ const CRX={base:4,per:1.5,gun:2,mul:1.5};// 会心率％＝base＋技術×per（
 const SENTE={mob:11};// 機動がこれ以上なら「先手」（同じカウントの撃ち合いで先に決まる）
 const JINX={kg:.03,heal:.5,sup:1};// 仁徳：覚悟の溜まり（1につき+3%）・回復量（1につき+0.5）
 const isQuick=u=>has(u,'quick')||(u.eva>=SENTE.mob&&u.side==='P'&&String(u.mid).startsWith('c_'));
+/* ---- 所属の仕掛け（怪異に近い者ほど仕掛けがある：世界観.md 8-3・8-4） ---- */
+// 契約者の「借り」：シナリオをまたいで残り、10で怪異に呑まれる。返すと代償を払って-3
+const KRX={max:10,warn:9,pay:3,trig:{juka:1,kago:1,mazai:1,maekari:1},ult:2,fumi:3,taboo:2,hpPen:2,
+  cost:{k_yokai:'身体：HPの上限が2減る（ずっと）',k_kami:'禁忌：次のシナリオで禁忌が1つ課される',k_akuma:'魂：このシナリオの経験点の半分を取り立てられる'}};
+const TABOO={back:{n:'背を向けた相手を討たない',d:'死角から当てると借り+2'},heal:{n:'癒やしを受けない',d:'回復を受けると借り+2'},guard:{n:'受けの構えを取らない',d:'受けの構えを選べない'}};
+const isKeiyaku=c=>!!c&&c.aff==='keiyaku';
+function kariAdd(u,n,ev,why){if(!u||!u.kariOn)return;u.kariGain=(u.kariGain||0)+n;if(ev)ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 借り+${n}${why?`（${why}）`:''}`});}
+function healedBy(o,ev){if(o&&o.taboo==='heal'&&!o.tabooHeal){o.tabooHeal=1;kariAdd(o,KRX.taboo,ev,'禁忌を破った');}}
+// 祀りの家の「務め」：シナリオごとに神の頼みが1つ。果たすと神の使いが1段強く、果たせないと1段弱く（0〜3段）
+const TSX={max:3,hp:3,pw:1};
+const REQ={shito:{n:'神の使いを倒させるな',ok:(M,pc,f)=>!!(f&&f.alive)},
+  harau:{n:'その手で怪異を祓え',ok:(M,pc,f)=>M.units.filter(e=>isKai(e)&&!e.alive&&pc&&(e.lastHitU===pc.uid||(f&&e.lastHitU===f.uid))).length>=1},
+  mamoru:{n:'誰一人、倒れさせるな',ok:(M,pc,f)=>!M.units.some(u=>u.side==='P'&&!u.familiar&&!u.alive)}};
+// 互助会の「境に近い身体」：霊感が遠くまで届くが、自分の気配も遠くまで漏れる
+const GJX={sense:2,loud:2};
+const charHP=(c,m)=>HPX.base+c.p.def*HPX.per+PCX.hp+((m||skillMods(c)).hp||0)-(c.hpPen||0);
 // 作ったキャラの能力とスキルを、戦闘のユニットに反映する
 function applyCharMods(M,R){
   for(const u of M.units){if(!String(u.mid).startsWith('c_'))continue;
     const c=(R.charObj&&('c_'+R.charObj.id)===u.mid)?R.charObj:chars().find(x=>'c_'+x.id===u.mid);if(!c)continue;
     const m=skillMods(c);
-    u.maxhp=HPX.base+c.p.def*HPX.per+PCX.hp+(m.hp||0);u.hp=u.maxhp;
+    u.maxhp=charHP(c,m);u.hp=u.maxhp;
     if(m.sp){u.tr+=m.sp;}
     if(m.eva)u.eva+=m.eva;
-    u.senseB=m.sense||0;u.kgMul=m.kgMul||1;u.healMul=m.healMul||1;u.jutsuPw=m.jutsuPw||0;u.jutsuAcc=m.jutsuAcc||0;u.kaiMul=m.kaiMul||1;u.gunDef=m.gunDef||0;u.fumi=m.fumi?1:0;
+    u.senseB=m.sense||0;u.kgMul=m.kgMul||1;u.healMul=m.healMul||1;u.jutsuPw=m.jutsuPw||0;u.jutsuAcc=m.jutsuAcc||0;u.kaiMul=m.kaiMul||1;u.gunDef=m.gunDef||0;
+    u.kariOn=isKeiyaku(c);u.fumi=(u.kariOn&&!R.fumiUsed)?1:0;u.taboo=u.kariOn?c.taboo||null:null;
+    if(c.aff==='gojo'){u.senseB+=GJX.sense;u.loudB=GJX.loud;}
+    if(c.sub==='matsuri'){u.kamiTsukai=1;u.tsutomeLv=c.tsutome||0;}
     if(m.armor){u.armorMax=u.armor=m.armor;}
     if(m.familiar)u.kamiTsukai=1;
     if(m.weakKnow&&M.weak)M.weak.known=true;
@@ -746,12 +765,15 @@ function applyCharMods(M,R){
 }
 // アクティブスキルを使ったとき（行動開始の最初のカウント）
 function healOne(M,u,amt,ev){const pool=M.units.filter(o=>o.alive&&o.side===u.side&&dist(o,u)<=1.5&&o.hp<o.maxhp);if(!pool.length)return;
-  const t=pool.sort((a,b)=>(a.hp/a.maxhp)-(b.hp/b.maxhp))[0],n=Math.round(amt*(u.healMul||1));t.hp=Math.min(t.maxhp,t.hp+n);
+  const t=pool.sort((a,b)=>(a.hp/a.maxhp)-(b.hp/b.maxhp))[0],n=Math.round(amt*(u.healMul||1));t.hp=Math.min(t.maxhp,t.hp+n);healedBy(t,ev);
   ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} → ${lbl(t)}　HP+${n}`});ev.push({k:'heal',uid:t.uid,n});}
 const ACT={
   kusuri:(M,u,ev)=>healOne(M,u,6+(u.sup||0)*JINX.heal,ev),
   teate:(M,u,ev)=>healOne(M,u,10+(u.sup||0)*JINX.heal,ev),
   kemuri:(M,u,ev)=>{u.smokeT=M.turn;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 煙玉`});},
+  maekari:(M,u,ev)=>{kgAdd(u,50);ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 前借り（覚悟+50）`});},
+  omiki:(M,u,ev)=>{const f=M.units.find(x=>x.alive&&x.familiar===u.uid);if(!f){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 御神酒（神の使いがいない）`});return;}
+    f.hp=f.maxhp;f.tmp=(f.tmp||[]).concat([['atk',2],['tr',2]]);f.atk+=2;f.tr+=2;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 御神酒（${lbl(f)} 全回復・威力+2）`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});},
   kiai:(M,u,ev)=>{kgAdd(u,30);ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 気合（覚悟+30）`});},
   shomei:(M,u,ev)=>{for(const e of M.units)if(e.alive&&e.side!==u.side&&dist(e,u)<=7){e.mark=e.mark||{};e.mark[u.side]=M.turn;e.chamOff=true;}ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 照明弾`});},
   toppa:(M,u,ev)=>{u.cur+=3;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 突入（行動力+3）`});},
@@ -765,19 +787,19 @@ const ACT={
 // CPUが動かすとき（敵・シミュレーション）の発動スキルの選び方
 function aiPickAct(M,u){if(!u.uses)return null;const acts=Object.keys(u.uses).filter(t=>u.uses[t]>0&&TRIG[t]&&TRIG[t].k==='act');if(!acts.length)return null;
   const hurt=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=1.5&&o.hp<o.maxhp*.6),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);
-  for(const t of acts){if((t==='kusuri'||t==='teate')&&hurt)return t;if(t!=='kusuri'&&t!=='teate'&&near)return t;}return null;}
+  for(const t of acts){if((t==='kusuri'||t==='teate')&&hurt)return t;if(t==='omiki'){const f=M.units.find(x=>x.alive&&x.familiar===u.uid);if(f&&f.hp<f.maxhp*.5)return t;continue;}if(t==='maekari'){if(near&&(u.kg||0)>=40&&(u.kg||0)<100)return t;continue;}if(t!=='kusuri'&&t!=='teate'&&near)return t;}return null;}
 function useUltAtStart(M,ev){
   for(const u of M.units){if(!u.alive||!u.ultOn||(u.kg||0)<100)continue;const ut=ultType(u);if(ULTT[ut].kind!=='act')continue;
-    u.kg=0;u.ultOn=false;ev.push({k:'ult',uid:u.uid,side:u.side,n:ultName(u)});
+    u.kg=0;u.ultOn=false;ev.push({k:'ult',uid:u.uid,side:u.side,n:ultName(u)});kariAdd(u,KRX.ult,ev,'切り札');
     if(ut==='fushi')u.invT=M.turn;
-    if(ut==='iyashi')for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=2.5)o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*.5));
+    if(ut==='iyashi')for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=2.5&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*.5));healedBy(o,ev);}
     if(ut==='fuuji')for(const e of M.units)if(e.alive&&e.side!==u.side&&dist(e,u)<=4.5){e.cur=0;e.path=[];e.chase=null;}}
 }
 function useSkillsAtStart(M,ev){
   useUltAtStart(M,ev);
   for(const u of M.units){if(!u.alive)continue;if(M.sim||u.side!=='P'){const a=aiPickAct(M,u);if(a)u.sub=a;}const t=u.sub;if(!t||!u.uses||u.uses[t]==null)continue;
     if(u.uses[t]<=0){u.sub=null;continue;}
-    u.uses[t]--;
+    u.uses[t]--;if(KRX.trig[t])kariAdd(u,KRX.trig[t],ev,TRIG[t]?TRIG[t].n:'');
     if(TRIG[t]&&TRIG[t].k==='act'){if(ACT[t])ACT[t](M,u,ev);u.sub=null;}}
 }
 
@@ -809,8 +831,10 @@ function migrateChar(c){
   if(c.p&&c.p.tr!=null&&c.p.sp==null){const o=c.p;c.p={mel:o.atk||7,sp:o.tr||7,mob:o.mob||7,tec:o.tec||7,def:o.def||7,jin:o.cmd||5};}
   if(!c.w){const all=[...(c.M||[]),...(c.S||[])].filter(Boolean);const wl=Object.values(AFF).flatMap(a=>a.w);c.w=all.find(t=>wl.includes(t))||(AFF[c.aff]?AFF[c.aff].w[0]:'kogetsu');}
   if(AFF[c.aff]&&!(c.sub&&AFF[c.aff].subs[c.sub]))c.sub=Object.keys(AFF[c.aff].subs)[0];
+  if(Array.isArray(c.sk))c.sk=c.sk.map(k=>({fumitodo:'maekari',kamitsukai:'omiki'})[k]||k);
   if(!Array.isArray(c.sk)||c.sk.some(k=>!SKILL[k])){c.sk=(DEF_BUILD[c.aff]?DEF_BUILD[c.aff].sk.slice():[]);}
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
+  c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
   if(c.rank==null){const old=[0,20,50,100,170];c.rank=0;old.forEach((v,i)=>{if((c.total||0)>=v)c.rank=i;});}
   delete c.tech;delete c.M;delete c.S;c.unlW=c.unlW||[];return c;}
 const HELP=[];
@@ -1375,11 +1399,11 @@ const REFN={};for(const k in SKILL)if(SKILL[k].trig)REFN[SKILL[k].trig]=SKILL[k]
 // 霊感：気配（◇）が分かる距離
 const SNX={base:5,kai:3,loud:3,trDiv:6};
 const isKai=u=>String(u.mid).startsWith('kai_');
-const senseR=(a,e)=>SNX.base+(isKai(a)?SNX.kai:0)+(isKai(e)?SNX.loud:0)+Math.floor(a.tr/SNX.trDiv)+(a.senseB||0);
+const senseR=(a,e)=>SNX.base+(isKai(a)?SNX.kai:0)+(isKai(e)?SNX.loud:0)+Math.floor(a.tr/SNX.trDiv)+(a.senseB||0)+(e.loudB||0);
 function aiStance(M,side,onlyUid){
   for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
     const r=roleOf(u),hp=u.hp/u.maxhp;
-    u.stance=hp<.35?'eva':(r==='A'&&hp>.5)?'atk':'grd';
+    u.stance=hp<.35?'eva':(r==='A'&&hp>.5)?'atk':'grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='eva';
     u.ultOn=(u.kg||0)>=100;
     if(u.ultOn&&u.ultT){const ut=ultType(u);// 攻撃以外の切り札は、効く場面でだけ使う
       if(ut==='fuuji')u.ultOn=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=4.5);
@@ -1414,7 +1438,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(P.drop){a.chamOff=true;const k=slotKey(P.sd);a[k]=P.t;ev.push({k:'note',uid:a.uid,side:a.side,txt:lbl(a)+' 隠身を解いた'});}
   a.cur-=pl.cost;a.engaged=1;e.engaged=1;
   {const T=TRIG[P.t];if(T&&!P.esc){if(T.ammo){if(a.ammo==null)a.ammo=T.ammo;a.ammo--;if(P.ult)a.ammo=0;}if(T.curse&&a.hp>1)a.hp-=T.curse;if(T.stand)a.path=[];}}
-  if(P.ult){ev.push({k:'ult',uid:a.uid,side:a.side,n:P.n,e:e.uid});a.kg=0;a.ultOn=false;}
+  if(P.ult){ev.push({k:'ult',uid:a.uid,side:a.side,n:P.n,e:e.uid});a.kg=0;a.ultOn=false;kariAdd(a,KRX.ult,ev,'切り札');}
   const kjM=has(e,'kanjou')?(a.mid==='kuga'?KJX.kugaMul:1):0,kj=kjM>0;const aw=aware(e,a),ix=has(e,'intuition')||kj,dd=dist(a,e),cov=coverOf(M,e,a,P);
   const clk=M.turn*TICKS+M.tick,hot=e.lastAtk!=null&&e.lastAtk>=clk-1;
   // ランク戦：数の有利（援護・死角のカバー・集中攻撃）
@@ -1516,15 +1540,16 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(d>0&&d<99&&(P.k==='gun'||P.k==='snipe')&&e.gunDef)d=Math.max(0,d-e.gunDef);
   if(d>0&&d<99&&M.units.some(g=>g.kagoT===M.turn&&g.alive&&g.side===e.side&&dist(g,e)<=2.5))d=Math.round(d*.5);
   if(e.invT===M.turn)d=0;
+  if(d>0&&a.taboo==='back'&&!a.tabooBack&&!aware(e,a)){a.tabooBack=1;kariAdd(a,KRX.taboo,ev,'禁忌を破った');}
   r.d=d;if(r.r==='hit'||r.r==='break')r.r=d>0?r.r:'block';
   {const T=TRIG[P.t];if(T&&T.pin&&d>0)e.cur=Math.max(0,e.cur-T.pin);if(T&&T.backfire&&rnd()<.3){a.hp=Math.max(1,a.hp-5);ev.push({k:'note',uid:a.uid,side:a.side,txt:`${lbl(a)} 儀式が暴発した（HP-5）`});}}
-  dmg.set(e.uid,(dmg.get(e.uid)||0)+d);if(d>0)e.lastHit=a.side;
+  dmg.set(e.uid,(dmg.get(e.uid)||0)+d);if(d>0){e.lastHit=a.side;e.lastHitU=a.uid;}
   if(d>0&&d<99){kgAdd(a,d*KGX.deal);kgAdd(e,d*KGX.take);}
   const spw=(P.fa?P.spw:(P.splash?P.pw:0))*DMG,sR=P.splashR||1;
   if(spw>0){for(const o of M.units){if(!o.alive||o.side===a.side||o===e)continue;
     if(Math.max(Math.abs(o.x-e.x),Math.abs(o.y-e.y))>sR)continue;
     let sp=spw*(P.ult?1:.5);const g=(!P.ult&&aware(o,a))?guardVal(o,a,P):0;if(g>0){o.cur-=1;sp=Math.max(0,sp-g);}
-    sp=Math.round(sp);dmg.set(o.uid,(dmg.get(o.uid)||0)+sp);if(sp>0)o.lastHit=a.side;
+    sp=Math.round(sp);dmg.set(o.uid,(dmg.get(o.uid)||0)+sp);if(sp>0){o.lastHit=a.side;o.lastHitU=a.uid;}
     ev.push({k:'atk',a:a.uid,e:o.uid,as:a.side,t:P.t,n:P.n,kind:P.k,ax:a.x,ay:a.y,ex:o.x,ey:o.y,r:sp>0?'hit':'block',d:sp,splash:1});}}
 }
 // 追跡移動：見えている（レーダー上でもよい）相手へ1歩近づく
@@ -1629,7 +1654,7 @@ function stepTick(M){
   const v2=visAll(M);
   const dmg=new Map(),reg=new Map();
   const applyDmg=()=>{for(const[uid,d]of dmg){const e=byId(M,uid);e.hp-=d;if(e.hp>0&&e.hp<=e.maxhp*.35&&!e.lowKG){e.lowKG=1;kgAdd(e,KGX.low);}}dmg.clear();
-    for(const u of U){if(u.alive&&u.hp<=0&&u.fumi){u.fumi=0;u.hp=1;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 踏みとどまった！`});}}
+    for(const u of U){if(u.alive&&u.hp<=0&&u.fumi){u.fumi=0;u.fumiDone=1;u.hp=1;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 踏みとどまった！`});kariAdd(u,KRX.fumi,ev,'踏みとどまる');}}
     for(const u of U){if(u.alive&&u.hp<=0){u.alive=false;u.hp=0;u.path=[];const by=u.lastHit&&u.lastHit!==u.side?u.lastHit:null;
       if(M.rw&&by)M.pts[by]=(M.pts[by]||0)+1;ev.push({k:'bail',uid:u.uid,side:u.side,x:u.x,y:u.y,by});
       if(String(u.mid).startsWith('c_'))u.down=true;
@@ -1696,7 +1721,7 @@ function startTurn(M){
     for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,text:b.msg||'……悪いな'});}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
   for(const u of M.units){if(!u.alive)continue;if(u.broken){u.broken=0;u.stunNow=1;}else if(u.stunNow){u.stunNow=0;u.armor=Math.round(u.armorMax*BRX.regen);}if(u.stunNow)u.cur=0;}
-  for(const u of M.units){if(!u.alive)continue;if(!u.stance)u.stance='grd';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
+  for(const u of M.units){if(!u.alive)continue;if(!u.stance)u.stance='grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='atk';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
     const W=TRIG[u.slots.M[0]];u.reloading=0;if(W&&W.ammo){if(u.ammo==null)u.ammo=W.ammo;if(u.ammo<=0){u.ammo=W.ammo;u.cur=Math.max(0,u.cur-AMX.reload);u.reloading=1;}}}
   for(const u of M.units){if(!u.alive)continue;if(u.stunNow)u.cur=0;}
   for(const u of M.units){if(!u.alive)continue;u.leadNow=0;if(u.leadW){u.cur=Math.max(0,u.cur-u.leadW);u.leadNow=u.leadW;u.leadW=0;}}
@@ -2515,8 +2540,8 @@ function renderCard(){
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div>`:''}
   ${(()=>{const k=Math.round(u.kg||0),ready=k>=100,n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'}</small></button></div></div>`;})()}
-  ${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ULTT[ultType(u)].d}</p>`:''}
-  <div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}">${STN[k]}</button>`).join('')}</div></div>
+  ${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ULTT[ultType(u)].d}</p>`:''}
+  <div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
   <p class="note">${{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：正面180度からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘ごとの回数制（使ったターンに1減る）':''}</p>
   ${mode}
@@ -3133,7 +3158,7 @@ function showLeague(){
 
 /* ================= 夜境奇譚：事務所・シナリオ ================= */
 // 経験点と判定の数値
-const XP={param:4,tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
+const XP={param:5,tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
   reward:{clear:12,fail:4,kill:2,survive:4}};
 const PCX={hp:10};// 作ったキャラクターのHP上乗せ
 const DICE={target:8,div:3};// 2D6＋(能力÷3) が目標値以上で成功。6ゾロは大成功、1ゾロは失敗
@@ -3144,7 +3169,7 @@ const chars=()=>loadCustomStore().chars;
 function putChar(c){const st=loadCustomStore();const i=st.chars.findIndex(x=>x.id===c.id);if(i>=0)st.chars[i]=c;else st.chars.push(c);const ok=saveCustomStore(st);registerCustom();return ok;}
 const wPool=c=>[...new Set([...AFF[c.aff].w,...(c.unlW||[])])];
 const allW=()=>[...new Set(Object.values(AFF).flatMap(a=>a.w))];
-const pCostXP=k=>4;
+const pCostXP=k=>XP.param;
 const ptotal=p=>Object.values(p).reduce((a,b)=>a+b,0);
 // 能力の役割（戦闘／調査）。キャラ作成の画面に出す
 const STATD={mel:['刀・拳・呪具の威力','力ずくで押し通す'],sp:['術の威力・術スキルの回数・霊感','境や怪異を感じ取る'],mob:['行動力・回避・先手','忍び込む・追う'],
@@ -3155,7 +3180,7 @@ const DEF_BUILD={
   tantei:{p:{mel:4,sp:5,mob:7,tec:11,def:7,jin:6},w:'egret',sub:'tantei',sk:['seimitsu','ongyo']},
   gojo:{p:{mel:10,sp:4,mob:10,tec:6,def:6,jin:4},w:'tekko',sub:'umare',sk:['chouyaku','kemono']},
   minzoku:{p:{mel:4,sp:11,mob:7,tec:7,def:6,jin:5},w:'hound',sub:'kenkyu',sk:['juatsu','senmon']},
-  keiyaku:{p:{mel:8,sp:13,mob:6,tec:5,def:5,jin:3},w:'jugu',sub:'k_yokai',sk:['keiyakuX','fumitodo']},
+  keiyaku:{p:{mel:8,sp:13,mob:6,tec:5,def:5,jin:3},w:'jugu',sub:'k_yokai',sk:['keiyakuX','maekari']},
 };
 const SURN=['朝霧','神崎','柊','鳴瀬','九条','真柴','氷室','藤代','月岡','宵崎','黒瀬','白鷺'],GIVN=['蓮','透','葵','灯','湊','凛','慧','澪','朔','紬','玄','冴'];
 function newChar(aff,port){aff=aff||'kyuka';const b=DEF_BUILD[aff];
@@ -3190,7 +3215,9 @@ function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
 function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
   return `<div class="ccard"><img src="${portSrc(c.port)}" alt=""><div class="cinfo"><b>${esc(c.name)}</b> <span class="tag" style="color:${a.c};border-color:${a.c}">${a.n}・${sub?sub.n:''}</span>
-    <span class="note">階級：${rankName(c)}　HP ${HPX.base+c.p.def*HPX.per+PCX.hp}・経験点 <b class="num">${c.exp}</b></span>
+    <span class="note">階級：${rankName(c)}　HP ${charHP(c)}・経験点 <b class="num">${c.exp}</b></span>
+    ${isKeiyaku(c)?`<span class="note ${c.kari>=KRX.warn?'warnt':''}">借り ${kariBar(c.kari||0)}${c.kari>=KRX.warn?'　あと少しで呑まれる':''}${c.taboo?`<br>禁忌：${TABOO[c.taboo].n}`:''}</span>`:''}
+    ${c.sub==='matsuri'?`<span class="note">神の使い ${'◆'.repeat(c.tsutome||0)}${'◇'.repeat(TSX.max-(c.tsutome||0))}（務めを果たすと強くなる）</span>`:''}
     <span class="note">${MK_P.map(([k,n])=>`${n}${c.p[k]}`).join(' ')}</span>
     <span class="note">武器：${W?W.n:'なし'}</span>
     <span class="skills">スキル：${(c.sk||[]).map(k=>SKILL[k]?SKILL[k].n:k).join('・')||'なし'}</span>
@@ -3231,7 +3258,7 @@ function renderOffice(){
   h+=`<div class="card"><div class="row"><b class="grow">能力</b>${isNew?`<span class="num ${tot>XP.createCap?'warnt':''}">合計 ${tot}／${XP.createCap}</span>`:`<span class="num">経験点 ${c.exp}</span>`}</div><div class="mkparams">${MK_P.map(([k,n,lo])=>{const hi=pMax(c,k),v=c.p[k];
     const canUp=isNew?(v<hi&&tot<XP.createCap):(v<hi&&c.exp>=pCostXP(k));
     return `<div class="mkp"><span>${n}<small class="note">${STATD[k][0]}</small></span>${isNew?`<button type="button" class="btn sm" data-k="${k}" data-d="-1"${v<=lo?' disabled':''} aria-label="${n}を下げる">−</button>`:'<span></span>'}<div><b>${v}</b><div class="bar"><i style="width:${Math.round(v/hi*100)}%"></i></div></div><button type="button" class="btn sm" data-k="${k}" data-d="1"${canUp?'':' disabled'} aria-label="${n}を上げる">＋</button></div>`;}).join('')}</div>
-    <p class="note">HP ${HPX.base+c.p.def*HPX.per+PCX.hp}（防術）・行動力 ${mkStats(c.p)[0]}（機動）・術スキルの回数+${SKX.jutsu.filter(t=>c.p.sp>=t).length}（霊力${SKX.jutsu.join('・')}で+1ずつ）${isNew?'':`・能力1つ上げるのに経験点${pCostXP()}`}</p>
+    <p class="note">HP ${charHP(c)}（防術）・行動力 ${mkStats(c.p)[0]}（機動）・術スキルの回数+${SKX.jutsu.filter(t=>c.p.sp>=t).length}（霊力${SKX.jutsu.join('・')}で+1ずつ）${isNew?'':`・能力1つ上げるのに経験点${pCostXP()}`}</p>
     <details><summary class="note">能力の役割（調査では）</summary>${MK_P.map(([k,n])=>`<p class="note"><b>${n}</b>：戦闘＝${STATD[k][0]}／調査＝${STATD[k][1]}</p>`).join('')}</details></div>`;
   // 武器
   const wp=wPool(c),other=allW().filter(t=>!wp.includes(t));
@@ -3448,7 +3475,7 @@ function openScnList(){
   show('scn');const alive=chars().filter(c=>!c.lost);
   $('#scList').innerHTML=SCENARIOS.map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
     <p class="note">${S.d}</p><p class="note">目標：${S.goal}</p>
-    ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map((c,i)=>`<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${i===0}"><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${AFF[c.aff].n}</small></span></button>`).join('')}</div></div>
+    ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map((c,i)=>`<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${i===0}"><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${AFF[c.aff].n}${isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`).join('')}</div></div>
     <button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')+
     '<p class="note">シナリオは今後追加していきます。</p>';
   for(const b of document.querySelectorAll('.pcpick'))b.onclick=()=>{for(const x of document.querySelectorAll(`.pcpick[data-s="${b.dataset.s}"]`))x.setAttribute('aria-pressed',x===b);};
@@ -3457,9 +3484,14 @@ function openScnList(){
   $('#scBack').onclick=()=>{show('home');initHub();};
 }
 const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
+const FKEY='yakyo-fallen-v1';
+const fallenList=()=>{try{const a=JSON.parse(localStorage.getItem(FKEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}};
+const fallenSave=a=>{try{localStorage.setItem(FKEY,JSON.stringify(a));}catch(e){}};
+const kariBar=n=>'●'.repeat(n)+'○'.repeat(Math.max(0,KRX.max-n))+`（${n}／${KRX.max}）`;
 function startScenario(sid,cid){
   const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
+  if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
@@ -3519,8 +3551,12 @@ function buildScnMatch(R,key,o){
   const ids=Object.keys(B.teams);
   for(const id of ids){const m=B.teams[id]==='PC'?[R.pcMid,'npc_narumi']:B.teams[id]==='PC+'?[R.pcMid,'npc_narumi','npc_suzu']:B.teams[id].slice();SCN_T[id]={id,name:(B.names&&B.names[id])||id,m};}
   if(key==='main'&&(R.abyss||R.abyssFail)&&SCN_T.kai)SCN_T.kai.m.push('kai_kama_s');// 境を覗いたら、気づかれて増援
+  // 借りに呑まれたキャラは、怪異に成り果てて現れる（同時には1体まで）
+  const fl=(key==='main'&&!R.noFallen&&SCN_T.kai)?fallenList()[0]:null;
+  if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
-  M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};M.tips=B.tips||null;M.tutorial=!!B.tutorial;
+  M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
+  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
   addFamiliars(M);
@@ -3539,7 +3575,9 @@ function buildScnMatch(R,key,o){
 // 式神札を持つ者は、式神（小さな使い魔）を1体連れていく
 function addFamiliars(M){
   for(const u of M.units.slice()){if(!u.alive||(u.slots.M[0]!=='shiki'&&!u.kamiTsukai))continue;
-    const f=makeUnit('shikigami',u.side,'',u.uid+'f',false);f.name=`式神（${u.name.split(' ').pop()}）`;f.familiar=u.uid;f.x=u.x;f.y=u.y;M.units.push(f);}
+    const f=makeUnit('shikigami',u.side,'',u.uid+'f',false);f.name=`${u.kamiTsukai?'神の使い':'式神'}（${u.name.split(' ').pop()}）`;f.familiar=u.uid;f.x=u.x;f.y=u.y;
+    if(u.kamiTsukai&&u.tsutomeLv){const lv=u.tsutomeLv;f.maxhp+=TSX.hp*lv;f.hp=f.maxhp;f.atk+=TSX.pw*lv;f.tr+=TSX.pw*lv;}
+    M.units.push(f);}
 }
 // 勢力ごとの出現範囲（0〜1の割合で指定）に、まとまって配置する
 function placeZones(M,Z,ids,seed){
@@ -3558,6 +3596,7 @@ function startScnBattle(key,next){
 // 作戦開始のたびに：開戦の掛け合い・チュートリアルの助言（相棒が教えてくれる）・裏切り
 function showNotices(M){fxLoop();const list=[];const B=M.barks||{};
   const say=(l,sub)=>{if(l&&M.units.some(u=>u.mid===l[0]&&u.alive))list.push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P'});};
+  if(G.scn&&!M.startBark&&M.bkey==='main'&&G.scn.req)list.push({mid:G.scn.pcMid,name:'土地神の声',sub:'神の頼み（務め）',main:REQ[G.scn.req].n,side:'P'});
   if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(M.units.some(u=>u.mid===l[0]))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
     const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&(pc.kg||0)>=100&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
@@ -3574,12 +3613,15 @@ function scnOutcome(M,R){
   let exp=pcAlive?(win?XP.reward.clear:XP.reward.fail)+kills*XP.reward.kill+XP.reward.survive:0;
   if(rescued)exp=Math.floor(exp/2);
   const nar=M.units.find(u=>u.mid==='npc_narumi');
-  return{pcAlive,win,kills,exp,rescued,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
+  const fam=pc?M.units.find(u=>u.familiar===pc.uid):null,reqOk=R.req&&REQ[R.req]?REQ[R.req].ok(M,pc,fam):null;
+  const fallenBeat=M.fallen?!M.units.some(u=>u.mid==='kai_fallen'&&u.alive):false;
+  return{pcAlive,win,kills,exp,rescued,reqOk,fallenBeat,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
 }
 // 戦闘が終わったら：チュートリアルは物語に戻る（ロストなし）。本戦は結果を覚えて結末の場面へ
 function scnBattleEnd(){
   stopTimer();const M=G.M,R=G.scn,o=scnOutcome(M,R);
   R.inBattle=0;
+  {const pc=M.units.find(u=>u.mid===R.pcMid);if(pc){R.kari=(R.kari||0)+(pc.kariGain||0);if(pc.fumiDone)R.fumiUsed=1;}}
   if(M.tutorial){R.lastWin=o.win;R.q=scnDef().script[R.next].slice();G.M=null;show('story');storyRun();return;}
   R.out=o;R.betrayed=o.betrayed;R.battleM=M;R.q=scnDef().script[R.next].slice();G.M=null;show('story');storyRun();
 }
@@ -3589,21 +3631,38 @@ function scnResult(){
   const cx=[];if(o.win)cx.push('narumi_past','yoimiya_keeper','suzu_flower','oni_armor');if(R.confessed)cx.push('narumi_deal');if(R.betrayed)cx.push('narumi_gone');
   const cxGot=R.done?[]:codexUnlock(cx);
   if(c&&!R.done){R.done=1;c.runs=(c.runs||0)+1;
+    if(o.fallenBeat&&M&&M.fallen){fallenSave(fallenList().filter(f=>f.id!==M.fallen));R.fallenBeat=1;}
+    if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
+      if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
+    if(o.pcAlive&&c.sub==='matsuri'&&R.req){const lv=c.tsutome||0;c.tsutome=clamp(lv+(o.reqOk?1:-1),0,TSX.max);R.tsu=[o.reqOk,lv,c.tsutome];}
     if(o.pcAlive){c.exp+=o.exp;c.total=(c.total||0)+o.exp;if(o.win)c.clears=(c.clears||0)+1;const nc=nextRankCost(c);if(nc!=null&&c.exp>=nc)R.rankUp=[AFF[c.aff].ranks[rankOf(c)+1],nc,RANKX.slots[rankOf(c)+1]];}
-    else{c.lost=true;c.lostIn=S.n;c.lostAt=Date.now();}
+    else{c.lost=true;c.lostIn=S.n+(o.nomare?'（借りに呑まれた）':'');c.lostAt=Date.now();}
     saveCustomStore(st);registerCustom();}
   $('#mKick').textContent=S.n;
-  const m=$('#mRes');m.textContent=!o.pcAlive?'ロスト':o.win?'依頼達成':'依頼失敗';m.className='mres '+(!o.pcAlive?'L':o.win?'W':'D');
+  const m=$('#mRes');m.textContent=o.nomare?'呑まれた':!o.pcAlive?'ロスト':o.win?'依頼達成':'依頼失敗';m.className='mres '+(!o.pcAlive?'L':o.win?'W':'D');
   const bondTxt=R.confessed?'鳴海はあなたを信じ、最後まで隣で戦った':R.betrayed?'鳴海は、黒い服の女の手を取った':R.bond>=1?'鳴海との間に、少しだけ信頼が生まれた':'鳴海とは、最後まで打ち解けられなかった';
   $('#mBody').innerHTML=`${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
+    ${o.nomare?`<p class="warnt">借りが${KRX.max}に達した。${c?esc(c.name):''}の体を、契約の相手が持っていった。……いつか、怪異の姿で現れるだろう。</p>`:''}
+    ${R.fallenBeat?`<p class="rankup">成り果てた者を祓った。もう、苦しまずにすむ。</p>`:''}
     ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。名簿には、名前だけが残る。</p>`}
     ${R.rankUp?`<p class="rankup">昇格できます！ 名簿で経験点${R.rankUp[1]}を払うと「<b>${R.rankUp[0]}</b>」に（スキル枠が${R.rankUp[2]}つに）</p>`:''}
+    ${R.tsu?`<p class="${R.tsu[0]?'rankup':'warnt'}">神の頼み「${REQ[R.req].n}」を${R.tsu[0]?'果たした。神の使いが強くなる':'果たせなかった。神の使いが弱まる'}（${R.tsu[1]}段 → ${R.tsu[2]}段）</p>`:''}
+    ${o.pcAlive&&c&&isKeiyaku(c)?`<div id="kariBox"><p class="${c.kari>=KRX.warn?'warnt':'note'}">借り ${kariBar(c.kari)}（このシナリオで+${R.kari||0}）</p>${c.kari>0&&!R.kariDone?`<p class="note">借りを返すか（代償 ${KRX.cost[c.sub]}）</p><div class="row"><button type="button" class="btn" id="kKeep">持ち越す</button><button type="button" class="btn pri grow" id="kPay">返す（借り-${KRX.pay}）</button></div>`:''}</div>`:''}
     <p class="note">${bondTxt}。</p>${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（名簿で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
   $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">名簿へ</button>';
   const leave=to=>{closeModal();G.M=null;G.scn=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';if(to==='office')openOffice();else{show('home');initHub();}};
   $('#mHome').onclick=()=>leave('home');$('#mOffice').onclick=()=>leave('office');
   if(rv)$('#mReplay').onclick=()=>{G.M=M;openReplay(M.rec,'result');};
+  // 借りを返す：代償を1つ払い、借り-3（選ばずに出たら持ち越す）
+  const kDone=t=>{R.kariDone=1;$('#kariBox').innerHTML=`<p class="note">${t}</p>`;};
+  if($('#kKeep'))$('#kKeep').onclick=()=>kDone('借りを持ち越した。');
+  if($('#kPay'))$('#kPay').onclick=()=>{const st2=loadCustomStore(),c2=st2.chars.find(x=>x.id===R.cid);if(!c2)return;
+    c2.kari=Math.max(0,c2.kari-KRX.pay);let t='';
+    if(c2.sub==='k_yokai'){c2.hpPen=(c2.hpPen||0)+KRX.hpPen;t=`身体を差し出した（HPの上限-${KRX.hpPen}）`;}
+    else if(c2.sub==='k_kami'){const ks=Object.keys(TABOO);c2.taboo=ks[Math.floor(Math.random()*ks.length)];t=`禁忌を課された：「${TABOO[c2.taboo].n}」（次のシナリオ。${TABOO[c2.taboo].d}）`;}
+    else{const n=Math.min(c2.exp,Math.floor(o.exp/2));c2.exp-=n;t=`魂を削られた（経験点-${n}）`;}
+    saveCustomStore(st2);registerCustom();sfx('kill');kDone(`借りを返した（借り ${kariBar(c2.kari)}）。${t}`);};
   $('#modal').hidden=false;m.classList.add('popin');setTimeout(()=>m.classList.remove('popin'),700);
   if(o.win&&o.pcAlive)sfx('ult');else if(!o.pcAlive)sfx('kill');
   const xc=document.querySelector('.xpc');if(xc){const to=+xc.dataset.to,t0=fxNow();const f=()=>{const k=Math.min(1,(fxNow()-t0)/700);xc.textContent=Math.round(to*k);if(k<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
@@ -3611,7 +3670,7 @@ function scnResult(){
 // バランス確認用：本戦を、絆の値を変えて両陣営CPUで最後まで
 function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0};
   for(let i=0;i<n;i++){const c=o.char||randomChar(),bond=o.bond??[0,1,3][i%3];
-    const R={sid:'ep1',cid:c.id,pcMid:'c_'+c.id,bond,weak:WEAKS[i%3]};
+    const R={sid:'ep1',cid:c.id,pcMid:'c_'+c.id,bond,weak:WEAKS[i%3],noFallen:!o.fallen};
     if(o.ho)Object.assign(R,o.ho);else{const k=i%5;if(k===0)R.confessed=1;if(k===1)R.weakKnown=1;if(k===2)R.abyss=1;if(k===3)R.taiLate=1;if(k===4)R.abyssFail=1;}
     {const L2=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L2.M,L2.S,L2.sk,3,3];}R.charObj=c;
     const M=buildScnMatch(R,o.key||'main',{lvl:1,seed:5000+i});M.sim=1;
