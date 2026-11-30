@@ -282,6 +282,11 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .keisel{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px}
 .chip.ward,.chip.ally{opacity:.85;border-style:dashed;cursor:default}
 .chip.ward .lb{color:var(--warn)}
+.rules .rl{font-weight:700;color:var(--warn);margin:10px 0 4px}
+.rules ul{padding-left:1.2em;margin:4px 0}
+.gloss dl{margin:0 0 6px}
+.gloss dt{font-weight:700;margin-top:6px}
+.gloss dd{margin:2px 0 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}
 .ultsel{display:grid;gap:6px;margin:6px 0}
 .ultsel .wbtn small{margin-left:6px}
 .rankup{font-size:16px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
@@ -311,14 +316,27 @@ table.st tr.me td{color:var(--own);font-weight:700}
   </div>
   <details class="card rules">
     <summary>遊び方</summary>
+    <p class="rl">ゲームの流れ</p>
     <ol>
-      <li><b>名簿</b>でキャラクターを作る。立ち絵・所属・能力・武器・技を決める。所属によって、使える武器と安く覚えられる技が変わる。</li>
-      <li><b>シナリオ</b>を選び、連れていくキャラを1人決める。協力者がつき、戦闘では一緒に指揮できる。</li>
-      <li>戦闘の前に、会話と<b>判定</b>（2D6＋能力）で準備をする。調べた情報や交渉の結果で、戦場の構図が変わる。</li>
-      <li>シナリオの勢力は、それぞれ<b>隠された目的・秘密</b>を持つ。中身は遊ぶたびに変わる。</li>
-      <li>戦闘は<b>同時ターン制</b>。全員の移動・向き・構えを決めて「行動開始」すると、すべての勢力が同時に15カウント動く。扇形の射程に相手が入ると自動で攻撃。扇の外（死角）からの攻撃は防げない。</li>
-      <li>クリアすると経験点がもらえ、名簿で能力や技に振り分けられる。<b>戦闘で倒れたキャラはロスト</b>（二度と使えない）。</li>
+      <li><b>名簿</b>でキャラクターを作る</li>
+      <li><b>シナリオ</b>を選んで出発する（どの話から遊んでもよい）</li>
+      <li><b>会話</b>：物語が進む</li>
+      <li><b>調査</b>：戦いの前に、手がかりを集める</li>
+      <li><b>戦闘</b>：ターンを繰り返して戦う</li>
+      <li><b>結果</b>：経験点をもらって、名簿でキャラを育てる</li>
     </ol>
+    <p class="rl">あなたがやること</p>
+    <ul>
+      <li><b>名簿</b>：名前・立ち絵・所属・能力・武器・スキル・切り札を決める。経験点がたまったら、能力を上げたり、スキルを覚えたり、昇格したりする。</li>
+      <li><b>会話</b>：画面をタップして読み進める。ときどき出る選択肢で、相手への態度を選ぶ（相棒との絆が変わる）。</li>
+      <li><b>調査</b>：決まった回数だけ、調べたい手がかりを選ぶ。成功率は能力で決まる。</li>
+      <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・構え・スキルを決め、「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
+    </ul>
+    <p class="note">分からない言葉は、下の「用語集」に。<b>戦闘で倒れて、味方が誰も残っていないと、キャラはロスト</b>（二度と使えない）。</p>
+  </details>
+  <details class="card rules">
+    <summary>用語集</summary>
+    <div class="gloss"></div>
   </details>
   <details class="card rules">
     <summary>所属の一覧</summary>
@@ -366,17 +384,18 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <div class="chips" id="chips"></div>
     <div class="card" id="uCard"></div>
     <div class="row"><button type="button" class="btn" id="bAutoAll">全員おまかせで開始</button><button type="button" class="btn pri grow" id="bGo">行動開始</button></div>
+    <details class="card rules"><summary>用語集</summary><div class="gloss"></div></details>
   </div>
   <div id="execPanel" class="scr" hidden>
-    <div class="row"><span class="num" id="eTick">0/15</span><span class="note grow">カウント</span><button type="button" class="btn sm" id="bSpeed">早送り</button></div>
+    <div class="row"><span class="num" id="eTick">0/15</span><span class="note grow">ターンの進み（全員が同時に、少しずつ動く）</span><button type="button" class="btn sm" id="bSpeed">早送り</button></div>
     <ol id="log" class="log"></ol>
   </div>
   <div id="replayPanel" class="scr" hidden>
     <div class="rpctl">
       <button type="button" class="btn sm" id="rPrevT" aria-label="前のターンへ">◀◀</button>
-      <button type="button" class="btn sm" id="rPrev" aria-label="1カウント戻る">◀</button>
+      <button type="button" class="btn sm" id="rPrev" aria-label="少し戻る">◀</button>
       <button type="button" class="btn sm pri" id="rPlay">再生</button>
-      <button type="button" class="btn sm" id="rNext" aria-label="1カウント進む">▶</button>
+      <button type="button" class="btn sm" id="rNext" aria-label="少し進む">▶</button>
       <button type="button" class="btn sm" id="rNextT" aria-label="次のターンへ">▶▶</button>
     </div>
     <input type="range" id="rSeek" min="0" max="1" step="1" value="0" aria-label="再生位置">
@@ -473,7 +492,7 @@ const TDESC={
   silencer:'使うと逆側の銃・術が静かになる。「暗殺」スキルがあれば、死角から当てた相手を即戦闘不能にする',
   bag:'使っている間は気配（◇）が消える。扇の向きからの攻撃は回避できる（防御はできない）',
   cham:'行動力2で発動。姿が見えなくなり（気配の◇は残る）、自動攻撃の対象にならない。両手とも塞がる',
-  gh:'段差4段まで跳べる。大きな段差を跳ぶカウントは、入れた側の手が塞がる',
+  gh:'段差4段まで跳べる。大きな段差を跳んだ瞬間は、入れた側の手が塞がる',
   spider:'移動が終わると周り3×3に鋼糸を張る。相手は鋼糸のマスに入るのに行動力+1',
   rgshield:'護法剣の守りの構え。結界より硬く、霊力の影響が小さい',
   dummy:'作戦中に「囮設置」でマスを選ぶと、相手の気配探知に偽の◇が出る（5マス以内・1ターン2個・1個につき行動力1）',
@@ -481,7 +500,7 @@ const TDESC={
   club:'怪異の金棒。重く、受け止めにくい',claw:'つむじ風の刃',wind:'風で礫を飛ばす',youki:'怪異の身を守る妖気',
 };
 const SK={
-  meleeLink:['近接連携','斬りかかっている相手を、2マス以内の味方も同じカウントに攻撃したとき、行動力1で追撃（威力は半分）'],
+  meleeLink:['近接連携','斬りかかっている相手を、2マス以内の味方も同時に攻撃したとき、行動力1で追撃（威力は半分）'],
   shootLink:['射撃連携','近接連携の長射程版。追撃に行動力1'],
   inexp:['素人','攻撃のたびに行動力を1多く使う'],
   vital:['急所狙い','ダメージを与えると、量に関係なく30%で戦闘不能にする'],
@@ -506,7 +525,7 @@ const SK={
   twinSnipe:['二丁狙撃','狙撃銃2丁で同時に撃っても威力が落ちない'],
   ghStrike:['跳び斬り','跳躍符を持っていると、刃の射程+1'],
   spiderApt:['糸使い','鋼糸を張る行動力が1少ない'],
-  decoy:['挑発','自分を攻撃した相手は、その後6カウントの間防御-3'],
+  decoy:['挑発','自分を攻撃した相手は、しばらくのあいだ防御-3'],
   kogetsuApt:['剣の家系','霊刀を持っていると行動力+2'],
   scorpApt:['変化の才','変幻の爪を持っていると行動力+2'],
   pistolApt:['拳銃の名手','拳銃を持っていると行動力+1、拳銃の威力アップ'],
@@ -533,7 +552,7 @@ const SK={
   unstSnipe:['不安定な狙撃','狙撃の威力が毎回80〜115%でぶれる'],
   exAtk:['元・剣士','霊刀の消費行動力-1・命中+10'],
   closeDef:['近接防御','狙撃銃を構えている間、斬撃を向きに関係なく受け止める'],
-  quick:['早撃ち','同じカウントの撃ち合いでは自分の攻撃が先に決まる'],
+  quick:['早撃ち','同時に撃ち合ったとき、自分の攻撃が先に決まる'],
   escAtk:['石壁崩し','石壁の術を使っている間、3マス以内の相手の足元に石壁を出して行動力-3'],
   thrCharge:['突撃','護法剣＋加速の印の命中+10'],
   ghMove:['身軽','跳躍符で段差を上っても行動力が増えない'],
@@ -663,7 +682,7 @@ const SKILL={
   taikai:{n:'対怪異弾',cat:'sub',sub:'tokuso',type:'X',trig:'taikai',uses:2,d:'妖気の鎧を3倍削る弾'},
   tekidan:{n:'擲弾',cat:'sub',sub:'tokuso',type:'X',trig:'gl_met',uses:1,d:'爆風つきの擲弾'},
   minuku:{n:'見抜く',cat:'sub',sub:'tantei',type:'P',mod:{weakKnow:1},d:'怪異の弱点が、戦闘の最初から分かる'},
-  hayauchi:{n:'早撃ち',cat:'sub',sub:'tantei',type:'P',flags:['quick'],d:'同じカウントの撃ち合いで先に撃つ'},
+  hayauchi:{n:'早撃ち',cat:'sub',sub:'tantei',type:'P',flags:['quick'],d:'同時に撃ち合ったとき、先に撃つ'},
   itotsukai:{n:'糸使い',cat:'sub',sub:'benri',type:'P',flags:['spiderApt'],mod:{usesPlus:{spider:1}},d:'鋼糸の回数+1・張る行動力-1'},
   mikawashi:{n:'身かわし',cat:'sub',sub:'benri',type:'P',mod:{eva:2},d:'回避+2'},
   teate:{n:'手当て',cat:'sub',sub:'yamii',type:'A',trig:'teate',uses:2,d:'自分か隣の味方のHP+10（仁徳で増える）'},
@@ -822,7 +841,7 @@ function useSkillsAtStart(M,ev){
 const MEM={
   npc_shiraishi:['白石 由紀','白',[15,12,6,6,6,7,8],['hound'],['shield','bag'],['shootLink','trionL'],3,3],
   npc_hattori:['服部 春彦','服',[15,7,9,7,7,6,8],['kogetsu','senku'],['shield','bag'],['kogetsuApt','ukedachi'],3,3],
-  kai_oni:['鬼（首魁）','鬼',[15,22,11,10,6,6,8],['club'],['youki'],['aftoWar','learning'],3,3],
+  kai_oni:['鬼（親玉）','鬼',[15,22,11,10,6,6,8],['club'],['youki'],['aftoWar','learning'],3,3],
   kai_kamaitachi:['鎌鼬','鼬',[18,8,7,5,10,5,8],['claw','gh'],['youki'],['legs','ghStrike'],3,3],
   kai_tengu:['天狗','天',[15,10,7,6,7,6,9],['wind','gh'],['bag','youki'],['shootLink','ghMove'],3,3],
   kai_nekomata:['猫又','猫',[16,8,7,5,8,5,8],['claw'],['cham','youki'],['chamApt','decoy'],3,3],
@@ -1711,7 +1730,7 @@ function stepTick(M){
       else if(a.side==='P')ev.push({k:'note',uid:a.uid,side:'P',txt:`${lbl(a)} 気配の◇は${d.by==='fox'?'狐の幻':'囮'}だった`});}
     M.dummies=keep;}
   for(const u of U){if(!u.alive||u.mid!==M.boss||u.phased||u.hp>u.maxhp*PHX.at)continue;
-    u.phased=1;u.atk+=PHX.atk;u.ap+=PHX.ap;u.cur+=PHX.ap;if(u.armorMax){u.armor=u.armorMax;u.broken=0;u.stunNow=0;}u.name=u.name.replace('（首魁）','')+'（本性）';ev.push({k:'phase',uid:u.uid,side:u.side});if(M.onPhase)M.onPhase(M,u,ev);}
+    u.phased=1;u.atk+=PHX.atk;u.ap+=PHX.ap;u.cur+=PHX.ap;if(u.armorMax){u.armor=u.armorMax;u.broken=0;u.stunNow=0;}u.name=u.name.replace('（親玉）','')+'（本性）';ev.push({k:'phase',uid:u.uid,side:u.side});if(M.onPhase)M.onPhase(M,u,ev);}
   M.tick++;
   return ev;
 }
@@ -2519,7 +2538,7 @@ function tickTimer(){const M=G.M;if(!M||M.phase!=='plan'||!M.deadline){stopTimer
   if(left<=0){stopTimer();execute();}}
 function rwHud(M,pts,alive){
   $('#hP').textContent=pts.P||0;$('#hE').textContent=Math.max(0,...sidesOf(M).filter(s=>s!=='P').map(s=>pts[s]||0));
-  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(pw?`目標：${pw.name.split(' ')[0]}を守り、首魁を倒す`:'目標：首魁を倒す'):'撃破1点・生存点2';}
+  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(pw?`目標：${pw.name.split(' ')[0]}を守り、親玉を倒す`:'目標：親玉を倒す'):'撃破1点・生存点2';}
   if(G.scn){$('#hP').textContent=alive('P');$('#hE').textContent=sidesOf(M).filter(s=>s!=='P').reduce((a,s)=>a+alive(s),0);}
   $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
@@ -2534,7 +2553,7 @@ function renderHud(){
   const tl=$('#hTimer');
   if(M.phase==='plan'&&M.deadline){tl.textContent=Math.max(0,Math.ceil((M.deadline-Date.now())/1000));$('#hTimerL').textContent='残り秒';}
   else if(M.phase==='plan'){tl.textContent='∞';tl.classList.remove('timer-low');$('#hTimerL').textContent='時間制限なし';}
-  else{tl.textContent=`${M.tick}/${TICKS}`;tl.classList.remove('timer-low');$('#hTimerL').textContent='カウント';}
+  else{tl.textContent=`${M.tick}/${TICKS}`;tl.classList.remove('timer-low');$('#hTimerL').textContent='進み';}
   $('#eTick').textContent=`${M.tick}/${TICKS}`;
 }
 function renderBattle(){if(G.M.phase==='replay'){sizeCanvas();rpHud();draw();return;}renderHud();sizeCanvas();if(G.M.phase==='plan'){renderChips();renderCard();}draw();}
@@ -2871,7 +2890,7 @@ function cutsFrom(M,ev,phase){
     if(e.k==='break'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'妖気の鎧が砕けた',main:'崩し！',side:'B',snd:'brk'});}
     if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar'});}
     if(e.k==='bail'){const u=byId(M,e.uid);
-      if(u.mid===M.boss){const l=pickLine(B.bossDown,M);if(l)out.push({mid:l[0],name:MEM[l[0]][0],sub:'首魁を討った',main:l[1],side:'P',snd:'ult'});}
+      if(u.mid===M.boss){const l=pickLine(B.bossDown,M);if(l)out.push({mid:l[0],name:MEM[l[0]][0],sub:'親玉を倒した',main:l[1],side:'P',snd:'ult'});}
       else if(String(u.mid).startsWith('c_')){const al=M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar);if(al){const l=(B.pcDown||[]).find(x=>x[0]===al.mid);out.push({mid:al.mid,name:al.name,sub:`${u.name}が倒れた`,main:l?l[1]:'しっかりしろ！ まだ終わってない！',side:'P',snd:'kill'});}}
       else if(u.side==='P'&&B.allyDown&&B.allyDown[u.mid])out.push({mid:u.mid,name:u.name,sub:'倒れた',main:B.allyDown[u.mid],side:'P',snd:'kill'});}
   }
@@ -3127,8 +3146,8 @@ function rpHud(){const RP=G.RP;if(!RP)return;const V=RP.V,F=RP.R.frames,f=F[RP.i
   $('#hTurn').textContent=`${f.t}/${maxT(V)}`;$('#hPhase').textContent='見返し';
   if(V.rw){let pts={};for(let k=RP.i;k>=0;k--)if(F[k].pts){pts=F[k].pts;break;}rwHud(V,pts,sd=>V.units.filter(u=>u.side===sd&&u.alive).length);}
   else{$('#hP').textContent=V.units.filter(u=>u.side==='P'&&u.alive).length;$('#hE').textContent=V.units.filter(u=>u.side==='E'&&u.alive).length;}
-  const tm=$('#hTimer');tm.textContent=f.s?'作戦':f.k;tm.classList.remove('timer-low');$('#hTimerL').textContent=f.s?'ターン開始':'カウント';
-  $('#rPos').textContent=`ターン${f.t}　${f.s?'行動開始前':'カウント '+f.k+'/'+TICKS}`;
+  const tm=$('#hTimer');tm.textContent=f.s?'作戦':f.k;tm.classList.remove('timer-low');$('#hTimerL').textContent=f.s?'ターン開始':'進み';
+  $('#rPos').textContent=`ターン${f.t}　${f.s?'行動開始前':'進み '+f.k+'/'+TICKS}`;
   $('#rSeek').value=RP.i;$('#rPlay').textContent=RP.play?'一時停止':(RP.i>=F.length-1?'最初から':'再生');
   $('#rSpeed').textContent=`速さ ×${RP.speed}`;
   for(const b of document.querySelectorAll('#rView button'))b.setAttribute('aria-pressed',String((b.dataset.v==='all')===RP.reveal));
@@ -3436,7 +3455,7 @@ const SCENARIOS=[{
   histFlags(R,o){return{betrayed:!!R.betrayed,confessed:!!R.confessed};},
   simHo(i,R){const k=i%5;if(k===0)R.confessed=1;if(k===1)R.weakKnown=1;if(k===2)R.abyss=1;if(k===3)R.taiLate=1;if(k===4)R.abyssFail=1;},
   d:'雨の夜回りの途中、相棒の妹が消えた。古い神社で、怪異と、もうひとつの組織が待っている。',
-  goal:'首魁の鬼を倒す。あなたが倒れても相棒が残っていれば連れ帰ってくれる',
+  goal:'親玉の鬼を倒す。あなたが倒れても相棒が残っていれば連れ帰ってくれる',
   battles:{
     tut:{map:'cityA',size:19,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
@@ -3563,7 +3582,7 @@ Object.assign(CAST,{
   cult:{n:'結社の使い',img:()=>'images/cult1.png'},
 });
 Object.assign(MEM,{
-  kai_tamamo:['玉藻前（首魁）','玉',[15,16,8,9,9,7,9],['hound'],['youki'],['learning'],3,3],
+  kai_tamamo:['玉藻前（親玉）','玉',[15,16,8,9,9,7,9],['hound'],['youki'],['learning'],3,3],
   kai_kitsune:['狐の侍女','狐',[16,8,7,5,9,5,8],['wind'],['youki'],['legs'],3,3],
   kai_kitsune_s:['狐の侍女','狐',[16,5,6,4,8,4,6],['wind'],['youki'],['legs'],3,3],// 前哨戦用（弱め）
   cult_agent:['結社の使い','使',[15,9,9,7,7,6,8],['kogetsu'],['shield'],['kogetsuApt'],3,3],
@@ -3760,7 +3779,7 @@ Object.assign(MEM,{
   npc_shirasagi:['白鷺 栞','栞',[15,12,5,6,7,7,8],['hound'],['shield'],[],3,3],
   npc_kuon:['久遠 ハル','久',[13,4,3,5,6,5,5],['hg_ast'],[],[],3,3],
   tai_souma:['相馬 冴人','相',[14,7,8,8,6,7,10],['ar_ast'],['shield'],['precise'],3,3],
-  kai_saegusa:['三枝 透（首魁）','三',[15,14,10,9,8,6,9],['claw'],['youki'],['learning'],3,3],
+  kai_saegusa:['三枝 透（親玉）','三',[15,14,10,9,8,6,9],['claw'],['youki'],['learning'],3,3],
   kai_kage:['白い影','影',[15,8,6,5,9,5,7],['claw'],['youki'],['legs'],3,3],
   kai_kage_s:['白い影','影',[15,5,5,4,8,4,6],['claw'],['youki'],['legs'],3,3],// 前哨戦用（弱め）
 });
@@ -3933,7 +3952,7 @@ SCENARIOS.push({
    絆が深いと、鷲尾がかばってくれ、切り札の覚悟も半分から。浅くても裏切りはない（そのかわり、かばってもらえない） */
 Object.assign(CAST,{otake:{n:'大嶽丸',img:()=>'images/yk_otake.png'},doji:{n:'鬼童',img:()=>'images/yk_doji.png'}});
 Object.assign(MEM,{
-  kai_otake:['大嶽丸（首魁）','嶽',[15,18,12,10,6,6,8],['club'],['youki'],['aftoWar','learning'],3,3],
+  kai_otake:['大嶽丸（親玉）','嶽',[15,18,12,10,6,6,8],['club'],['youki'],['aftoWar','learning'],3,3],
   kai_doji:['鬼童','童',[16,8,8,6,8,5,8],['claw'],['youki'],['legs'],3,3],
 });
 Object.assign(PORT,{kai_otake:'images/yk_otake.png',kai_otake2:'images/yk_otake2.png',kai_doji:'images/yk_doji.png'});
@@ -4255,7 +4274,7 @@ const PROFILE={
     notes:[{id:'washio_met',t:'怪異も目撃者もまとめて消す、対策室の実働部隊を率いる。民間人に容赦はない。'}]},
   akari:{ruby:'なるみ あかり',aff:'鳴海家 長女',meta:'女・14歳・中学二年',catch:'お兄ちゃん、来てくれた……！',face:'smile',
     notes:[{id:'akari_met',t:'怖がりで、暗いところで一人にされると泣いてしまう。兄が大好き。'}]},
-  oni:{ruby:'おに',aff:'異界の住人・神隠しの首魁',meta:'性別不詳・年齢不詳',catch:'人ノ子……喰ラウ……',
+  oni:{ruby:'おに',aff:'異界の住人・神隠しの親玉',meta:'性別不詳・年齢不詳',catch:'人ノ子……喰ラウ……',
     notes:[{id:'oni_met',t:'壊れた灯籠の隙間から、境を越えてきた。子どもをさらい、異界へ連れ去る。'},
       {id:'oni_armor',t:'妖気の鎧をまとう。削り切れば崩れ、しばらく動けなくなる。'}]},
 };
@@ -4421,6 +4440,39 @@ function hoPick(h,c){
   $('#hoNext').onclick=()=>{$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
 }
 
+/* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
+const GLOSS=[
+  ['戦闘の進み方',[
+    ['ターン','戦闘は「ターン」の繰り返し。「行動開始」を押すと、全員が同時に少しずつ動き、画面の「進み」が15になるとそのターンが終わる。'],
+    ['行動力','1ターンに使える力。1マス動く・攻撃する・構えるたびに減る。なくなると、そのターンはもう動けない。'],
+    ['扇（射程）・死角','駒の前に出る扇形が、攻撃の届く範囲。扇の中に相手が入ると、自動で攻撃する。扇の外が死角で、死角からの攻撃は防げない。'],
+    ['気配（◇）','見えてはいないが、近くにいることが分かる相手。霊力が高いほど遠くまで分かる。偽物の◇（囮や狐の幻）が混じることもある。'],
+    ['構え','攻め（強く撃つ・守りは薄い）、受け（正面からの攻撃を減らす）、避け（当たりにくい・こちらも当てにくい）の3つ。毎ターン選べる。'],
+    ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える回数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。'],
+    ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を1回だけ使える。切り札の種類と名前は名簿で決める。'],
+    ['妖気の鎧・崩し','怪異がまとう鎧。鎧があるうちはダメージが減る。削り切ると「崩し」になり、少しのあいだ動けず、大きなダメージを受ける。'],
+    ['弱点','怪異が嫌う攻撃の種類（刃物・術・銃など）。調査で分かると、その攻撃で鎧が大きく削れる。'],
+    ['親玉・本性','その戦いの親玉を倒すと勝ち。親玉はHPが半分を切ると「本性」を現して強くなる。'],
+    ['守・味','駒の一覧の「守」は守る相手（動かせない。倒れたら失敗）。「味」はCPUが動かす味方。'],
+  ]],
+  ['物語と調査',[
+    ['相棒','シナリオで一緒に戦う仲間（鳴海・すず・白鷺・鷲尾など）。戦闘では、あなたが指示を出して動かす。'],
+    ['絆','相棒との信頼。会話での態度と調査で深まる。深いと相棒がかばってくれ、浅いと……相棒が離れていくこともある。'],
+    ['調査・手がかり','戦いの前に、決まった回数だけ手がかりを調べられる。全部は調べられないので、何を優先するかを選ぶ。調べた手がかりで、戦闘や物語が変わる。'],
+    ['勢力','同じ戦場にいる組織。あなたたちのほかに、怪異・特異事案対策室・黒百合の結社などがいて、たがいに争う。'],
+  ]],
+  ['キャラクターの成長',[
+    ['経験点','シナリオの結果でもらえる。名簿で、能力を上げる・スキルを覚える・昇格するのに使う。'],
+    ['階級・昇格','キャラの格。経験点を払って昇格すると、スキルを覚えられる数（スキル枠）が増える。'],
+    ['所属・下位流派','キャラが属する組織と、その中の流派。使える武器と、覚えられるスキルが変わる。'],
+    ['ロスト・重傷','作ったキャラが倒れ、味方が誰も残っていないとロスト（二度と使えない）。味方が残っていれば、連れ帰ってもらえる（重傷：経験点は半分）。'],
+    ['借り（契約者）','契約者が大きな力を使うと溜まる。10になると、怪異に呑まれてロストする。シナリオの終わりに、代償を払って返せる。'],
+    ['務め（祀りの家）','出撃のたびに、土地神から頼みごとが1つ出る。果たすと神の使いが強くなる。'],
+    ['系統（民俗学研究会）','怪異の種類（鬼・獣・神・魔・噂）。研究会のスキルは、系統を選んで覚える。'],
+  ]],
+];
+function renderGloss(){const h=GLOSS.map(([t,list])=>`<p class="rl">${t}</p><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
+
 /* ================= 起動 ================= */
 function bindBattle(){
   $('#cv').addEventListener('click',onBoardTap);
@@ -4432,7 +4484,7 @@ function bindBattle(){
   bindReplay();
 }
 function start(){
-  G.cfg.timer=0;G.cfg.lvl=1;registerCustom();initHub();bindBattle();bindStory();show('home');
+  G.cfg.timer=0;G.cfg.lvl=1;registerCustom();renderGloss();initHub();bindBattle();bindStory();show('home');
   const sb=$('#bSfx'),syn=()=>{sb.textContent=SFX.on?'音：オン':'音：オフ';};syn();sb.onclick=()=>{SFX.on=!SFX.on;localStorage.setItem('yakyo-sfx',SFX.on?'1':'0');syn();if(SFX.on)sfx('ui');};
 }
 start();
