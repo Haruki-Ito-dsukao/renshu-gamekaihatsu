@@ -292,19 +292,19 @@ table.st tr.me td{color:var(--own);font-weight:700}
   </div>
   <div class="card">
     <button type="button" class="btn pri" id="hScn">シナリオを選ぶ</button>
-    <button type="button" class="btn" id="hOffice">事務所（キャラクターの作成・成長）</button>
+    <button type="button" class="btn" id="hOffice">名簿（キャラクターの作成・成長・人物録）</button>
     <button type="button" class="btn sm" id="hQuick">おまかせで今すぐ出撃（キャラを1人作って、すぐ戦う）</button>
     <p class="note" id="hSum"></p>
   </div>
   <details class="card rules">
     <summary>遊び方</summary>
     <ol>
-      <li><b>事務所</b>でキャラクターを作る。立ち絵・所属・能力・装備・スキルを決める。所属によって、安く覚えられるスキルと使える装備が変わる。</li>
+      <li><b>名簿</b>でキャラクターを作る。立ち絵・所属・能力・武器・技を決める。所属によって、使える武器と安く覚えられる技が変わる。</li>
       <li><b>シナリオ</b>を選び、連れていくキャラを1人決める。協力者がつき、戦闘では一緒に指揮できる。</li>
       <li>戦闘の前に、会話と<b>判定</b>（2D6＋能力）で準備をする。調べた情報や交渉の結果で、戦場の構図が変わる。</li>
       <li>シナリオの勢力は、それぞれ<b>隠された目的・秘密</b>を持つ。中身は遊ぶたびに変わる。</li>
       <li>戦闘は<b>同時ターン制</b>。全員の移動・向き・構えを決めて「行動開始」すると、すべての勢力が同時に15カウント動く。扇形の射程に相手が入ると自動で攻撃。扇の外（死角）からの攻撃は防げない。</li>
-      <li>クリアすると経験点がもらえ、事務所で能力やスキルに振り分けられる。<b>戦闘で倒れたキャラはロスト</b>（二度と使えない）。</li>
+      <li>クリアすると経験点がもらえ、名簿で能力や技に振り分けられる。<b>戦闘で倒れたキャラはロスト</b>（二度と使えない）。</li>
     </ol>
   </details>
   <details class="card rules">
@@ -314,9 +314,9 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <p class="foot">立ち絵：ななみゆき</p>
 </section>
 
-<!-- ===== 事務所 ===== -->
+<!-- ===== 名簿（キャラクターの保管・成長） ===== -->
 <section id="scr-office" class="scr" hidden>
-  <div class="kicker">事務所</div>
+  <div class="kicker">名簿</div>
   <h2 id="oTitle">キャラクター</h2>
   <div id="oBody" class="scr"></div>
   <p class="note warnt" id="oMsg" role="status"></p>
@@ -2948,13 +2948,13 @@ function charWarn(c){const w=[];
 /* ---- ホーム ---- */
 function initHub(){
   const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.length-alive.length;
-  $('#hSum').textContent=alive.length?`事務所のキャラクター：${alive.length}人${lost?`（ロスト ${lost}人）`:''}`:'まずは事務所でキャラクターを作りましょう';
+  $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}人${lost?`（ロスト ${lost}人）`:''}`:'まずは名簿でキャラクターを作りましょう';
   $('#hScn').onclick=()=>openScnList();$('#hOffice').onclick=()=>openOffice();
   $('#hQuick').onclick=()=>{const c=randomChar();putChar(c);startScenario(SCENARIOS[0].id,c.id);};
   $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">武器：${a.w.map(t=>TRIG[t].n).join('・')}</span></div>`).join('');
 }
 
-/* ---- 事務所 ---- */
+/* ---- 名簿（キャラクターの保管・成長） ---- */
 let OF={mode:'list',c:null,msg:''};
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
@@ -2967,7 +2967,7 @@ function charCard(c){const a=AFF[c.aff],st=mkStats(c.p),W=TRIG[c.w];
     <span class="note">出撃 ${c.runs||0}回・成功 ${c.clears||0}回</span></div></div>`;}
 function renderOffice(){
   const B=$('#oBody'),Fo=$('#oFoot');oMsg(OF.msg);
-  if(OF.mode==='codex'){$('#oTitle').textContent='人物録';B.innerHTML=renderCodex();Fo.innerHTML='<button type="button" class="btn grow" id="oBack">事務所へ戻る</button>';$('#oBack').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};window.scrollTo(0,0);return;}
+  if(OF.mode==='codex'){$('#oTitle').textContent='人物録';B.innerHTML=renderCodex();Fo.innerHTML='<button type="button" class="btn grow" id="oBack">名簿へ戻る</button>';$('#oBack').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};window.scrollTo(0,0);return;}
   if(OF.mode==='list'){
     $('#oTitle').textContent='キャラクター';
     const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.filter(c=>c.lost);
@@ -3016,7 +3016,7 @@ function renderOffice(){
     ${isNew?'':`<details><summary class="note">ほかの所属の技</summary><div class="tchips">${others.map(tBtn).join('')}</div></details>`}
     <div class="skdesc">${c.tech.map(k=>`<p class="note"><b>${TECH[k].n}</b>：${TECH[k].d}</p>`).join('')}</div></div>`;
   B.innerHTML=h;
-  Fo.innerHTML=isNew?'<button type="button" class="btn" id="oCancel">やめる</button><button type="button" class="btn pri grow" id="oSave">事務所に登録</button>'
+  Fo.innerHTML=isNew?'<button type="button" class="btn" id="oCancel">やめる</button><button type="button" class="btn pri grow" id="oSave">名簿に登録</button>'
     :'<button type="button" class="btn" id="oCancel">一覧へ</button><button type="button" class="btn" id="oDel">引退させる</button><button type="button" class="btn pri grow" id="oSave">保存</button>';
   if(isNew){
     $('#oName').oninput=e=>{c.name=e.target.value.trim();if(!c._sT){c.s=[...c.name.replace(/\s/g,'')].slice(-1).join('');$('#oShort').value=c.s;}};
@@ -3036,11 +3036,11 @@ function renderOffice(){
     renderOffice();};
   for(const b of B.querySelectorAll('[data-forget]'))b.onclick=()=>{const k=b.dataset.forget;if(!confirm(`${TECH[k].n}を忘れます（経験点は戻りません）`))return;c.tech=c.tech.filter(x=>x!==k);renderOffice();};
   $('#oCancel').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};
-  if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（事務所から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
+  if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（名簿から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
   $('#oSave').onclick=()=>{const w=charWarn(c);if(isNew&&tot>XP.createCap)w.push(`能力の合計が${XP.createCap}を超えています`);if(w.length){oMsg(w[0]);return;}
     if(!c.s)c.s=[...c.name.replace(/\s/g,'')].slice(-1).join('');delete c._sT;
     if(!putChar(c)){oMsg('この端末に保存できませんでした');return;}
-    OF={mode:'list',c:null,msg:isNew?`${c.name}を事務所に登録しました`:'保存しました'};renderOffice();};
+    OF={mode:'list',c:null,msg:isNew?`${c.name}を名簿に登録しました`:'保存しました'};renderOffice();};
 }
 
 /* ---- シナリオ（データ） ----
@@ -3069,6 +3069,16 @@ Object.assign(ARMOR,{kai_kama_s:8});
 Object.assign(SK,{});
 // 絆：これ以上だと相棒が戦闘でかばってくれ、切り札の覚悟も半分溜まった状態で始まる。これ以下だと裏切る
 const BOND={guard:2,betray:2,startKg:50};// 打ち明けた（鳴海②）ら守ってくれる。打ち明けず絆が2以下なら裏切る
+// 第1話の導入の一文（所属ごと）。主人公の居場所は自分の所属勢力で、宵宮調査事務所の所員とは限らない
+const INTRO1={
+  kyuka:'宵宮に頼まれて、鳴海家の次男と組むことになった。家同士の付き合い、というやつだ。最初の仕事は、この無愛想な男と夜回りをすることだった。',
+  taisaku:'上からの指示は「宵宮調査事務所の動きを見張れ」。表向きは協力者として、この無愛想な男と夜回りをすることになった。',
+  tantei:'同業の宵宮から回ってきた仕事は、鳴海という男の夜回りの手伝いだった。報酬は安いが、断れない相手だ。',
+  gojo:'互助会の伝手で、宵宮の事務所に出入りするようになって三日目。最初の頼まれごとは、この無愛想な男と夜回りをすることだった。',
+  minzoku:'雨宮町の神隠しを調べていたら、宵宮という男に声をかけられた。現地を知りたいなら、と、この無愛想な男と夜回りをすることになった。',
+  keiyaku:'宵宮に声をかけられ、手を貸すことになった。誰にも言えない契約のことは、もちろん黙っている。最初の仕事は、この無愛想な男と夜回りをすることだった。',
+  def:'宵宮に声をかけられ、手を貸すことになった。最初の仕事は、この無愛想な男と夜回りをすることだった。',
+};
 const SL=(w,f,t)=>({w,f,t});// 台詞（w=人物、f=表情、t=文。w が null ならナレーション）
 const NR=t=>({t});
 const SCENARIOS=[{
@@ -3097,8 +3107,8 @@ const SCENARIOS=[{
     // 1. いきなり事件：雨の夜回り → 鎌鼬
     s1:[{bg:'street rain'},
       NR('雨が降っていた。灯守市、雨宮町。午前一時。'),
-      SL('narumi','n','……おい、新入り。所長に言われて来たんだろ。足手まといにはなるなよ'),
-      NR('宵宮調査事務所に来て三日目。最初の仕事は、この無愛想な男と夜回りをすることだった。'),
+      SL('narumi','n','……おい。宵宮のおっさんに言われて来たんだろ。足手まといにはなるなよ'),
+      {say:R=>INTRO1[R.aff]||INTRO1.def},
       SL('narumi','closed','この町は「境」が薄い。夜はろくなもんが出ねえ'),
       SL('narumi','surp','――止まれ'),
       NR('電柱の影で、雨粒が逆さに舞い上がった。鎌を生やした獣の形の、風。'),
@@ -3128,6 +3138,7 @@ const SCENARIOS=[{
       SL('suzu','smug','にゃは。三つ目の灯籠は、高台の古い神社。消えた子どもたちの匂いも、そっちに続いてるよ'),
       NR('棚の上で、尻尾が二本ある猫が欠伸をした。この事務所の情報屋、猫又のすずだ。'),
       SL('suzu','n','それと、いやな匂いがもうひとつ。黒い花みたいな、甘い匂い。人の弱みに、よく効く匂い'),
+      {if:R=>R.aff==='keiyaku',then:[SL('suzu','smug','……にゃは。あんたも、ちょっと面白い匂いがするねえ。誰と、何を約束したんだい？'),NR('すずの金色の目が、あなたを見ていた。――誰にも言っていないはずの契約を、この猫は嗅ぎ取っている。'),SL('suzu','closed','ま、いいや。言わないでおいてあげる。魚、もう一匹ね')]},
       SL('yoimiya','firm','対策室も動いている。あそこは怪異ごと、目撃者も消す連中だ'),
       SL('narumi','angry','関係ねえ。俺は行く。今すぐだ'),
       SL('yoimiya','down','衛。十年前のことを、まだ――'),
@@ -3167,7 +3178,7 @@ const SCENARIOS=[{
       SL('narumi','angry','――行くぞ！'),
       {battle:'main',next:'end'}],
     // 6. 結末（戦闘の結果で分かれる）
-    end:[{if:R=>!R.out.pcAlive,then:[{bg:'shrine rain'},NR('雨の神社で、あなたは倒れた。'),NR('事務所の机には、雨に濡れた名刺だけが残された。')],
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'shrine rain'},NR('雨の神社で、あなたは倒れた。'),NR('雨に濡れた石段に、あなたの名刺だけが残された。')],
       else:[{if:R=>R.out.win,then:[{bg:'dawn'},
         NR('鬼が崩れ落ちると、雨がやんだ。鳥居の奥の暗がりから、子どもたちが一人、また一人と歩いてくる。'),
         {if:R=>!R.betrayed,then:[
@@ -3196,7 +3207,7 @@ function openScnList(){
   $('#scList').innerHTML=SCENARIOS.map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
     <p class="note">${S.d}</p><p class="note">目標：${S.goal}</p>
     ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map((c,i)=>`<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${i===0}"><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${AFF[c.aff].n}</small></span></button>`).join('')}</div></div>
-    <button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note warnt">事務所にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">事務所へ</button>`}</div>`).join('')+
+    <button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')+
     '<p class="note">シナリオは今後追加していきます。</p>';
   for(const b of document.querySelectorAll('.pcpick'))b.onclick=()=>{for(const x of document.querySelectorAll(`.pcpick[data-s="${b.dataset.s}"]`))x.setAttribute('aria-pressed',x===b);};
   for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const p=document.querySelector(`.pcpick[data-s="${b.dataset.go}"][aria-pressed="true"]`);if(p)startScenario(b.dataset.go,p.dataset.id);};
@@ -3206,7 +3217,7 @@ function openScnList(){
 const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
 function startScenario(sid,cid){
   const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;
-  G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
+  G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
@@ -3343,10 +3354,10 @@ function scnResult(){
   const m=$('#mRes');m.textContent=!o.pcAlive?'ロスト':o.win?'依頼達成':'依頼失敗';m.className='mres '+(!o.pcAlive?'L':o.win?'W':'D');
   const bondTxt=R.confessed?'鳴海はあなたを信じ、最後まで隣で戦った':R.betrayed?'鳴海は、黒い服の女の手を取った':R.bond>=1?'鳴海との間に、少しだけ信頼が生まれた':'鳴海とは、最後まで打ち解けられなかった';
   $('#mBody').innerHTML=`${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
-    ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。事務所には、名前だけが残る。</p>`}
-    <p class="note">${bondTxt}。</p>${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（事務所で読める）</p>`:''}`;
+    ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。名簿には、名前だけが残る。</p>`}
+    <p class="note">${bondTxt}。</p>${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（名簿で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
-  $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">事務所へ</button>';
+  $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">名簿へ</button>';
   const leave=to=>{closeModal();G.M=null;G.scn=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';if(to==='office')openOffice();else{show('home');initHub();}};
   $('#mHome').onclick=()=>leave('home');$('#mOffice').onclick=()=>leave('office');
   if(rv)$('#mReplay').onclick=()=>{G.M=M;openReplay(M.rec,'result');};
