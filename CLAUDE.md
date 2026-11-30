@@ -66,6 +66,7 @@
 - **所属の仕掛け**（実装済み・詳細は `docs/スキル一覧.md`）：契約者の借り（`KRX`・`TABOO`・呑まれると第1話に敵で出る `yakyo-fallen-v1`）、祀りの家の務め（`REQ`・`TSX`・神の使いは全員）、互助会の境に近い身体（`GJX`）。キャラの保存データに `kari`・`taboo`・`hpPen`・`tsutome`・`rank`・`ult`。
 - カットインの表示時間は台詞の長さに合わせる（`FXC.cut`：base＋1文字ごと）。
 - 所属は `AFF`（使える武器 `w`・安く覚えられる技 `t`）。NPC・怪異は `MEM`、立ち絵は `PORT`（`images/`）。
+- プレイヤーが選べる立ち絵は `images/pc01〜pc28.png`（`PC_PORTS`。高さ560pxにそろえ、余白を切ってある）。顔アイコンの位置がずれる立ち絵は `PFACE` で直す。
 - キャラは localStorage（`yakyo-chars-v1`）に保存し、`registerCustom` で `MEM['c_'+id]` に登録。経験点・判定・主人公補正の数値は `XP`・`DICE`・`PCX`。
 - シナリオは `SCENARIOS`：勢力（`factions`）・出現範囲（`zones`）・秘密の配り方（`roll`）・場面（`scenes`）。戦闘は `buildScnMatch` が `newRankMatch`（多勢力戦）で組み立てる。
 - 秘密の仕組み：裏切り（`M.betray`：指定ターンの初めに陣営が変わる）、弱点（`M.weak`：`weakMul` でダメージ倍率）。

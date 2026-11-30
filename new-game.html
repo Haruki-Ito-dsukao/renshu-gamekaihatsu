@@ -828,7 +828,7 @@ const MEM={
 // 立ち絵（ななみゆきさんの素材を縮小したもの）
 const PORT={npc_shiraishi:'images/npc_shiraishi.png',npc_hattori:'images/npc_hattori.png',kai_oni:'images/yk_oni.png',kai_kamaitachi:'images/yk_kamaitachi.png',kai_tengu:'images/yk_tengu.png',kai_nekomata:'images/yk_nekomata.png',
   tai_aizawa:'images/npc_aizawa.png',tai_tada:'images/npc_police.png',tai_washio:'images/npc_jieikan.png'};
-const PC_PORTS=['pc01','pc02','pc03','pc04','pc05','pc06','pc07','pc08','pc09','pc10','pc11','pc12','pc13','pc14'];
+const PC_PORTS=Array.from({length:28},(_,i)=>'pc'+String(i+1).padStart(2,'0'));// 立ち絵：ななみゆき
 // キャラ（保存データ）→ 戦闘用の [武器側, 技側, スキル]
 function charLoadout(c){
   const sk=(c.sk||[]).filter(k=>SKILL[k]);
@@ -2724,12 +2724,14 @@ function uShakeOff(uid,cs){const s=FX.ushake[uid];if(!s)return[0,0];const k=(fxN
   const a=FXC.ushake.amp*cs*s.m*(1-k)*Math.sin(k*Math.PI*7);return[s.dx*a,s.dy*a];}
 // 顔アイコン：立ち絵の顔のあたりを丸く切り抜く
 const IMG={};
+// 立ち絵ごとの顔の位置（作ったキャラは立ち絵で決まる）
+const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.6,cy:.12,s:.15}};
 const FACE={kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
 function faceImg(mid){const src=PORT[mid];if(!src)return null;let im=IMG[src];
   if(!im){im=new Image();im.onload=()=>{if(G.M&&G.scr==='battle')draw();};im.src=src;IMG[src]=im;}
   return im.complete&&im.naturalWidth?im:null;}
 function drawFace(ctx,u,px,py,rad){const im=faceImg(u.mid);if(!im)return false;
-  const f=FACE[u.mid]||{cx:.5,cy:.115,s:.16},w=im.naturalWidth,h=im.naturalHeight,sz=h*f.s;
+  const pk=String(PORT[u.mid]||'').replace(/^images\/|\.png$/g,''),f=FACE[u.mid]||PFACE[pk]||{cx:.5,cy:.115,s:.16},w=im.naturalWidth,h=im.naturalHeight,sz=h*f.s;
   ctx.save();ctx.beginPath();ctx.arc(px,py,rad,0,Math.PI*2);ctx.clip();ctx.fillStyle='#1a2230';ctx.fillRect(px-rad,py-rad,rad*2,rad*2);
   ctx.drawImage(im,w*f.cx-sz/2,h*f.cy-sz/2,sz,sz,px-rad,py-rad,rad*2,rad*2);ctx.restore();return true;}
 // 攻撃の瞬間の演出（武器ごと）
