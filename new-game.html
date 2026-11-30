@@ -240,6 +240,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .bg-shrine{background:radial-gradient(circle at 50% 22%,#3b5a8a 0%,#2a1424 40%,#08060a 100%)}
 .bg-sunrain{background:linear-gradient(180deg,#5f86b4 0%,#b8a774 55%,#5a4a38 100%)}
 .bg-dusk{background:linear-gradient(180deg,#2a1f3d 0%,#a3563a 55%,#2b1a14 100%)}
+.bg-ward{background:linear-gradient(180deg,#06120f 0%,#16302a 50%,#0a1412 100%)}
+.bg-night{background:linear-gradient(180deg,#05060c 0%,#141826 60%,#0b0b10 100%)}
 .bg-dawn{background:linear-gradient(180deg,#2c3a5a 0%,#7d6c84 55%,#d7a985 100%)}
 .bg-rain::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(104deg,rgba(170,200,235,.13) 0 1px,transparent 1px 13px);animation:rainfall .45s linear infinite;pointer-events:none;z-index:1}
 .vnbox{z-index:2}
@@ -278,6 +280,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .mkp small{display:block}
 .rankrow{gap:8px;align-items:center;margin-top:6px}
 .keisel{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px}
+.chip.ward,.chip.ally{opacity:.85;border-style:dashed;cursor:default}
+.chip.ward .lb{color:var(--warn)}
 .ultsel{display:grid;gap:6px;margin:6px 0}
 .ultsel .wbtn small{margin-left:6px}
 .rankup{font-size:16px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
@@ -1671,7 +1675,7 @@ function stepTick(M){
       if(M.rw&&by)M.pts[by]=(M.pts[by]||0)+1;ev.push({k:'bail',uid:u.uid,side:u.side,x:u.x,y:u.y,by});
       if(String(u.mid).startsWith('c_'))u.down=true;
       for(const o of U)if(o.alive&&o.side===u.side)kgAdd(o,KGX.allyDown);}}};
-  const atkers=U.filter(u=>{const p0=plans.get(u.uid);return p0&&p0.k==='atk';}).sort((a,b)=>(isQuick(b)?1:0)-(isQuick(a)?1:0));
+  const atkers=U.filter(u=>{const p0=plans.get(u.uid);return p0&&p0.k==='atk'&&!u.ward;}).sort((a,b)=>(isQuick(b)?1:0)-(isQuick(a)?1:0));
   let quickDone=!atkers.some(u=>isQuick(u));
   for(const u of atkers){const p0=plans.get(u.uid);
     if(!quickDone&&!isQuick(u)){quickDone=true;applyDmg();}
@@ -1723,6 +1727,8 @@ function anyAction(M){
   return false;
 }
 const aliveN=(M,s)=>M.units.filter(u=>u.alive&&u.side===s).length;
+// プレイヤーが動かす駒（守る対象＝ward と、CPUが動かす味方＝aiAlly は除く）
+const ctl=u=>u.side==='P'&&u.alive&&!u.ward&&!u.aiAlly;
 // 戦場を去る：倒れたのではない（撃破の演出・味方の覚悟は出ない）
 function leaveBattle(M,u,sub,text){if(!u||!u.alive)return;u.alive=false;u.gone=1;u.path=[];u.chase=null;
   for(const o of M.units)if(o.alive&&o.side===u.side){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}// 残された側は覚悟が満ちて持ち直す（裏切りと同じ）
@@ -1739,8 +1745,11 @@ function foxIllusion(M){if(!M.foxFake||!M.foxSide)return;const{W,H}=M.map,r=mulb
   for(let t=0;t<80&&n<FOXX.n;t++){const x=Math.floor(r()*W),y=Math.floor(r()*H);if(M.map.t[y*W+x]==='water')continue;
     if(M.units.some(u=>u.alive&&u.side==='P'&&Math.hypot(u.x-x,u.y-y)<FOXX.safe))continue;M.dmSeq=(M.dmSeq||0)+1;M.dummies.push({id:M.dmSeq,side:M.foxSide,x,y,by:'fox'});n++;}}
 // CPU：灯籠を狙う駒は、灯籠の隣へ向かう（攻撃の選び方はそのまま）
-function aiGoals(M,side,onlyUid){const L=M.lantern;if(!L||L.hp<=0)return;const W=M.map.W,H=M.map.H;
-  for(const u of M.units){if(!u.alive||u.side!==side||!u.goal||(onlyUid&&u.uid!==onlyUid))continue;if(Math.hypot(u.x-L.x,u.y-L.y)<=1.5){u.path=[];u.chase=null;continue;}
+function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
+  for(const u of M.units)if(u.alive&&u.side===side&&u.ward&&(!onlyUid||u.uid===onlyUid)){u.path=[];u.main=null;u.sub=null;u.chase=null;}
+  for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
+    const t=u.goalU?byId(M,u.goalU):null,L=t&&t.alive&&t.side!==u.side?t:(u.goal&&M.lantern&&M.lantern.hp>0?M.lantern:null);if(!L)continue;
+    if(Math.hypot(u.x-L.x,u.y-L.y)<=1.5){u.path=[];u.chase=null;continue;}
     const dj=dijkstra(M,u);let best=null,bd=Infinity;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=L.x+dx,y=L.y+dy;if(x<0||y<0||x>=W||y>=H)continue;const dd=dj.d[y*W+x];if(dd<bd){bd=dd;best=[x,y];}}
     if(best&&bd<Infinity){u.path=pathTo(M,dj,best[0],best[1]);u.chase=null;}}}
@@ -1753,7 +1762,7 @@ function startTurn(M){
   for(const u of M.units){if(u.tmp){for(const[k,v]of u.tmp)u[k]-=v;u.tmp=null;}}
   for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){const from=u.side;u.side=b.to;u.f2=u.f;u.atk=Math.max(1,u.atk-BETX.hes);
     // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
-    for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,text:b.msg||'……悪いな'});}}
+    for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}if(b.fn)b.fn(M,u);if(!b.quiet)(M.notices=M.notices||[]).push({mid:u.portMid||u.mid,name:u.name,sub:b.sub,text:b.msg||'……悪いな'});}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
   // プレイヤーの駒：スキルは毎ターン選び直す（選ばなければ使わない）。切り札も同じ
   for(const u of M.units){if(!u.alive||u.side!=='P'||M.sim)continue;if(u.uses&&u.sub&&u.uses[u.sub]!=null)u.sub=null;u.ultOn=false;}
@@ -2495,7 +2504,7 @@ function startMatch(){
 function enterPlan(){
   const M=G.M;M.phase='plan';ui.anim=null;
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
-  if(!ui.sel||!byId(M,ui.sel)||!byId(M,ui.sel).alive||byId(M,ui.sel).side!=='P'){const f=M.units.find(u=>u.side==='P'&&u.alive);ui.sel=f?f.uid:null;}
+  if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
   ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};
   $('#planPanel').hidden=false;$('#execPanel').hidden=true;
   stopTimer();
@@ -2508,7 +2517,7 @@ function tickTimer(){const M=G.M;if(!M||M.phase!=='plan'||!M.deadline){stopTimer
   if(left<=0){stopTimer();execute();}}
 function rwHud(M,pts,alive){
   $('#hP').textContent=pts.P||0;$('#hE').textContent=Math.max(0,...sidesOf(M).filter(s=>s!=='P').map(s=>pts[s]||0));
-  $('#hNeed').textContent=G.scn?'目標：首魁を倒す':'撃破1点・生存点2';
+  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(pw?`目標：${pw.name.split(' ')[0]}を守り、首魁を倒す`:'目標：首魁を倒す'):'撃破1点・生存点2';}
   if(G.scn){$('#hP').textContent=alive('P');$('#hE').textContent=sidesOf(M).filter(s=>s!=='P').reduce((a,s)=>a+alive(s),0);}
   $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
@@ -2528,9 +2537,10 @@ function renderHud(){
 }
 function renderBattle(){if(G.M.phase==='replay'){sizeCanvas();rpHud();draw();return;}renderHud();sizeCanvas();if(G.M.phase==='plan'){renderChips();renderCard();}draw();}
 function renderChips(){
-  const M=G.M;const us=M.units.filter(u=>u.side==='P'&&u.alive);
+  const M=G.M;const us=M.units.filter(ctl);
   $('#chips').innerHTML=us.map(u=>{const c=pathCost(M,u);const set=u.path.length||ui.touched[u.uid];
-    return `<button type="button" class="chip${set?' set':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.ap-c}</span></button>`;}).join('');
+    return `<button type="button" class="chip${set?' set':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.ap-c}</span></button>`;}).join('')+
+    M.units.filter(u=>u.side==='P'&&u.alive&&(u.ward||u.aiAlly)).map(u=>`<span class="chip ${u.ward?'ward':'ally'}" title="${u.ward?'守る相手（動かせない）':'CPUが動かす味方'}"><span class="lb">${u.ward?'守':'味'}${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.hp}</span></span>`).join('');
   for(const b of document.querySelectorAll('#chips .chip'))b.onclick=()=>selectUnit(b.dataset.u);
   const sel=document.querySelector('#chips .chip[aria-pressed="true"]'),box=$('#chips');
   if(sel&&(sel.offsetLeft<box.scrollLeft||sel.offsetLeft+sel.offsetWidth>box.scrollLeft+box.clientWidth))box.scrollLeft=sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2;
@@ -2628,7 +2638,7 @@ function onBoardTap(ev){
   const r=$('#cv').getBoundingClientRect(),cs=ui.cs;
   const x=Math.floor((ev.clientX-r.left)/cs),y=Math.floor((ev.clientY-r.top)/cs);
   if(x<0||y<0||x>=M.map.W||y>=M.map.H)return;
-  const own=M.units.find(u=>u.side==='P'&&u.alive&&u.x===x&&u.y===y);
+  const own=M.units.find(u=>ctl(u)&&u.x===x&&u.y===y);
   const sel=ui.sel&&byId(M,ui.sel);
   if(ui.mode==='dummy'&&sel&&sel.alive){const k=sel.dmPlan.findIndex(c=>c.x===x&&c.y===y);
     if(k>=0)sel.dmPlan.splice(k,1);
@@ -2657,6 +2667,7 @@ function onBoardTap(ev){
 }
 function execute(){
   const M=G.M;if(M.phase!=='plan')return;stopTimer();
+  for(const u of M.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(M,'P',2,u.uid);
   for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);
   M.phase='exec';M.log=[];recFrame(M,[],true);
   $('#planPanel').hidden=true;$('#execPanel').hidden=false;$('#log').innerHTML='';
@@ -2752,7 +2763,7 @@ function uShakeOff(uid,cs){const s=FX.ushake[uid];if(!s)return[0,0];const k=(fxN
 const IMG={};
 // 立ち絵ごとの顔の位置（作ったキャラは立ち絵で決まる）
 const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.46,cy:.12,s:.16}};
-const FACE={kai_kitsune_s:{cx:.53,cy:.11,s:.15},kai_tamamo:{cx:.44,cy:.1,s:.14},kai_kyubi:{cx:.5,cy:.5,s:.3},kai_kitsune:{cx:.53,cy:.11,s:.15},kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
+const FACE={kai_kaeribito:{cx:.43,cy:.09,s:.15},kai_kitsune_s:{cx:.53,cy:.11,s:.15},kai_tamamo:{cx:.44,cy:.1,s:.14},kai_kyubi:{cx:.5,cy:.5,s:.3},kai_kitsune:{cx:.53,cy:.11,s:.15},kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
 function faceImg(mid){const src=PORT[mid];if(!src)return null;let im=IMG[src];
   if(!im){im=new Image();im.onload=()=>{if(G.M&&G.scr==='battle')draw();};im.src=src;IMG[src]=im;}
   return im.complete&&im.naturalWidth?im:null;}
@@ -3722,6 +3733,184 @@ SCENARIOS.push({
       {result:1}],
   },
 });
+/* ================= 第3話「送り火の残り火」　協力型 =================
+   十年前の生還者が殺された。残る二人を、対策室と組んで守る。
+   新しい仕組み：守る対象（倒れたら失敗）・CPUが動かす味方・陣営ごとの寝返り・正体を隠した怪異・相棒が封を解く */
+Object.assign(CAST,{
+  shirasagi:{n:'白鷺 栞',img:f=>`images/shirasagi_${f||'n'}.png`},
+  souma:{n:'相馬 冴人',img:()=>'images/souma.png'},
+  kuon:{n:'久遠 ハル',img:()=>'images/kuon.png'},
+  saegusa:{n:'三枝 透',img:()=>'images/saegusa.png'},
+  kaeribito:{n:'帰り人',img:()=>'images/yk_kaeribito.png'},
+  kage:{n:'白い影',img:()=>'images/yk_kage.png'},
+  kuroyuri:{n:'黒百合',img:f=>`images/kuroyuri_${f||'n'}.png`},
+});
+Object.assign(MEM,{
+  npc_shirasagi:['白鷺 栞','栞',[15,12,5,6,7,7,8],['hound'],['shield'],[],3,3],
+  npc_kuon:['久遠 ハル','久',[13,4,3,5,6,5,5],['hg_ast'],[],[],3,3],
+  tai_souma:['相馬 冴人','相',[14,7,8,8,6,7,10],['ar_ast'],['shield'],['precise'],3,3],
+  kai_saegusa:['三枝 透（首魁）','三',[15,14,10,9,8,6,9],['claw'],['youki'],['learning'],3,3],
+  kai_kage:['白い影','影',[15,8,6,5,9,5,7],['claw'],['youki'],['legs'],3,3],
+  kai_kage_s:['白い影','影',[15,5,5,4,8,4,6],['claw'],['youki'],['legs'],3,3],// 前哨戦用（弱め）
+});
+Object.assign(PORT,{npc_shirasagi:'images/shirasagi_n.png',npc_kuon:'images/kuon.png',tai_souma:'images/souma.png',kai_saegusa:'images/saegusa.png',kai_kaeribito:'images/yk_kaeribito.png',kai_kage:'images/yk_kage.png',kai_kage_s:'images/yk_kage.png'});
+Object.assign(ARMOR,{kai_saegusa:26,kai_kage:8,kai_kage_s:6});
+Object.assign(KAI_KEI,{kai_saegusa:'uwasa',kai_kage:'uwasa',kai_kage_s:'uwasa'});
+const BOND3={unseal:1};
+const KUX={hp:8};// 守る相手（久遠）のHPの上乗せ// 打ち明けず（白鷺②）絆がこれ以下なら、帰り人が本性を現したときに白鷺が封を解いて去る
+const INTRO3={
+  kyuka:'宵宮から、研究会の院生と組むように頼まれた。十年前の送り火の夜――旧家にとっても、忘れられない夜だ。',
+  taisaku:'対策室の内部でも、生還者の件は伏せられている。事務所側の協力者として、研究会の院生と組むことになった。',
+  tantei:'生還者の死について調べてほしい。宵宮からの依頼だった。相棒は、民俗学研究会の院生だという。',
+  gojo:'互助会の仲間にも、十年前の夜に家族を亡くした者がいる。他人事ではなかった。',
+  minzoku:'同じ研究会の白鷺さんから、手を貸してほしいと連絡があった。十年前の生還者の件だという。',
+  keiyaku:'十年前の送り火の夜。……契約の相手が、その夜のことを妙に気にしている。だから、引き受けた。',
+  def:'宵宮に頼まれて、民俗学研究会の院生と組むことになった。',
+};
+// 三枝の正体を現す（寝返り＋姿が変わる）
+function saegusaReveal(M,u,kuonUid){u.ward=0;u.disguise=0;if(u.armorSave){u.armorMax=u.armorSave;u.armor=u.armorMax;}u.portMid='kai_kaeribito';u.name='帰り人（三枝）';u.goalU=kuonUid;}
+SCENARIOS.push({
+  id:'ep3',n:'第3話　送り火の残り火',type:'協力型',diff:'★★★',
+  d:'十年前、異界から帰ってきたのは三人。その一人が、喉を裂かれて死んでいた。残る二人を守れ。……対策室と、手を組んで。',
+  goal:'生還者の久遠を守りきり、生還者を狙う怪異を倒す。久遠が倒れたら失敗',
+  hubText:'夜が来る前に',
+  party:{PC:['npc_shirasagi','npc_kuon'],'PC+':['npc_shirasagi','npc_kuon','tai_souma','tai_in1']},
+  weakMids:['kai_saegusa','kai_kage','kai_kage_s'],
+  setup(M,R,key,ids,B,pc){
+    const kuon=M.units.find(u=>u.mid==='npc_kuon');if(kuon){kuon.maxhp+=KUX.hp;if(R.kuonMem){kuon.eva+=3;kuon.maxhp+=4;}kuon.hp=kuon.maxhp;}
+    if(key!=='main')return;
+    const kaiSd=RW_SIDES[ids.indexOf('kai')],taiSd=RW_SIDES[ids.indexOf('tai')],kid=kuon?kuon.uid:null;
+    // 対策室：最初は味方（CPUが動かす）。命令を知られて警戒していれば最初から敵、命令を知らなければ3ターン目に寝返る
+    const tai=M.units.filter(u=>u.mid==='tai_souma'||u.mid==='tai_in1');
+    if(R.soumaAlert){for(const u of tai){u.side=taiSd;u.goalU=kid;}}
+    else{for(const u of tai){u.aiAlly=1;u.guardFor=kid;}
+      const sh=M.units.find(u=>u.mid==='npc_shirasagi');if(sh&&R.shiraConf)sh.guardFor=kid;
+      if(!R.soumaOk)M.betray=tai.map((u,i)=>({uid:u.uid,turn:3,to:taiSd,quiet:i>0,sub:'銃口を向けた',msg:'……命令です。生還者は、処分します',fn:(M,x)=>{x.aiAlly=0;x.guardFor=null;x.goalU=kid;}}));}
+    // 三枝：正体を見抜いていなければ、生還者のふりをして味方の側にいる（2ターン目に正体を現す）
+    const sae=M.units.find(u=>u.mid==='kai_saegusa');
+    if(sae){if(R.saeKnown||R.saeAlert){saegusaReveal(M,sae,kid);}
+      else{sae.side='P';sae.ward=1;sae.disguise=1;sae.name='三枝 透';sae.armorSave=sae.armorMax;sae.armorMax=0;sae.armor=0;
+        (M.betray=M.betray||[]).push({uid:sae.uid,turn:2,to:kaiSd,sub:'正体を現した',msg:'……ずっと、待ってたんだよ。久遠さん',fn:(M,x)=>saegusaReveal(M,x,kid)});}}
+    // 帰り人が弱ったとき：迷ったままの白鷺は、灯籠の封を解いて去る
+    M.onPhase=(M,u)=>{const sh=M.units.find(x=>x.mid==='npc_shirasagi'&&x.alive);
+      if(sh&&!R.shiraConf&&R.bond<=BOND3.unseal){for(const e of M.units)if(e.alive&&e.armorMax&&isKai(e)){e.armor=e.armorMax;e.broken=0;e.stunNow=0;}
+        leaveBattle(M,sh,'灯籠の封を解いた','……ごめんなさい。湊を、返してもらうの');}};},
+  after(M,R,key){
+    // 久遠は一番後ろ（味方の陣の奥）から始まる
+    const kuon=M.units.find(u=>u.mid==='npc_kuon');if(kuon){const{W,H}=M.map;let best=null,bd=Infinity;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(M.map.t[k]==='water'||M.map.h[k]>1||M.units.some(u=>u!==kuon&&u.x===x&&u.y===y))continue;const d=Math.hypot(x-(W-1)/2,(y-(H-1))*1.6);if(d<bd){bd=d;best=[x,y];}}
+      if(best){kuon.x=best[0];kuon.y=best[1];}}
+    if(key!=='main')return;
+    if(R.shiraConf)for(const e of M.units)if(e.armorMax&&isKai(e)&&!e.disguise)e.armor=Math.round(e.armorMax*.5);
+    if(R.saeAlert)for(const u of M.units)if(M.teams[u.side]==='kai')u.cur+=3;},
+  result(R,o){const cx=[];const left=(o.left||[]).includes('npc_shirasagi');
+    if(o.win)cx.push('kuon_memory');if(R.shiraConf)cx.push('shirasagi_lily');if(left)cx.push('shirasagi_gone');if(R.soumaOk)cx.push('souma_order');
+    return{cx,bond:left?'白鷺は、灯籠の封を解いて姿を消した':R.shiraConf?'白鷺は最後まであなたの隣にいた。黒百合のことを、あなたにだけ打ち明けた':R.bond>=2?'白鷺との間に、確かな信頼が生まれた':'白鷺とは、まだ少し距離がある'};},
+  simHo(i,R){const k=i%6;if(k===0)R.shiraConf=1;if(k===1)R.soumaOk=1;if(k===2)R.saeKnown=1;if(k===3)R.kuonMem=1;if(k===4)R.soumaAlert=1;if(k===5)R.saeAlert=1;},
+  battles:{
+    pre:{map:'cityA',size:19,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
+      zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
+      barks:{start:[['npc_shirasagi','久遠さんは戦えません。……そばにいて、影を近づけないで']]},
+      tips:{1:['npc_shirasagi','「守」の印が久遠さんです。動かせないけど、倒れたら終わり。影は、久遠さんを狙ってきます'],
+            2:['npc_shirasagi','影を久遠さんに近づけないで。間に立つだけでも、違います'],
+            kg:['npc_shirasagi','覚悟が満ちました。切り札を――']}},
+    main:{map:'cityD',size:21,weather:'storm',turns:8,boss:'kai_saegusa',protect:'npc_kuon',
+      teams:{pc:'PC+',kai:['kai_saegusa','kai_kage','kai_kage'],tai:[]},
+      names:{pc:'あなたたち',kai:'帰り人',tai:'特異事案対策室'},
+      zones:{pc:[.35,.72,.65,.95],kai:[.3,.02,.7,.25],tai:[.02,.4,.2,.7],def:[0,0,1,1]},
+      tips:{1:['npc_shirasagi','対策室の人たちは、自分で動きます。……わたしたちは、久遠さんを']},
+      barks:{start:[['npc_shirasagi','――久遠さんを、守って！'],['tai_souma','各員、配置につけ']],
+        bossPhase:[['kai_saegusa','カエリタイ……カエリタクナイ……ドッチダッタッケ……']],
+        bossDown:[['npc_shirasagi','……終わった。久遠さんは？'],['npc_kuon','……大丈夫です。生きてます']],
+        pcDown:[['npc_shirasagi','しっかりして！ ……誰か、手を貸して！'],['npc_kuon','動かないで。……看護師です。運びます']],
+        allyDown:{npc_shirasagi:'……ごめんなさい……湊……',npc_kuon:'…………'}}},
+  },
+  script:{
+    // 1. 事件の現場：生還者の死 → 白い影
+    s1:[{bg:'night'},
+      NR('十年前の送り火の夜。異界に呑まれた十七人のうち、帰ってきたのは三人だった。'),
+      NR('その一人が、昨夜、自宅で死んでいた。喉を、何かに裂かれて。'),
+      SL('shirasagi','n','……はじめまして。民俗学研究会の白鷺です。宵宮さんから、あなたと組むように言われました'),
+      {say:R=>INTRO3[R.aff]||INTRO3.def},
+      SL('shirasagi','down','亡くなったのは、十年前の生還者の一人。……わたし、ずっと生還者のことを調べてたんです'),
+      SL('shirasagi','closed','弟が、あの夜に消えたから'),
+      NR('アパートの廊下で、看護師の制服の女性が、青い顔で立ち尽くしていた。'),
+      SL('kuon',null,'……わたしも、生還者なんです。久遠です。次は、わたしなんでしょうか'),
+      NR('そのとき、廊下の蛍光灯が、一本ずつ消えていった。'),
+      SL('shirasagi','surp','――来ます！ 久遠さんを守って！'),
+      {battle:'pre',next:'s2'}],
+    // 2. 対策室の申し出。もう一人の生還者
+    s2:[{bg:'night'},
+      {if:R=>R.lastWin===false,then:[NR('影は、久遠の腕に爪痕を残して消えた。'),SL('kuon',null,'……大丈夫です。看護師ですから、自分で手当てできます')],
+        else:[NR('影は、白い煙になってほどけた。'),SL('shirasagi','n','……ありがとうございます。あなたがいなかったら、久遠さんは')]},
+      {bg:'office'},
+      NR('翌朝。黒いスーツの男が、事務所を訪ねてきた。'),
+      SL('souma',null,'特異事案対策室、主任の相馬です。鷲尾の上役、と言えば分かりますか'),
+      SL('souma',null,'生還者の保護に、手を貸していただきたい。……残る二人を、今夜、市立病院の旧館で匿います'),
+      SL('yoimiya','closed','……対策室が、民間に協力を頼むとはね'),
+      SL('souma',null,'手段は選びません。それが仕事ですので'),
+      NR('もう一人の生還者は、高校教師の三枝 透。十年前のことは、何も覚えていないという。'),
+      SL('saegusa',null,'三枝です。……正直、怖いですよ。でも、久遠さんが一緒なら心強い'),
+      {choice:[
+        {t:'白鷺に、弟のことを聞く',bond:1,then:[SL('shirasagi','down','……湊（みなと）っていいます。八歳でした。あの夜、わたしの手を離れて'),SL('shirasagi','closed','……すみません。今は、仕事の話を')]},
+        {t:'相馬を信用できるか、白鷺に聞く',bond:1,then:[SL('shirasagi','sulk','……信用はしてません。でも、人手は要ります'),SL('shirasagi','n','あなたの目でも、見ていてください')]},
+        {t:'三枝に話しかける',bond:0,then:[SL('saegusa',null,'……送り火の夜のことは、本当に何も。気がついたら、河原に倒れてたんです'),NR('三枝は笑った。目は、笑っていなかった。')]},
+      ]},
+      {go:'inv'}],
+    // 2.5 調査パート：手番3つ
+    inv:[{bg:'office'},
+      NR('夜まで、まだ時間がある。'),
+      SL('shirasagi','n','……調べておけることは、調べておきましょう。三つくらいなら、なんとか'),
+      {ho:'hub',turns:3,next:'s4'}],
+    // 3. 夜の病院：白鷺の迷い
+    s4:[{bg:'ward'},
+      NR('夜。市立病院の旧館。消灯した廊下に、非常灯だけが緑に光っている。'),
+      SL('shirasagi','closed','……ねえ。もし、弟を返してもらえるなら。あなたなら、何を差し出しますか'),
+      {choice:[
+        {t:'「何も差し出さない」',bond:0,then:[SL('shirasagi','sulk','……強いんですね。わたしは、そうは言えない')]},
+        {t:'「取り戻したい気持ちは分かる」',bond:1,then:[SL('shirasagi','surp','……'),SL('shirasagi','down','……ありがとうございます。少しだけ、楽になりました')]},
+        {t:'「誰かに、そう言われたのか」',bond:1,then:[SL('shirasagi','shy','……'),SL('shirasagi','closed','……今は、言えません')]},
+      ]},
+      {if:R=>R.shiraConf,then:[SL('shirasagi','n','灯籠の封は、わたしが見ています。……今度は、間違えません'),NR('――白鷺は、もう迷っていない。')],
+        else:[{if:R=>R.bond<=BOND3.unseal,then:[NR('白鷺は、鞄の中の古地図を、何度も確かめていた。')],else:[NR('白鷺は小さくうなずいて、廊下の先を見た。')]}]},
+      {go:'s5'}],
+    // 4. 午前二時
+    s5:[{bg:'ward'},
+      NR('午前二時。廊下の蛍光灯が、また一本ずつ消えていく。'),
+      SL('souma',null,'……来たか。各員、配置につけ'),
+      {if:R=>R.saeKnown||R.saeAlert,then:[NR('――三枝の影が、床に映っていない。'),SL('saegusa',null,'……あれ。ばれてたのか'),NR('三枝の顔が、溶けるように崩れた。その下には、何もなかった。')],
+        else:[SL('saegusa',null,'久遠さん、こっちへ。……一緒にいれば、大丈夫ですから'),NR('三枝が、久遠の手を取った。')]},
+      {if:R=>R.soumaOk,then:[SL('souma',null,'……命令書のことは、忘れてください。今夜は、あなたたちと同じ側に立つ')],
+        else:[{if:R=>R.soumaAlert,then:[SL('souma',null,'……嗅ぎ回っていたのは、あなたですね。予定を早めます'),NR('対策室の銃口が、こちらを向いた。')]}]},
+      SL('shirasagi','angry','――久遠さんを、守って！'),
+      {battle:'main',next:'end'}],
+    // 5. 結末
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'ward'},NR('病院の廊下で、あなたは倒れた。'),NR('非常灯の緑の光だけが、朝まで点いていた。'),{result:1}],
+      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
+        NR('顔のない男は、朝の光の中で、ただの影になって消えた。'),
+        SL('kuon',null,'……思い出しました。あの夜のこと'),
+        SL('kuon',null,'向こう側で、黒い服の女の子に会ったんです。「帰りたい？」って聞かれて……わたし、うなずいた'),
+        SL('kuon',null,'三枝さんは、帰りたくないって言ったんです。だから――向こうの何かが、代わりに帰ってきた'),
+        {if:R=>(R.out.left||[]).includes('npc_shirasagi'),then:[NR('白鷺の姿は、どこにもなかった。病室の机の上に、古地図だけが残されていた。')],
+          else:[SL('shirasagi','down','……黒い服の、女の子'),SL('shirasagi','closed','わたしも、会ったことがあります。……弟を返すって、言われました')]},
+        {go:'lily'}],
+      else:[{bg:'ward'},
+        {if:R=>R.out.protectLost,then:[NR('久遠は、助からなかった。'),NR('十年前の生還者は、もう誰もいない。境の向こうのことを知る者は、いなくなった。')],
+          else:[NR('顔のない男は、夜明けとともに姿を消した。'),NR('久遠は守りきった。……だが、あれはまた来るだろう。')]},
+        {go:'lily'}]}]}],
+    lily:[{bg:'office'},
+      SL('yoimiya','closed','――さて。報告を聞こうか'),
+      NR('事務所の扉が、ノックもなく開いた。'),
+      NR('黒い服の少女が立っていた。胸元に、黒い百合の花。'),
+      SL('kuroyuri','n','お久しぶりです、先生'),
+      SL('yoimiya','surp','……君は'),
+      SL('kuroyuri','closed','今日は、ご挨拶だけ。……灯籠は、あと二つです'),
+      NR('瞬きをするあいだに、少女の姿は消えていた。床に、黒い花びらが一枚。'),
+      SL('yoimiya','down','……迎えに来た、ということか'),
+      {result:1}],
+  },
+});
+
 /* ---- シナリオの選択 ---- */
 function openScnList(){
   show('scn');const alive=chars().filter(c=>!c.lost);
@@ -3814,6 +4003,7 @@ function buildScnMatch(R,key,o){
   addFamiliars(M);
   const pc=M.units.find(u=>u.mid===R.pcMid);
   if(B.weather==='kitsune'){M.foxSide=ids.includes('kai')?RW_SIDES[ids.indexOf('kai')]:null;M.foxFake=true;M.foxSeed=o.seed||7;}
+  if(B.protect){const w=M.units.find(u=>u.mid===B.protect);if(w){w.ward=1;M.protect=w.uid;for(const u of M.units)if(u.side!=='P')u.goalU=w.uid;}}
   if(S.setup)S.setup(M,R,key,ids,B,pc);
   placeZones(M,B.zones,ids,o.seed);
   // 灯籠：狙う陣営（by）は灯籠の隣へ向かう
@@ -3863,7 +4053,8 @@ function scnOutcome(M,R){
   // 裏切った鳴海も、倒れた主人公を見捨てきれずに運び出す（生きていれば）
   const rescuer=pc&&!pc.alive?(M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar)||M.units.find(x=>x.gone&&x.side==='P')||M.units.find(x=>x.alive&&x.mid==='npc_narumi'&&M.betray&&M.betray.some(b=>b.done&&b.uid===x.uid))):null;
   const rescued=!!rescuer,pcAlive=!!(pc&&(pc.alive||rescued));
-  const win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
+  let win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
+  const pw=M.protect?byId(M,M.protect):null,protectLost=!!(M.protect&&!(pw&&pw.alive));if(protectLost)win=false;
   const kills=Math.max(0,(M.pts.P||0)-(M.surv==='P'?2:0));
   let exp=pcAlive?(win?XP.reward.clear:XP.reward.fail)+kills*XP.reward.kill+XP.reward.survive:0;
   if(rescued)exp=Math.floor(exp/2);
@@ -3871,7 +4062,7 @@ function scnOutcome(M,R){
   const fam=pc?M.units.find(u=>u.familiar===pc.uid):null,reqOk=R.req&&REQ[R.req]?REQ[R.req].ok(M,pc,fam):null;
   const fallenBeat=M.fallen?!M.units.some(u=>u.mid==='kai_fallen'&&u.alive):false;
   const left=M.units.filter(u=>u.gone).map(u=>u.mid),lanternBroken=!!(M.lantern&&M.lantern.hp<=0);
-  return{pcAlive,win,kills,exp,rescued,reqOk,fallenBeat,left,lanternBroken,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
+  return{pcAlive,win,kills,exp,rescued,reqOk,fallenBeat,left,lanternBroken,protectLost,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
 }
 // 戦闘が終わったら：チュートリアルは物語に戻る（ロストなし）。本戦は結果を覚えて結末の場面へ
 function scnBattleEnd(){
@@ -4024,6 +4215,43 @@ Object.assign(PROFILE,{
       {id:'makoto_go',t:'狐の面をつけ、朝もやの中へ去った。母親の病は、三日後に消えた。'},
       {id:'makoto_stay',t:'狐の面を川に捨て、店に残った。今朝も、葛城堂の灯りはついている。'}]},
 });
+Object.assign(PROFILE,{
+  shirasagi:{ruby:'しらさぎ しおり',aff:'民俗学研究会 院生',meta:'女・24歳',catch:'……今度は、間違えません',face:'n',
+    notes:[{id:'shirasagi_met',t:'真面目で、言葉を選んで話す。十年前の送り火の夜に、八歳の弟・湊が消えた。'},
+      {id:'shirasagi_lily',t:'黒い服の少女に「弟を返す」と誘われ、灯籠の場所を教えてしまったことを、あなたにだけ打ち明けた。'},
+      {id:'shirasagi_gone',t:'灯籠の封を解いて、姿を消した。机の上に、古地図だけが残されていた。'}]},
+  souma:{ruby:'そうま さえと',aff:'特異事案対策室 主任',meta:'男・38歳・警視',catch:'手段は選びません。それが仕事ですので',
+    notes:[{id:'souma_met',t:'鷲尾の上役。丁寧な口調の奥で、何を考えているのか分からない。'},
+      {id:'souma_order',t:'上からの命令は「生還者は異界に汚染されている。保護の名目で処分せよ」。今夜だけは、それに背いた。'}]},
+  kuon:{ruby:'くおん はる',aff:'市立病院 看護師・十年前の生還者',meta:'女・27歳',catch:'……次は、わたしなんでしょうか',
+    notes:[{id:'kuon_met',t:'十年前の送り火の夜、異界から帰ってきた三人のうちの一人。そのときのことを、何も覚えていない。'},
+      {id:'kuon_memory',t:'向こう側で「黒い服の女の子」に会い、「帰りたい？」と聞かれて、うなずいた。'}]},
+  saegusa:{ruby:'さえぐさ とおる',aff:'高校教師・十年前の生還者',meta:'男・35歳',catch:'久遠さんが一緒なら、心強い',
+    notes:[{id:'saegusa_met',t:'穏やかに笑う。目だけが、笑っていない。'},
+      {id:'saegusa_true',t:'帰ってきたのは、三枝ではなかった。向こうの何かが、三枝の顔をかぶって戻ってきた。'}]},
+  kuroyuri:{ruby:'くろゆり',aff:'不明',meta:'女・年齢不詳',catch:'お久しぶりです、先生',face:'n',
+    notes:[{id:'kuroyuri_met',t:'胸元に黒い百合の花をつけた、黒い服の少女。宵宮のことを「先生」と呼んだ。'}]},
+});
+HOS.ep3=[
+  {id:'shira1',n:'白鷺①　弟のこと',who:'shirasagi',stat:'jin',hint:'白鷺と話す。次の手がかりが開く',
+    ok:[SL('shirasagi','down','……湊は、送り火の夜、わたしの手を握ってたんです。人混みで、一瞬だけ離した'),SL('shirasagi','closed','振り返ったら、いなかった。……ずっと、わたしのせいだと思ってます'),{set:R=>{R.bond++;}},NR('白鷺の声が、少しだけ震えた。')],
+    ng:[SL('shirasagi','sulk','……今は、仕事の話をしましょう'),NR('白鷺は、話を切り上げた。')]},
+  {id:'shira2',n:'白鷺②　古地図',who:'shirasagi',stat:'tec',req:['shira1'],bondK:8,hint:'白鷺が隠していることを知る。本戦で封を解かず、怪異の鎧が最初から薄くなる（絆が深いほど成功しやすい）',
+    ok:[NR('白鷺の鞄から、古い地図がのぞいていた。灯籠の場所に、赤い印。……三つに、×がついている。'),SL('shirasagi','down','……見られちゃいましたね'),SL('shirasagi','closed','黒い服の女の子に、言われたんです。灯籠の場所を教えれば、湊を返すって。……三つ、教えました'),SL('shirasagi','n','でも、もうやめます。あなたと、久遠さんを見ていて、分かったから'),{set:R=>{R.shiraConf=1;R.bond++;codexUnlock(['shirasagi_lily']);}},NR('――白鷺は、灯籠の封を先に固めると言った。')],
+    ng:[NR('白鷺は、鞄を胸に抱えるようにして持っていた。'),SL('shirasagi','sulk','……何か？'),NR('白鷺は、何かを隠している。')]},
+  {id:'souma',n:'相馬の命令',who:'souma',stat:'mob',risk:'相馬に警戒され、対策室が最初から敵になる',hint:'対策室の裏の命令を知る。相馬を説得して、寝返りを止められる',
+    ok:[NR('相馬が席を外した隙に、手帳をめくった。'),NR('「生還者は異界に汚染されている。保護の名目で、処分せよ」'),SL('souma',null,'……見ましたか'),SL('souma',null,'……私も、十年前のあの夜、現場にいました。帰ってきた三人の顔を、覚えています'),SL('souma',null,'今夜だけです。命令書は、なかったことにしましょう'),{set:R=>{R.soumaOk=1;codexUnlock(['souma_order']);}}],
+    ng:[NR('手帳に手を伸ばしたところで、相馬が振り返った。'),SL('souma',null,'……何をしているんですか'),NR('――相馬の目が、冷たくなった。'),{set:R=>{R.soumaAlert=1;}}]},
+  {id:'kuon',n:'久遠の記憶',who:'kuon',stat:'jin',hint:'異界での約束を、少し思い出させる。本戦で久遠が自分の身を守る（回避・HPアップ）',
+    ok:[SL('kuon',null,'……暗い川のそばで、誰かに手を引かれたんです。小さな、冷たい手'),SL('kuon',null,'「生きて帰りたいなら、走って」って。……だから、今夜も走ります'),{set:R=>{R.kuonMem=1;}},NR('――久遠の目に、少しだけ力が戻った。')],
+    ng:[SL('kuon',null,'……ごめんなさい。思い出そうとすると、頭が痛くて'),NR('久遠は、額を押さえてうずくまった。')]},
+  {id:'saegusa',n:'三枝の正体',who:'saegusa',stat:'sp',mod:-5,risk:'三枝に気づかれ、先に襲われる',hint:'三枝を霊力で探る。本当の姿を、最初から見抜ける',
+    ok:[NR('三枝の背後に、霊力の糸を伸ばす。……人の気配が、どこにもない。'),NR('影が、床に映っていない。'),{set:R=>{R.saeKnown=1;codexUnlock(['saegusa_true']);}},NR('――三枝は、人ではない。')],
+    ng:[NR('霊力の糸を伸ばした瞬間、三枝がこちらを振り返った。'),SL('saegusa',null,'……何か、用ですか'),NR('――気づかれた。三枝は、今夜、先に動くだろう。'),{set:R=>{R.saeAlert=1;codexUnlock(['saegusa_true']);}}]},
+  {id:'scene',n:'第一の現場',who:'kage',stat:'tec',hint:'最初の殺しの痕を調べる。怪異の弱点が分かる',
+    ok:[NR('アパートの壁に、指の形の焦げ跡が残っていた。爪ではない。……人の、手の形だ。'),{set:R=>{R.weakKnown=1;}},{say:R=>`焦げ跡に残った気配は、${R.weak.label}を嫌っている。――戦闘で、${R.weak.label}による攻撃が鎧を大きく削る。`}],
+    ng:[NR('現場は、対策室の手で、すでにきれいに片づけられていた。')]},
+];
 HOS.ep2=[
   {id:'suzu1',n:'すず①　昔なじみ',who:'suzu',stat:'jin',hint:'すずと話す。次の手がかりが開く',
     ok:[SL('suzu','closed','……玉藻とはね、三百年前、同じ社で暮らしてたの。あたしがまだ、ただの猫だったころ'),SL('suzu','n','あの子は、あたしの姉さんみたいなもんだった。……人に化けるのを教えてくれたのも、玉藻'),{set:R=>{R.bond++;codexUnlock(['suzu_tamamo']);}},NR('すずの尻尾が、少しだけ下がった。')],
