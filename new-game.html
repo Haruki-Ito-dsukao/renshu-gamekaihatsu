@@ -228,6 +228,22 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .tchip.ult:not(:disabled){box-shadow:0 0 0 2px rgba(255,210,74,.5)}
 .mres.popin{animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes popin{0%{transform:scale(2.2);opacity:0}100%{transform:scale(1);opacity:1}}
+.vn{position:relative;height:min(64vh,540px);border-radius:12px;overflow:hidden;border:1px solid var(--line);cursor:pointer;user-select:none}
+.vn #stImg{position:absolute;bottom:0;left:50%;transform:translateX(-50%);height:94%;max-width:96%;object-fit:contain;object-position:bottom;transition:filter .2s,opacity .2s}
+.vn #stImg.dim{filter:brightness(.45);opacity:.7}
+.vnbox{position:absolute;left:8px;right:8px;bottom:8px;min-height:118px;background:rgba(8,12,20,.9);border:1px solid var(--line);border-radius:10px;padding:10px 14px 18px;font-size:15.5px;line-height:1.8}
+#stWho{display:block;color:var(--warn);font-size:13px;min-height:1.2em;letter-spacing:.06em}
+.vnnext{position:absolute;right:12px;bottom:4px;color:var(--muted);font-size:12px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.15}}
+.bg-street{background:linear-gradient(180deg,#070c18 0%,#142033 55%,#232a36 100%)}
+.bg-office{background:radial-gradient(circle at 72% 28%,#6a5030 0%,#2a2018 45%,#0d0a08 100%)}
+.bg-shrine{background:radial-gradient(circle at 50% 22%,#3b5a8a 0%,#2a1424 40%,#08060a 100%)}
+.bg-dawn{background:linear-gradient(180deg,#2c3a5a 0%,#7d6c84 55%,#d7a985 100%)}
+.bg-rain::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(104deg,rgba(170,200,235,.13) 0 1px,transparent 1px 13px);animation:rainfall .45s linear infinite;pointer-events:none;z-index:1}
+.vnbox{z-index:2}
+@keyframes rainfall{from{background-position:0 0}to{background-position:-26px 130px}}
+.vnctl .btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
+.stch .btn{text-align:left}
 .uhead .mini{width:30px;height:40px;object-fit:cover;object-position:top;border-radius:4px;background:#090f17}
 
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -287,14 +303,13 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <div class="row"><button type="button" class="btn grow" id="scBack">ホームへ</button></div>
 </section>
 
-<!-- ===== シナリオの場面 ===== -->
+<!-- ===== シナリオの場面（会話劇） ===== -->
 <section id="scr-story" class="scr" hidden>
   <div class="kicker" id="stKick"></div>
-  <div class="card story">
-    <div class="stbox"><img id="stImg" alt=""><div class="sttext"><b id="stWho"></b><div id="stText"></div></div></div>
-  </div>
-  <div id="stDice"></div>
+  <div class="vn bg-street" id="stStage" role="button" aria-label="タップで次へ"><img id="stImg" alt=""><div class="vnbox"><b id="stWho"></b><div id="stText"></div><span class="vnnext" aria-hidden="true">▼</span></div></div>
   <div id="stCh" class="stch"></div>
+  <div class="row vnctl"><button type="button" class="btn sm" id="stAuto" aria-pressed="false">オート</button><button type="button" class="btn sm" id="stSkipB">早送り</button><button type="button" class="btn sm" id="stLog">ログ</button><span class="grow"></span><button type="button" class="btn sm" id="stQuit">中断</button></div>
+  <div class="card" id="stLogBox" hidden></div>
 </section>
 
 <!-- ===== 試合 ===== -->
@@ -1108,7 +1123,7 @@ function guardVal(e,a,p){
 }
 // 護衛：隣にいる護衛役のシールドで受ける
 function coverOf(M,e,a,P){let best=null;
-  for(const g of M.units){if(!g.alive||g===e||g.side!==e.side||g.escort!==e.uid||isCham(g)||dist(g,e)>1.5)continue;
+  for(const g of M.units){if(!g.alive||g===e||g.side!==e.side||(g.escort!==e.uid&&g.guardFor!==e.uid)||isCham(g)||dist(g,e)>(g.guardFor===e.uid?2.3:1.5))continue;
     let gv=guardVal(g,a,P);if(gv>0&&has(g,'escortApt'))gv+=3;if(gv>0&&(!best||gv>best.g))best={u:g,g:gv};}
   return best;}
 // 地点攻撃：指定マス（爆風なら周り）に敵がいれば撃つ。見えていなくてよい
@@ -2366,7 +2381,7 @@ function evLines(M,ev,vis,all){
   return out;
 }
 function showResult(){
-  if(G.scn){scnResult();return;}
+  if(G.scn){scnBattleEnd();return;}
   stopTimer();const M=G.M,R=RULES[M.rule],r=evalResult(M);
   if(M.rw){showRwResult(M,r);return;}
   const pts=r.res==='W'?R.pts[0]:r.res==='D'?R.pts[1]:0;
@@ -2513,7 +2528,7 @@ function fxLoop(){if(FX.loop)return;FX.loop=true;const fr=()=>{if(G.scr!=='battl
 
 /* ---- カットイン：切り札・崩し・変身・裏切り・撃破のとき、立ち絵が滑り込んで台詞や技名を出す ---- */
 function cutsFrom(M,ev,phase){
-  const out=[],R=G.scn,S=R?scnDef():null,B=(S&&S.barks)||{};
+  const out=[],B=M.barks||{};
   const vis=uid=>{const u=byId(M,uid);return u&&(u.side==='P'||(ui.vis&&ui.vis.vis.has(uid)));};
   for(const e of ev){
     if(phase==='pre'&&e.k==='ult'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'切り札',main:e.n,side:u.side,big:1,snd:'ult'});}
@@ -2993,50 +3008,152 @@ function renderOffice(){
 }
 
 /* ---- シナリオ（データ） ----
-   シナリオは「勢力・秘密の配り方・場面（会話と判定）」をまとめたデータ。後から足していける */
+   第1話は世界観を見せる1本道。会話劇（1行ずつ・立ち絵の表情つき）と戦闘を交互に置く。
+   選択肢は「態度」。サイコロは振らない。選んだ態度で相棒との関係（絆）が動き、戦闘で返ってくる。
+   桜井流：いきなり見せ場から（開始すぐに戦闘）、チュートリアルは本編の形で、場面は必ず飛ばせる */
+// 物語に出る人物（立ち絵は表情ごとに images/キャラ_表情.png）
+const CAST={
+  narumi:{n:'鳴海 衛',img:f=>`images/narumi_${f||'n'}.png`},
+  yoimiya:{n:'宵宮 蒼一郎',img:f=>`images/yoimiya_${f||'n'}.png`},
+  suzu:{n:'すず',img:f=>`images/suzu_${f||'n'}.png`},
+  akari:{n:'鳴海 灯',img:f=>`images/akari_${f||'n'}.png`},
+  washio:{n:'鷲尾 剛',img:()=>'images/npc_jieikan.png'},
+  oni:{n:'鬼',img:()=>'images/yk_oni.png'},
+  kama:{n:'鎌鼬',img:()=>'images/yk_kamaitachi.png'},
+};
+Object.assign(MEM,{
+  npc_narumi:['鳴海 衛','鳴',[16,8,10,8,8,6,8],['kogetsu','senku'],['shield','bag'],['kogetsuApt','ukedachi'],3,3],
+  kai_kama_s:['鎌鼬','鼬',[16,4,6,4,9,4,6],['claw'],['youki'],['legs'],3,3],
+  tai_in1:['対策室の隊員','隊',[14,6,7,7,6,6,7],['ar_ast'],['shield'],[],3,3],
+  tai_in2:['対策室の隊員','隊',[14,6,7,7,6,6,7],['sg_ast'],['shield'],[],3,3],
+});
+Object.assign(PORT,{npc_narumi:'images/narumi_n.png',kai_kama_s:'images/yk_kamaitachi.png',tai_in1:'images/taiin1.png',tai_in2:'images/taiin2.png'});
+Object.assign(ARMOR,{kai_kama_s:8});
+Object.assign(SK,{});
+// 絆：これ以上だと相棒が戦闘でかばってくれ、切り札の覚悟も半分溜まった状態で始まる。これ以下だと裏切る
+const BOND={guard:2,betray:0,startKg:50};
+const SL=(w,f,t)=>({w,f,t});// 台詞（w=人物、f=表情、t=文。w が null ならナレーション）
+const NR=t=>({t});
 const SCENARIOS=[{
-  id:'kamikakushi',n:'雨宮町の神隠し',type:'特殊型',diff:'★★☆',
-  d:'雨の続く山の手の住宅地で、子どもが三人消えた。古い神社の周りで、いくつもの勢力が動き出す。',
-  map:'cityC',weather:'storm',turns:7,size:25,
-  // 出現範囲 [左,上,右,下]（マップに対する割合）。北の高台に神社、怪異はそこに潜む
-  zones:{pc:[.3,.82,.7,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
-  allies:['npc_shiraishi','npc_hattori'],
-  factions:{kai:{name:'神隠しの怪異',m:['kai_oni','kai_kamaitachi','kai_tengu','kai_nekomata']},tai:{name:'特異事案対策室・第三班',m:['tai_aizawa','tai_tada','tai_washio']}},
-  boss:'kai_oni',
-  goal:'首魁の鬼を倒す（誰が倒してもよい）。あなたが倒れても味方が残っていれば連れ帰ってくれる。全員倒れるとロスト',
-  // 裏切ったときの台詞（NPCごと）
-  betrayLine:{npc_hattori:'悪いな。あれと契約したのは俺だ。子どもは対価だよ',npc_shiraishi:'……ごめんなさい。弟を返してくれるって、あれが言ったの'},
-  // 戦闘中の掛け合い（カットイン）
-  barks:{start:[['npc_hattori','……雨か。視界が悪い。背中は預けるぞ'],['npc_shiraishi','灯籠の光、まだ消えてない……急ぎましょう！']],
-    bossPhase:[['kai_oni','グ……ォォ……人ノ子ガ……喰ラウ……！']],
-    bossDown:[['npc_shiraishi','やった……！ 子どもたちの気配、戻ってきてる！'],['npc_hattori','……終わったか。いい腕だ']],
-    pcDown:[['npc_hattori','しっかりしろ！ 今、担いでやる！'],['npc_shiraishi','だめ、目を開けて……！'],['tai_aizawa','……死なせはしない。下がって']],
-    allyDown:{npc_hattori:'くそ……ここまでか……あとは、頼む',npc_shiraishi:'ごめんなさい……足が、動かない……'}},
-  // 遊ぶたびに秘密を配り直す
-  roll(rng){const W=[{kinds:['blade'],label:'刃物（近接武器）'},{kinds:['shoot'],label:'術（霊弾・符）'},{kinds:['gun','snipe'],label:'銃弾'}];
-    return{betrayer:rng()<.5?this.allies[Math.floor(rng()*this.allies.length)]:null,weak:W[Math.floor(rng()*W.length)],tai:rng()<.6?'hostile':'nego',ambush:rng()<.5};},
-  // 秘密「伏兵」：猫又が潜んでいる回がある
-  kaiMembers(R){return this.factions.kai.m.filter(m=>m!=='kai_nekomata'||R.sec.ambush);},
-  scenes:{
-    intro:{who:'npc_shiraishi',text:R=>`「来てくれてありがとう。民俗学研究会の白石です」<br>雨宮町では、この十日で子どもが三人いなくなった。最後に目撃されたのは、どれも高台の古い神社の近く。<br>「……神隠し、なんて言葉を本気で使う日が来るとは思わなかった」`,next:'req'},
-    req:{who:'npc_hattori',text:R=>`「服部だ。退魔の家の、まあ分家の端くれだ」<br>男は雨に濡れた石段を見上げる。<br>「今夜、あそこで何かが起きる。厄介なのは、嗅ぎつけたのが俺たちだけじゃないってことだ。警察の裏の連中――対策室も動いてる」`,next:'invest'},
-    invest:{who:null,text:R=>`日が暮れるまでに、できることは<b>ひとつだけ</b>。`,choices:[
-      {t:'古い祠の言い伝えを調べる',check:'tec',ok:R=>{R.known.weak=true;return`言い伝えの断片がつながった。この怪異は<b>${R.sec.weak.label}</b>を嫌う。（怪異への${R.sec.weak.label}の攻撃が1.5倍）`;},ng:R=>'記録は途中で途切れていた。何も分からない。'},
-      {t:'神社までの道を下見する',check:'mob',ok:R=>{R.flags.scout=true;return'裏道と見晴らしのいい場所を押さえた。<b>戦闘の最初のターン、すべての相手の位置が見える</b>。';},ng:R=>'雨で足場が悪く、ろくに歩けなかった。'},
-      {t:'協力者の二人と話し込む',check:'cmd',ok:R=>{R.known.betray=true;const b=R.sec.betrayer;return b?`話の端々に、<b>${MEM[b][0]}</b>の言葉だけが噛み合わない。――この人は、何かを隠している。`:'二人とも嘘はついていない。少なくとも今夜は、信じてよさそうだ。';},ng:R=>'雑談で終わってしまった。'},
-    ],next:'tai'},
-    tai:{who:'tai_aizawa',text:R=>`石段の下で、黒い車が待っていた。<br>「特異事案対策室の相沢です。ここから先は私たちの管轄。民間の方はお引き取りを」`,choices:[
-      {t:'交渉する',check:'cmd',ok:R=>{R.known.tai=true;if(R.sec.tai==='nego'){R.flags.alliance=true;return'相沢は少し黙ってから言った。「……本当の狙いは怪異の確保。子どもたちを取り戻すなら、利害は一致する」<br><b>対策室が味方につく</b>（戦闘で一緒に指揮できる）。';}
-        R.flags.truce=true;return'相沢の目は冷たいままだった。「目撃者は全員処理しろ、と言われています。……ただ、今夜だけは見なかったことにしましょう」<br><b>対策室は今夜の戦いに加わらない</b>。';},
-        ng:R=>{R.known.tai=true;return R.sec.tai==='nego'?'話は平行線のまま。相沢たちは独自に動くらしい。':'「――警告はしました」相沢は無線に何かを告げた。<b>対策室は敵に回る</b>。';}},
-      {t:'関わらずに先へ急ぐ',ok:R=>'対策室とは話さず、別の道から神社へ向かった。'},
-    ],next:R=>R.known.betray&&R.sec.betrayer?'confront':'brief'},
-    confront:{who:R=>R.sec.betrayer,text:R=>(R.sec.betrayer==='npc_shiraishi'?`問い詰めると、白石は泣きそうな顔で笑った。<br>「……気づいちゃったんだ。あれが言ったの。弟を返してくれるって。十年、ずっと待ってたんだよ」<br>`:`問い詰めると、${MEM[R.sec.betrayer][0]}は乾いた声で笑った。<br>「……気づかれたか。あれと契約したのは俺だ。子どもは対価だよ」<br>`)+'人影は雨の中に消えた。<b>最初から敵として現れる</b>。',next:'brief'},
-    brief:{who:null,brief:true},
+  id:'ep1',n:'第1話　雨宮町の神隠し',type:'1本道',diff:'★☆☆',
+  d:'雨の夜回りの途中、相棒の妹が消えた。古い神社で、怪異と、もうひとつの組織が待っている。',
+  goal:'首魁の鬼を倒す。あなたが倒れても相棒が残っていれば連れ帰ってくれる',
+  battles:{
+    tut:{map:'cityA',size:19,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
+      zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
+      barks:{start:[['npc_narumi','来るぞ。……背中は見せるなよ']]},
+      tips:{1:['npc_narumi','扇の形が、攻撃の届く範囲だ。中に入った奴は勝手に斬る。扇の外――背中から斬られたら防げねえ'],
+            2:['npc_narumi','構えを使い分けろ。「攻め」は強いが守りが薄い。「受け」は正面を固める。……妖気の鎧を剥がせば、あいつらは崩れる'],
+            kg:['npc_narumi','覚悟が満ちたな。カードの「切り札」を押して構えろ。一発で流れが変わる']}},
+    main:{map:'cityC',size:25,weather:'storm',turns:7,boss:'kai_oni',
+      teams:{pc:'PC',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio','tai_in1'],cult:[]},
+      names:{pc:'あなたと鳴海',kai:'神隠しの怪異',tai:'特異事案対策室',cult:'鳴海'},
+      zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
+      barks:{start:[['npc_narumi','灯……今行く。――あんたは右を頼む'],['tai_washio','対策室だ。この区域は封鎖した。民間人ごと、まとめて処理する']],
+        bossPhase:[['kai_oni','グ……ォォ……人ノ子ガ……喰ラウ……！']],
+        bossDown:[['npc_narumi','……やったか。灯の気配が、戻ってくる……！']],
+        pcDown:[['npc_narumi','おい！ しっかりしろ！ ……担いででも連れて帰るからな！']],
+        allyDown:{npc_narumi:'くそ……灯……ごめん……'}},
+      betrayLine:'……悪い。灯を返すって、あの女が言ったんだ。あんたを、ここで止める'},
+  },
+  script:{
+    // 1. いきなり事件：雨の夜回り → 鎌鼬
+    s1:[{bg:'street rain'},
+      NR('雨が降っていた。灯守市、雨宮町。午前一時。'),
+      SL('narumi','n','……おい、新入り。所長に言われて来たんだろ。足手まといにはなるなよ'),
+      NR('宵宮調査事務所に来て三日目。最初の仕事は、この無愛想な男と夜回りをすることだった。'),
+      SL('narumi','closed','この町は「境」が薄い。夜はろくなもんが出ねえ'),
+      SL('narumi','surp','――止まれ'),
+      NR('電柱の影で、雨粒が逆さに舞い上がった。鎌を生やした獣の形の、風。'),
+      SL('narumi','angry','鎌鼬だ。二匹。……ちょうどいい。あんたの腕、見せてもらう'),
+      {battle:'tut',next:'s2'}],
+    // 2. 戦いのあと：相棒の人柄
+    s2:[{bg:'street rain'},
+      {if:R=>R.lastWin===false,then:[NR('なんとか追い払った。鳴海に肩を借りながら、路地を抜ける。'),SL('narumi','trouble','……無茶すんな。初日で死なれたら、所長に何言われるか')],
+        else:[NR('鎌鼬は雨に溶けるように消えた。'),SL('narumi','n2','……悪くない。所長が拾ってくるだけはある')]},
+      {choice:[
+        {t:'黙ってうなずく',bond:1,then:[SL('narumi','n','……愛想がねえのはお互い様か。嫌いじゃねえよ、そういうの')]},
+        {t:'鳴海の腕の傷を気にかける',bond:1,then:[SL('narumi','trouble','かすり傷だ。……まあ、礼は言っとく')]},
+        {t:'得意げに笑ってみせる',bond:0,then:[SL('narumi','angry','調子に乗んな。次は二匹じゃ済まねえぞ')]},
+      ]},
+      NR('そのとき、鳴海の携帯が震えた。'),
+      SL('narumi','open','……母さん？ こんな時間に――'),
+      SL('narumi','surp','灯が……帰ってない？'),
+      NR('電話を切った鳴海の顔から、血の気が引いていた。'),
+      SL('narumi','down','妹だ。中学生の。……今夜、三人目の神隠しだ'),
+      {go:'s3'}],
+    // 3. 事務所：世界の説明と、相棒の焦り
+    s3:[{bg:'office'},
+      NR('宵宮調査事務所。古いビルの三階、灯りはデスクランプがひとつだけ。'),
+      SL('yoimiya','closed','――さて。話は聞いた'),
+      SL('yoimiya','n','この町には、この世と異界の「境」がある。昔から、灯籠で栓をしてきた'),
+      SL('yoimiya','n','ここ数か月、その灯籠が一つずつ壊されている。そのたびに、人が消える'),
+      SL('suzu','smug','にゃは。三つ目の灯籠は、高台の古い神社。消えた子どもたちの匂いも、そっちに続いてるよ'),
+      NR('棚の上で、尻尾が二本ある猫が欠伸をした。この事務所の情報屋、猫又のすずだ。'),
+      SL('suzu','n','それと、いやな匂いがもうひとつ。黒い花みたいな、甘い匂い。人の弱みに、よく効く匂い'),
+      SL('yoimiya','firm','対策室も動いている。あそこは怪異ごと、目撃者も消す連中だ'),
+      SL('narumi','angry','関係ねえ。俺は行く。今すぐだ'),
+      SL('yoimiya','down','衛。十年前のことを、まだ――'),
+      SL('narumi','angry','その話はいい！ ……灯は、俺が連れて帰る'),
+      {choice:[
+        {t:'鳴海を止める',bond:-1,then:[SL('narumi','angry','止めんな。あんたに何が分かる'),SL('yoimiya','n','……冷静な目は必要だ。頼むよ')]},
+        {t:'一緒に行くと告げる',bond:1,then:[SL('narumi','surp','……は？'),SL('narumi','closed','……勝手にしろ。足、引っ張んなよ'),SL('suzu','smug','にゃは。素直じゃないねえ')]},
+        {t:'黙って立ち上がる',bond:0,then:[SL('yoimiya','smirk','――決まりだね。二人とも、気をつけて')]},
+      ]},
+      {go:'s4'}],
+    // 4. 神社への道：相棒の過去。絆が深ければ、隠していたことを打ち明ける
+    s4:[{bg:'street rain'},
+      NR('高台へ続く石段。雨はまだ止まない。'),
+      SL('narumi','down','……灯は、怖がりなんだ。暗いところで一人にすると、泣く'),
+      SL('narumi','closed','十年前もそうだった。目の前で、友だちの弟が消えた。俺は、何もできなかった'),
+      {choice:[
+        {t:'足を止めて、話を聞く',bond:1,then:[SL('narumi','n2','……悪い。こんな話、するつもりじゃなかった'),SL('narumi','n','でも、あんたには話しておいてよかったのかもな')]},
+        {t:'先を急ごうと促す',bond:0,then:[SL('narumi','closed','……ああ、そうだな。今は灯だ')]},
+      ]},
+      {if:R=>R.bond>=BOND.guard,then:[
+        SL('narumi','trouble','……もうひとつ、言っとくことがある'),
+        SL('narumi','down','今夜、妙な女から電話があった。「灯籠をひとつ壊すのを手伝えば、妹を返す」って'),
+        SL('narumi','angry','……乗りかけた。でも、あんたの顔見てたら、それじゃ駄目だって思った'),
+        SL('narumi','n','俺は、あんたの側で戦う。灯は、自分たちで取り戻す'),
+        {set:R=>{R.confessed=1;R.bond++;}},
+        NR('――鳴海は、あなたを信じることにしたようだ。')],
+        else:[{if:R=>R.bond<=BOND.betray,then:[NR('鳴海は、何かを言いかけて、やめた。携帯の画面を、じっと見ている。')]}]},
+      {go:'s5'}],
+    // 5. 神社：対策室と怪異
+    s5:[{bg:'shrine rain'},
+      NR('石段の上。古い鳥居の向こうで、灯籠の火が青く揺れている。'),
+      SL('washio',null,'止まれ。特異事案対策室の鷲尾だ'),
+      SL('washio',null,'この区域は封鎖した。境が開く前に、ここにいるものはすべて処理する。……民間人も含めてな'),
+      SL('narumi','angry','ふざけんな。中に子どもがいるんだぞ！'),
+      NR('そのとき、鳥居の奥で、何かが立ち上がった。雨に濡れた、巨大な影。'),
+      SL('oni',null,'……人ノ子……マタ、来タカ……'),
+      SL('narumi','angry','――行くぞ！'),
+      {battle:'main',next:'end'}],
+    // 6. 結末（戦闘の結果で分かれる）
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'shrine rain'},NR('雨の神社で、あなたは倒れた。'),NR('事務所の机には、雨に濡れた名刺だけが残された。')],
+      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
+        NR('鬼が崩れ落ちると、雨がやんだ。鳥居の奥の暗がりから、子どもたちが一人、また一人と歩いてくる。'),
+        {if:R=>!R.betrayed,then:[
+          SL('akari','sad','……お兄ちゃん？'),
+          SL('narumi','surp','灯……！'),
+          SL('akari','smile','お兄ちゃん、来てくれた……！'),
+          SL('narumi','down','……遅くなって、ごめんな'),
+          {if:R=>R.bond>=BOND.guard,then:[SL('narumi','n2','……ありがとな。あんたがいなかったら、俺はたぶん、間違えてた')],
+            else:[SL('narumi','n','……借りができたな')]}],
+          else:[
+          SL('akari','sad','……お兄ちゃんは？ お兄ちゃんの声、聞こえた気がしたのに'),
+          NR('鳴海の姿は、どこにもなかった。石段に、黒い花びらが一枚落ちていた。')]},
+        {bg:'office'},SL('yoimiya','closed','――さて。壊された灯籠は、これで三つ目だ'),SL('suzu','n','黒い花の匂い……まだ、消えてないよ')],
+      else:[{bg:'shrine rain'},
+        NR('鬼は境の奥へ退いた。子どもたちは、戻らなかった。'),
+        {if:R=>!R.betrayed,then:[SL('narumi','down','……灯'),SL('narumi','angry','次は、絶対に連れて帰る。……あんたも、来てくれるか')],
+          else:[NR('鳴海は、黒い服の女と一緒に、暗がりへ消えていった。')]},
+        {bg:'office'},SL('yoimiya','down','……一度、態勢を立て直そう。まだ、終わっていない')]}]},
+      {result:1}],
   },
 }];
 
-/* ---- シナリオの進行 ---- */
+/* ---- シナリオの選択 ---- */
 function openScnList(){
   show('scn');const alive=chars().filter(c=>!c.lost);
   $('#scList').innerHTML=SCENARIOS.map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
@@ -3049,79 +3166,75 @@ function openScnList(){
   if($('#scToOffice'))$('#scToOffice').onclick=()=>openOffice();
   $('#scBack').onclick=()=>{show('home');initHub();};
 }
-function startScenario(sid,cid,rng){
-  const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;rng=rng||Math.random;
-  G.scn={sid,cid,pcMid:'c_'+cid,sec:S.roll(rng),known:{weak:false,betray:false,tai:false},flags:{},log:[],scene:'intro'};
-  show('story');renderScene();
-}
 const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
-const callv=(v,R)=>typeof v==='function'?v(R):v;
-function rollCheck(c,k){const d1=1+Math.floor(Math.random()*6),d2=1+Math.floor(Math.random()*6),b=Math.floor(c.p[k]/DICE.div),tot=d1+d2+b;
-  const crit=d1+d2===12,fum=d1+d2===2,ok=crit||(!fum&&tot>=DICE.target);return{d1,d2,b,tot,ok,crit,fum};}
-function renderScene(){
-  const R=G.scn,S=scnDef(),sc=S.scenes[R.scene],c=chars().find(x=>x.id===R.cid);
-  $('#stKick').textContent=`${S.n}　／　${c.name}`;
-  const who=callv(sc.who,R),img=$('#stImg');
-  if(sc.brief){renderBrief();return;}
-  img.src=who?PORT[who]:portSrc(c.port);img.hidden=false;
-  $('#stWho').textContent=who?MEM[who][0]:c.name;
-  $('#stText').innerHTML=callv(sc.text,R);$('#stDice').innerHTML='';
-  const box=$('#stCh');
-  const next=()=>{R.scene=callv(sc.next,R);renderScene();window.scrollTo(0,0);};
-  const skip=R.scene!=='brief'?'<button type="button" class="btn sm" id="stSkip">場面を飛ばして作戦会議へ</button>':'';
-  const bindSkip=()=>{if($('#stSkip'))$('#stSkip').onclick=()=>{R.scene='brief';renderScene();window.scrollTo(0,0);};};
-  if(!sc.choices){box.innerHTML='<button type="button" class="btn pri" id="stNext">次へ</button>'+skip;$('#stNext').onclick=next;bindSkip();return;}
-  box.innerHTML=sc.choices.map((ch,i)=>`<button type="button" class="btn" data-i="${i}">${ch.t}${ch.check?`<small>（${PN[ch.check]}で判定）</small>`:''}</button>`).join('')+skip;bindSkip();
-  for(const b of box.querySelectorAll('button[data-i]'))b.onclick=()=>{const ch=sc.choices[+b.dataset.i];let txt,dz='';
-    if(ch.check){const r=rollCheck(c,ch.check);
-      dz=`<div class="card dice ${r.ok?'ok':'ng'}"><span class="dd">${r.d1}</span><span class="dd">${r.d2}</span><span class="num">＋${PN[ch.check]}${r.b} ＝ <b>${r.tot}</b>（目標${DICE.target}）</span><b>${r.crit?'大成功！':r.fum?'ファンブル…':r.ok?'成功':'失敗'}</b></div>`;
-      txt=r.ok?ch.ok(R):ch.ng(R);}
-    else txt=ch.ok(R);
-    R.log.push(`${ch.t}：${txt.replace(/<[^>]+>/g,'')}`);
-    $('#stDice').innerHTML=dz+`<div class="card"><p class="outcome">${txt}</p></div>`;
-    box.innerHTML='<button type="button" class="btn pri" id="stNext">次へ</button>';$('#stNext').onclick=next;};
+function startScenario(sid,cid){
+  const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;
+  G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false};
+  show('story');$('#stLogBox').hidden=true;storyRun();
 }
-function renderBrief(){
-  const R=G.scn,S=scnDef(),c=chars().find(x=>x.id===R.cid);
-  $('#stImg').hidden=true;$('#stWho').textContent='作戦会議';
-  const fx=[];
-  fx.push(`<b>目標</b>：${S.goal}`);
-  const kai=S.factions.kai;fx.push(`<b style="color:${shex('E')}">${kai.name}</b>：${kai.m.filter(m=>m!=='kai_nekomata').map(m=>MEM[m][0]).join('・')}（ほかにも潜んでいるかもしれない）${R.known.weak?`<br>　弱点：<b>${R.sec.weak.label}</b>（1.5倍）`:'<br>　弱点：不明'}`);
-  if(R.flags.alliance)fx.push(`<b style="color:${shex('P')}">${S.factions.tai.name}</b>：味方として参戦（一緒に指揮できる）`);
-  else if(R.flags.truce)fx.push(`${S.factions.tai.name}：今夜は手を出さない`);
-  else fx.push(`<b style="color:${shex('F')}">${S.factions.tai.name}</b>：${R.known.tai?'敵対':'目的は不明（第三勢力として動く）'}`);
-  const al=S.allies.filter(m=>!(R.known.betray&&R.sec.betrayer===m));
-  fx.push(`<b style="color:${shex('P')}">協力者</b>：${al.map(m=>MEM[m][0]).join('・')}${R.known.betray?(R.sec.betrayer?'':'（信用できる）'):'（本心は分からない）'}`);
-  if(R.known.betray&&R.sec.betrayer)fx.push(`<b>裏切り者</b>：${MEM[R.sec.betrayer][0]}（敵として現れる）`);
-  if(R.flags.scout)fx.push('下見済み：最初のターンは相手の位置がすべて見える');
-  $('#stText').innerHTML=`<div class="brief">${fx.map(x=>`<p>${x}</p>`).join('')}</div>`;
-  $('#stDice').innerHTML='';
-  $('#stCh').innerHTML='<button type="button" class="btn pri" id="stGo">神社へ向かう（戦闘開始）</button><button type="button" class="btn sm" id="stAbort">依頼を断って帰る</button>';
-  $('#stGo').onclick=()=>startScnBattle();
-  $('#stAbort').onclick=()=>{if(!confirm('依頼を断ります（経験点なし・ロストなし）'))return;G.scn=null;show('home');initHub();};
+
+/* ---- 会話劇の再生：1行ずつ。オート・早送り・ログ・中断 ---- */
+const VNX={type:22,auto:1500,autoPer:45};// 1文字の表示間隔（ミリ秒）・オートの待ち
+function storyRun(){
+  const R=G.scn;if(!R||R.inBattle||R.done||G.scr!=='story')return;const S=scnDef();
+  for(let guard=0;guard<500;guard++){
+    const it=R.q.shift();
+    if(!it)return;// 台本の終わりは {result} で明示する
+    if(it.go){R.q=S.script[it.go].slice();continue;}
+    if(it.bg){$('#stStage').className='vn '+it.bg.split(' ').map(x=>'bg-'+x).join(' ');continue;}
+    if(it.set){it.set(R);continue;}
+    if(it.if){const ok=it.if(R);R.q.unshift(...((ok?it.then:it.else)||[]));continue;}
+    if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);startScnBattle(it.battle,it.next);return;}
+    if(it.result){scnResult();return;}
+    if(it.choice){R.skip=false;showChoice(it);return;}
+    showLine(it);return;
+  }
 }
-// 戦闘の組み立て：判定の結果と秘密から、勢力の顔ぶれを決める
-function buildScnMatch(R,o){
-  o=o||{};const S=SCENARIOS.find(x=>x.id===R.sid),exposed=R.known.betray&&R.sec.betrayer;
+function showLine(it){
+  const R=G.scn,S=scnDef(),txt=it.t.replace(/\{pc\}/g,R.pcName),who=it.w?CAST[it.w]:null;
+  $('#stKick').textContent=S.n;
+  const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
+  $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
+  R.log.push([who?who.n:'',txt]);
+  const el=$('#stText');clearTimeout(R.tm);clearTimeout(R.am);
+  if(R.skip){el.textContent=txt;R.tm=setTimeout(storyRun,40);return;}
+  let i=0;R.typing=true;el.textContent='';
+  const step=()=>{i=Math.min(txt.length,i+1);el.textContent=txt.slice(0,i);if(i<txt.length)R.tm=setTimeout(step,VNX.type);else{R.typing=false;if(R.auto)R.am=setTimeout(storyRun,VNX.auto+txt.length*VNX.autoPer);}};
+  step();
+  R.full=()=>{clearTimeout(R.tm);el.textContent=txt;R.typing=false;if(R.auto)R.am=setTimeout(storyRun,VNX.auto);};
+}
+function storyTap(){const R=G.scn;if(!R||R.inBattle||G.scr!=='story'||$('#stCh').children.length)return;if(R.typing){R.full();return;}clearTimeout(R.am);storyRun();}
+function showChoice(it){
+  const R=G.scn;clearTimeout(R.am);
+  $('#stCh').innerHTML=it.choice.map((c,i)=>`<button type="button" class="btn" data-i="${i}">${c.t}</button>`).join('');
+  for(const b of $('#stCh').querySelectorAll('button'))b.onclick=()=>{const c=it.choice[+b.dataset.i];sfx('ui');
+    R.bond+=c.bond||0;R.log.push(['','▶ '+c.t]);$('#stCh').innerHTML='';R.q.unshift(...(c.then||[]));storyRun();};
+}
+function bindStory(){
+  $('#stStage').onclick=storyTap;
+  $('#stAuto').onclick=()=>{const R=G.scn;if(!R)return;R.auto=!R.auto;$('#stAuto').setAttribute('aria-pressed',R.auto);if(R.auto&&!R.typing&&!$('#stCh').children.length)storyRun();};
+  $('#stSkipB').onclick=()=>{const R=G.scn;if(!R||$('#stCh').children.length)return;R.skip=true;if(R.typing)R.full();storyRun();};
+  $('#stLog').onclick=()=>{const R=G.scn,b=$('#stLogBox');if(!R)return;b.hidden=!b.hidden;if(!b.hidden){b.innerHTML=R.log.slice(-40).map(([w,t])=>`<p class="note">${w?`<b>${esc(w)}</b>　`:''}${esc(t)}</p>`).join('');b.scrollIntoView({block:'nearest'});}};
+  $('#stQuit').onclick=()=>{if(!confirm('シナリオを中断してホームに戻ります（経験点なし・ロストなし）'))return;clearTimeout(G.scn&&G.scn.tm);G.scn=null;show('home');initHub();};
+}
+
+/* ---- 戦闘の組み立て ---- */
+function buildScnMatch(R,key,o){
+  o=o||{};const S=SCENARIOS.find(x=>x.id===R.sid),B=S.battles[key];
   for(const k of Object.keys(SCN_T))delete SCN_T[k];
-  const pc=[R.pcMid,...S.allies.filter(m=>!(exposed&&m===R.sec.betrayer))];
-  if(R.flags.alliance)pc.push(...S.factions.tai.m);
-  SCN_T.pc={id:'pc',name:'あなたの班',m:pc};
-  SCN_T.kai={id:'kai',name:S.factions.kai.name,m:S.kaiMembers(R)};
-  const ids=['pc','kai'];
-  if(!R.flags.alliance&&!R.flags.truce){SCN_T.tai={id:'tai',name:S.factions.tai.name,m:S.factions.tai.m.slice()};ids.push('tai');}
-  if(R.sec.betrayer){SCN_T.cult={id:'cult',name:'裏切り者',m:exposed?[R.sec.betrayer]:[]};ids.push('cult');}
-  const M=newRankMatch({teams:ids,map:S.map,weather:S.weather,turns:S.turns,size:S.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
-  M.scn=R.sid;M.boss=S.boss;
-  M.weak={mids:S.factions.kai.m,kinds:R.sec.weak.kinds,mul:1.5,known:R.known.weak};
-  if(R.sec.betrayer&&!exposed){const u=M.units.find(x=>x.mid===R.sec.betrayer);const to=RW_SIDES[ids.indexOf('cult')];
-    if(u)M.betray=[{uid:u.uid,turn:3,to,msg:(S.betrayLine&&S.betrayLine[u.mid])||'……悪いな'}];}
-  if(R.flags.scout)for(const u of M.units)if(u.side!=='P')u.mark={P:1};
+  const ids=Object.keys(B.teams);
+  for(const id of ids){const m=B.teams[id]==='PC'?[R.pcMid,'npc_narumi']:B.teams[id].slice();SCN_T[id]={id,name:(B.names&&B.names[id])||id,m};}
+  const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
+  M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};M.tips=B.tips||null;M.tutorial=!!B.tutorial;
   addFamiliars(M);
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
-  // 主人公補正：作ったキャラクターは少しだけ打たれ強い
   for(const u of M.units)if(u.mid===R.pcMid){u.maxhp+=PCX.hp;u.hp=u.maxhp;}
-  placeZones(M,S.zones,ids,o.seed);startTurn(M);
+  // 絆：深ければ相棒がかばい、覚悟も半分から。浅ければ本戦の3ターン目に裏切る
+  const nar=M.units.find(u=>u.mid==='npc_narumi'),pc=M.units.find(u=>u.mid===R.pcMid);
+  if(nar&&pc&&key==='main'){
+    if(R.bond>=BOND.guard){nar.guardFor=pc.uid;nar.kg=BOND.startKg;}
+    else if(R.bond<=BOND.betray&&ids.includes('cult'))M.betray=[{uid:nar.uid,turn:3,to:RW_SIDES[ids.indexOf('cult')],msg:B.betrayLine}];}
+  placeZones(M,B.zones,ids,o.seed);startTurn(M);
   return M;
 }
 // 式神札を持つ者は、式神（小さな使い魔）を1体連れていく
@@ -3132,70 +3245,76 @@ function addFamiliars(M){
 // 勢力ごとの出現範囲（0〜1の割合で指定）に、まとまって配置する
 function placeZones(M,Z,ids,seed){
   const{W,H}=M.map,r=mulberry32(seed||((Date.now()*9301)>>>0)),used=new Set();
-  ids.forEach((id,i)=>{const sd=RW_SIDES[i],z=Z[id]||Z.def,us=M.units.filter(u=>u.side===sd);if(!us.length)return;
+  ids.forEach((id,i)=>{const sd=RW_SIDES[i],z=Z[id]||Z.def||[0,0,1,1],us=M.units.filter(u=>u.side===sd);if(!us.length)return;
     const x0=Math.floor(z[0]*(W-1)),y0=Math.floor(z[1]*(H-1)),x1=Math.ceil(z[2]*(W-1)),y1=Math.ceil(z[3]*(H-1)),cells=[];
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const k=y*W+x;if(M.map.t[k]!=='water'&&M.map.h[k]<=3&&!used.has(k))cells.push(k);}
     for(let a=cells.length-1;a>0;a--){const b=Math.floor(r()*(a+1));[cells[a],cells[b]]=[cells[b],cells[a]];}
     const got=[];for(const need of[2,1.5,1])for(const k of cells){if(got.length>=us.length)break;const x=k%W,y=(k/W)|0;if(got.every(g=>Math.hypot(g%W-x,((g/W)|0)-y)>=need)&&!got.includes(k))got.push(k);}
     us.forEach((u,j)=>{const k=got[j];if(k==null)return;used.add(k);u.x=k%W;u.y=(k/W)|0;const f=dirTo(Math.round(W/2)-u.x,Math.round(H/2)-u.y);u.f=f==null?0:f;u.f2=u.f;});});
 }
-function startScnBattle(){
-  const R=G.scn;G.M=buildScnMatch(R);recInit(G.M);
+function startScnBattle(key,next){
+  const R=G.scn;R.next=next;G.M=buildScnMatch(R,key);recInit(G.M);
   ui.sel=null;ui.touched={};$('#log').innerHTML='';show('battle');enterPlan();
 }
-function showNotices(M){fxLoop();const list=[];
-  if(G.scn&&!M.startBark){M.startBark=1;const B=scnDef().barks||{};for(const l of(B.start||[]))if(M.units.some(u=>u.mid===l[0]&&u.side==='P'))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:'P'});}
+// 作戦開始のたびに：開戦の掛け合い・チュートリアルの助言（相棒が教えてくれる）・裏切り
+function showNotices(M){fxLoop();const list=[];const B=M.barks||{};
+  const say=(l,sub)=>{if(l&&M.units.some(u=>u.mid===l[0]&&u.alive))list.push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P'});};
+  if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(M.units.some(u=>u.mid===l[0]))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
+  if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
+    const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&(pc.kg||0)>=100&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
   for(const n of(M.notices||[]))list.push({mid:n.mid,name:n.name,sub:'刃をこちらに向けた',main:n.text,side:'G',big:1,snd:'roar'});
   M.notices=[];playCuts(list);}
 // 戦闘の結果：成功・失敗・ロスト、経験点
 function scnOutcome(M,R){
-  const pc=M.units.find(u=>u.mid===R.pcMid),boss=M.units.find(u=>u.mid===M.boss);
-  // 主人公が倒れても、味方が1人でも残っていれば担いで連れ帰る（重傷）。全員倒れたらロスト
+  const pc=M.units.find(u=>u.mid===R.pcMid),boss=M.boss?M.units.find(u=>u.mid===M.boss):null;
   const rescuer=pc&&!pc.alive?M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar):null;
-  const rescued=!!rescuer,pcAlive=!!(pc&&(pc.alive||rescued)),win=!!(boss&&!boss.alive);
+  const rescued=!!rescuer,pcAlive=!!(pc&&(pc.alive||rescued));
+  const win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const kills=Math.max(0,(M.pts.P||0)-(M.surv==='P'?2:0));
   let exp=pcAlive?(win?XP.reward.clear:XP.reward.fail)+kills*XP.reward.kill+XP.reward.survive:0;
   if(rescued)exp=Math.floor(exp/2);
-  return{pcAlive,win,kills,exp,rescued,rescuer:rescuer?rescuer.name:''};
+  const nar=M.units.find(u=>u.mid==='npc_narumi');
+  return{pcAlive,win,kills,exp,rescued,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
+}
+// 戦闘が終わったら：チュートリアルは物語に戻る（ロストなし）。本戦は結果を覚えて結末の場面へ
+function scnBattleEnd(){
+  stopTimer();const M=G.M,R=G.scn,o=scnOutcome(M,R);
+  R.inBattle=0;
+  if(M.tutorial){R.lastWin=o.win;R.q=scnDef().script[R.next].slice();G.M=null;show('story');storyRun();return;}
+  R.out=o;R.betrayed=o.betrayed;R.battleM=M;R.q=scnDef().script[R.next].slice();G.M=null;show('story');storyRun();
 }
 function scnResult(){
-  stopTimer();const M=G.M,R=G.scn,S=scnDef(),o=scnOutcome(M,R);
+  const R=G.scn,S=scnDef(),o=R.out||{pcAlive:true,win:false,exp:0,kills:0},M=R.battleM;
   const st=loadCustomStore(),c=st.chars.find(x=>x.id===R.cid);
   if(c&&!R.done){R.done=1;c.runs=(c.runs||0)+1;
     if(o.pcAlive){c.exp+=o.exp;c.total=(c.total||0)+o.exp;if(o.win)c.clears=(c.clears||0)+1;}
     else{c.lost=true;c.lostIn=S.n;c.lostAt=Date.now();}
     saveCustomStore(st);registerCustom();}
-  const truth=[`怪異の弱点：${R.sec.weak.label}${R.known.weak?'（突き止めた）':'（気づかなかった）'}`,
-    `裏切り者：${R.sec.betrayer?MEM[R.sec.betrayer][0]:'いなかった'}${R.sec.betrayer?(R.known.betray?'（見抜いた）':'（見抜けなかった）'):''}`,
-    `伏兵：${R.sec.ambush?'猫又が潜んでいた':'いなかった'}`,
-    `対策室の本当の目的：${R.sec.tai==='nego'?'怪異の確保（話せば共闘できた）':'目撃者ごと処理すること'}`];
   $('#mKick').textContent=S.n;
   const m=$('#mRes');m.textContent=!o.pcAlive?'ロスト':o.win?'依頼達成':'依頼失敗';m.className='mres '+(!o.pcAlive?'L':o.win?'W':'D');
-  $('#mBody').innerHTML=`<p>${!o.pcAlive?`${c?esc(c.name):''}は雨の神社で倒れた。味方も誰も残らなかった。事務所には、名前だけが残る。`:o.win?'首魁の鬼は祓われた。雨はようやく弱まり始めた。':'首魁を取り逃がした。神隠しは、まだ終わらない。'}</p>
-    ${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
-    ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:''}
-    <details class="card" open><summary>この回の秘密</summary>${truth.map(t=>`<p class="note">${t}</p>`).join('')}</details>`;
-  const rv=M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
+  const bondTxt=R.confessed?'鳴海はあなたを信じ、最後まで隣で戦った':R.betrayed?'鳴海は、黒い服の女の手を取った':R.bond>=1?'鳴海との間に、少しだけ信頼が生まれた':'鳴海とは、最後まで打ち解けられなかった';
+  $('#mBody').innerHTML=`${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
+    ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。事務所には、名前だけが残る。</p>`}
+    <p class="note">${bondTxt}。</p>`;
+  const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
   $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">事務所へ</button>';
   const leave=to=>{closeModal();G.M=null;G.scn=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';if(to==='office')openOffice();else{show('home');initHub();}};
   $('#mHome').onclick=()=>leave('home');$('#mOffice').onclick=()=>leave('office');
-  if(rv)$('#mReplay').onclick=()=>openReplay(M.rec,'result');
+  if(rv)$('#mReplay').onclick=()=>{G.M=M;openReplay(M.rec,'result');};
   $('#modal').hidden=false;m.classList.add('popin');setTimeout(()=>m.classList.remove('popin'),700);
-  if(o.win&&o.pcAlive){sfx('ult');fxFlash(true);}else if(!o.pcAlive)sfx('kill');
+  if(o.win&&o.pcAlive)sfx('ult');else if(!o.pcAlive)sfx('kill');
   const xc=document.querySelector('.xpc');if(xc){const to=+xc.dataset.to,t0=fxNow();const f=()=>{const k=Math.min(1,(fxNow()-t0)/700);xc.textContent=Math.round(to*k);if(k<1)requestAnimationFrame(f);};requestAnimationFrame(f);}
 }
-// バランス確認用：判定はランダム、自分の陣営もCPUで最後まで
+// バランス確認用：本戦を、絆の値を変えて両陣営CPUで最後まで
 function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0};
-  for(let i=0;i<n;i++){const rng=mulberry32(1000+i*7919),c=o.char||randomChar();
-    const S=SCENARIOS[0],R={sid:S.id,cid:c.id,pcMid:'c_'+c.id,sec:S.roll(rng),known:{weak:rng()<(o.pw??.35),betray:rng()<(o.pb??.35),tai:true},flags:{},scene:''};
-    const t=rng();if(t<.3)R.flags.alliance=R.sec.tai==='nego';else if(t<.55)R.flags.truce=R.sec.tai!=='nego';
-    {const L=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L.M,L.S,L.sk,3,3];}
-    const M=buildScnMatch(R,{lvl:1,seed:5000+i});M.sim=1;
+  for(let i=0;i<n;i++){const c=o.char||randomChar(),bond=o.bond??[0,1,3][i%3];
+    const R={sid:'ep1',cid:c.id,pcMid:'c_'+c.id,bond};
+    {const L2=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L2.M,L2.S,L2.sk,3,3];}
+    const M=buildScnMatch(R,o.key||'main',{lvl:1,seed:5000+i});M.sim=1;
     for(let g=0;g<30;g++){for(const sd of sidesOf(M))aiPlan(M,sd,sd==='P'?2:M.lvl);while(M.tick<TICKS&&anyAction(M))stepTick(M);if(endTurn(M))break;}
     const r=scnOutcome(M,R);if(r.win&&r.pcAlive)out.win++;if(!r.pcAlive)out.lost++;out.exp+=r.exp;out.turns+=M.turn;
     if(!o.char)delete MEM['c_'+c.id];}
   out.winRate=+(out.win/n).toFixed(2);out.lostRate=+(out.lost/n).toFixed(2);out.avgExp=+(out.exp/n).toFixed(1);out.avgTurns=+(out.turns/n).toFixed(1);return out;}
-
 
 /* ================= 起動 ================= */
 function bindBattle(){
@@ -3208,7 +3327,7 @@ function bindBattle(){
   bindReplay();
 }
 function start(){
-  G.cfg.timer=0;G.cfg.lvl=1;registerCustom();initHub();bindBattle();show('home');
+  G.cfg.timer=0;G.cfg.lvl=1;registerCustom();initHub();bindBattle();bindStory();show('home');
   const sb=$('#bSfx'),syn=()=>{sb.textContent=SFX.on?'音：オン':'音：オフ';};syn();sb.onclick=()=>{SFX.on=!SFX.on;localStorage.setItem('yakyo-sfx',SFX.on?'1':'0');syn();if(SFX.on)sfx('ui');};
 }
 start();
