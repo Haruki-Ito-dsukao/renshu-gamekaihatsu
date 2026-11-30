@@ -244,6 +244,24 @@ table.st tr.me td{color:var(--own);font-weight:700}
 @keyframes rainfall{from{background-position:0 0}to{background-position:-26px 130px}}
 .vnctl .btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
 .stch .btn{text-align:left}
+.intro{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(4,6,12,.55);cursor:pointer;opacity:0;transition:opacity .18s}
+.intro.on{opacity:1}
+.inband{position:relative;width:min(92vw,500px);display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;padding:14px 16px;background:linear-gradient(100deg,rgba(20,30,43,.97),rgba(13,20,30,.97));border-left:6px solid var(--warn);border-radius:6px;transform:translateX(-40px) skewX(-6deg);transition:transform .28s cubic-bezier(.2,1.3,.4,1);overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+.intro.on .inband{transform:translateX(0) skewX(-6deg)}
+#inImg{width:130px;height:190px;object-fit:cover;object-position:top;transform:skewX(6deg)}
+.intxt{display:flex;flex-direction:column;gap:3px;transform:skewX(6deg);min-width:0}
+.inlabel{font-family:var(--font-num);font-size:10px;letter-spacing:.3em;color:var(--warn)}
+#inName{font-family:var(--font-display);font-weight:400;font-size:28px;line-height:1.1}
+#inRuby{font-size:11px;color:var(--muted);letter-spacing:.15em}
+#inAff,#inMeta{font-size:12.5px;color:var(--text)}
+#inMeta{color:var(--muted)}
+#inCatch{margin-top:6px;font-size:14px;color:var(--warn);line-height:1.5}
+.codex .cxhead{display:grid;grid-template-columns:72px 1fr;gap:10px}
+.codex .cxhead img{width:72px;height:108px;object-fit:cover;object-position:top;border-radius:6px;background:#090f17}
+.codex .cxhead div{display:flex;flex-direction:column;gap:1px}
+.codex .cxhead b{font-size:16px}
+.cxcatch{font-size:13px;color:var(--warn);margin-top:3px}
+.cxnote{margin:0;font-size:13.5px;line-height:1.7;border-left:3px solid var(--line);padding-left:8px}
 .uhead .mini{width:30px;height:40px;object-fit:cover;object-position:top;border-radius:4px;background:#090f17}
 
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -349,6 +367,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 
 </div>
 
+<div id="intro" class="intro" hidden><div class="inband"><img id="inImg" alt=""><div class="intxt"><span class="inlabel">CHARACTER</span><b id="inName"></b><span id="inRuby"></span><span id="inAff"></span><span id="inMeta"></span><span id="inCatch"></span></div></div></div>
 <div id="cutin" class="cutin" hidden><div class="ciband"><img id="ciImg" alt=""><div class="citxt"><span id="ciSub"></span><b id="ciMain"></b></div></div></div>
 
 <div id="modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mRes">
@@ -2934,17 +2953,20 @@ function charCard(c){const a=AFF[c.aff],st=mkStats(c.p),W=TRIG[c.w];
     <span class="note">出撃 ${c.runs||0}回・成功 ${c.clears||0}回</span></div></div>`;}
 function renderOffice(){
   const B=$('#oBody'),Fo=$('#oFoot');oMsg(OF.msg);
+  if(OF.mode==='codex'){$('#oTitle').textContent='人物録';B.innerHTML=renderCodex();Fo.innerHTML='<button type="button" class="btn grow" id="oBack">事務所へ戻る</button>';$('#oBack').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};window.scrollTo(0,0);return;}
   if(OF.mode==='list'){
     $('#oTitle').textContent='キャラクター';
     const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.filter(c=>c.lost);
     B.innerHTML=`<div class="card"><p class="note">キャラクターはこの端末に保存されます。シナリオで倒れたキャラはロストし、ここに記録だけが残ります。</p>
-      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button><button type="button" class="btn" id="oRand">おまかせで作る</button></div></div>
+      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button><button type="button" class="btn" id="oRand">おまかせで作る</button></div>
+      <button type="button" class="btn sm" id="oCodex">人物録（出会った人物の記録）</button></div>
       ${alive.map(c=>`<button type="button" class="card cbtn" data-id="${c.id}">${charCard(c)}</button>`).join('')||'<p class="note">まだ誰もいません。</p>'}
       ${lost.length?`<details class="card"><summary>ロストしたキャラクター（${lost.length}人）</summary>${lost.map(c=>`<p class="note">${esc(c.name)}（${AFF[c.aff]?AFF[c.aff].n:''}）— ${esc(c.lostIn||'')}で倒れた。出撃${c.runs||0}回・成功${c.clears||0}回</p>`).join('')}</details>`:''}`;
     Fo.innerHTML='<button type="button" class="btn grow" id="oHome">ホームへ</button>';
     $('#oHome').onclick=()=>{show('home');initHub();};
     $('#oNew').onclick=()=>{OF={mode:'new',c:newChar('kyuka',PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]),msg:''};renderOffice();};
     $('#oRand').onclick=()=>{const c=randomChar();putChar(c);OF.msg=`${c.name}（${AFF[c.aff].n}）を作りました`;renderOffice();};
+    $('#oCodex').onclick=()=>{OF={mode:'codex',c:null,msg:''};renderOffice();};
     for(const b of B.querySelectorAll('.cbtn'))b.onclick=()=>{const c=chars().find(x=>x.id===b.dataset.id);OF={mode:'view',c:JSON.parse(JSON.stringify(c)),msg:''};renderOffice();};
     return;}
   const c=OF.c,isNew=OF.mode==='new',a=AFF[c.aff];
@@ -3192,6 +3214,8 @@ function storyRun(){
 }
 function showLine(it){
   const R=G.scn,S=scnDef(),txt=it.t.replace(/\{pc\}/g,R.pcName),who=it.w?CAST[it.w]:null;
+  if(it.w&&PROFILE[it.w]&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
+    if(!R.skip){const img=$('#stImg');img.src=who.img(it.f);img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
   $('#stKick').textContent=S.n;
   const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
   $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
@@ -3203,7 +3227,7 @@ function showLine(it){
   step();
   R.full=()=>{clearTimeout(R.tm);el.textContent=txt;R.typing=false;if(R.auto)R.am=setTimeout(storyRun,VNX.auto);};
 }
-function storyTap(){const R=G.scn;if(!R||R.inBattle||G.scr!=='story'||$('#stCh').children.length)return;if(R.typing){R.full();return;}clearTimeout(R.am);storyRun();}
+function storyTap(){const R=G.scn;if(!R||R.inBattle||G.scr!=='story'||$('#stCh').children.length||!$('#intro').hidden)return;if(R.typing){R.full();return;}clearTimeout(R.am);storyRun();}
 function showChoice(it){
   const R=G.scn;clearTimeout(R.am);
   $('#stCh').innerHTML=it.choice.map((c,i)=>`<button type="button" class="btn" data-i="${i}">${c.t}</button>`).join('');
@@ -3213,7 +3237,7 @@ function showChoice(it){
 function bindStory(){
   $('#stStage').onclick=storyTap;
   $('#stAuto').onclick=()=>{const R=G.scn;if(!R)return;R.auto=!R.auto;$('#stAuto').setAttribute('aria-pressed',R.auto);if(R.auto&&!R.typing&&!$('#stCh').children.length)storyRun();};
-  $('#stSkipB').onclick=()=>{const R=G.scn;if(!R||$('#stCh').children.length)return;R.skip=true;if(R.typing)R.full();storyRun();};
+  $('#stSkipB').onclick=()=>{const R=G.scn;if(!R||$('#stCh').children.length||!$('#intro').hidden)return;R.skip=true;if(R.typing)R.full();storyRun();};
   $('#stLog').onclick=()=>{const R=G.scn,b=$('#stLogBox');if(!R)return;b.hidden=!b.hidden;if(!b.hidden){b.innerHTML=R.log.slice(-40).map(([w,t])=>`<p class="note">${w?`<b>${esc(w)}</b>　`:''}${esc(t)}</p>`).join('');b.scrollIntoView({block:'nearest'});}};
   $('#stQuit').onclick=()=>{if(!confirm('シナリオを中断してホームに戻ります（経験点なし・ロストなし）'))return;clearTimeout(G.scn&&G.scn.tm);G.scn=null;show('home');initHub();};
 }
@@ -3286,6 +3310,8 @@ function scnBattleEnd(){
 function scnResult(){
   const R=G.scn,S=scnDef(),o=R.out||{pcAlive:true,win:false,exp:0,kills:0},M=R.battleM;
   const st=loadCustomStore(),c=st.chars.find(x=>x.id===R.cid);
+  const cx=[];if(o.win)cx.push('narumi_past','yoimiya_keeper','suzu_flower','oni_armor');if(R.confessed)cx.push('narumi_deal');if(R.betrayed)cx.push('narumi_gone');
+  const cxGot=R.done?[]:codexUnlock(cx);
   if(c&&!R.done){R.done=1;c.runs=(c.runs||0)+1;
     if(o.pcAlive){c.exp+=o.exp;c.total=(c.total||0)+o.exp;if(o.win)c.clears=(c.clears||0)+1;}
     else{c.lost=true;c.lostIn=S.n;c.lostAt=Date.now();}
@@ -3295,7 +3321,7 @@ function scnResult(){
   const bondTxt=R.confessed?'鳴海はあなたを信じ、最後まで隣で戦った':R.betrayed?'鳴海は、黒い服の女の手を取った':R.bond>=1?'鳴海との間に、少しだけ信頼が生まれた':'鳴海とは、最後まで打ち解けられなかった';
   $('#mBody').innerHTML=`${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
     ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。事務所には、名前だけが残る。</p>`}
-    <p class="note">${bondTxt}。</p>`;
+    <p class="note">${bondTxt}。</p>${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（事務所で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
   $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">事務所へ</button>';
   const leave=to=>{closeModal();G.M=null;G.scn=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';if(to==='office')openOffice();else{show('home');initHub();}};
@@ -3315,6 +3341,54 @@ function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0};
     const r=scnOutcome(M,R);if(r.win&&r.pcAlive)out.win++;if(!r.pcAlive)out.lost++;out.exp+=r.exp;out.turns+=M.turn;
     if(!o.char)delete MEM['c_'+c.id];}
   out.winRate=+(out.win/n).toFixed(2);out.lostRate=+(out.lost/n).toFixed(2);out.avgExp=+(out.exp/n).toFixed(1);out.avgTurns=+(out.turns/n).toFixed(1);return out;}
+
+/* ---- 人物紹介と人物録 ----
+   名前のある人物が初めて出てきたとき、紹介カードを一度だけ出す（早送り中は出さない・タップで閉じる）。
+   出会った人物は事務所の「人物録」で読み返せる。話が進むと項目（notes）が増える */
+const PROFILE={
+  narumi:{ruby:'なるみ まもる',aff:'退魔の旧家・鳴海家 次男',meta:'男・19歳・宵宮調査事務所 外部協力者',catch:'……面倒くせえ。けど、放っとけねえ',face:'n',
+    notes:[{id:'narumi_met',t:'無愛想で口が悪いが、子どもと年寄りには甘い。刀と結界を使う退魔の剣士。'},
+      {id:'narumi_past',t:'十年前、目の前で友人の弟が神隠しに遭った。そのときから、誰も守れなかった自分を責め続けている。'},
+      {id:'narumi_deal',t:'黒い服の女から「妹を返す」と取引を持ちかけられたことを、あなたにだけ打ち明けた。'},
+      {id:'narumi_gone',t:'妹と引き換えに、黒い服の女の手を取った。今どこにいるのかは、誰も知らない。'}]},
+  yoimiya:{ruby:'よいみや そういちろう',aff:'宵宮調査事務所 所長',meta:'男・52歳',catch:'――さて。話を始めようか',face:'smirk',
+    notes:[{id:'yoimiya_met',t:'穏やかで、冗談が下手。肝心なことほど口にしない。'},
+      {id:'yoimiya_keeper',t:'灯籠のことに、妙に詳しい。十年前の出来事にも関わっているらしい。'}]},
+  suzu:{ruby:'すず',aff:'宵宮調査事務所の情報屋（猫又）',meta:'女・年齢不詳（本人いわく三百歳）',catch:'にゃは。情報はタダじゃないよ',face:'smug',
+    notes:[{id:'suzu_met',t:'報酬は魚。気まぐれで、人をからかうのが好き。'},
+      {id:'suzu_flower',t:'「黒い花の匂い」の女のことを、昔から知っているような口ぶりだった。'}]},
+  washio:{ruby:'わしお ごう',aff:'特異事案対策室 第三班 班長',meta:'男・41歳・警部',catch:'処理する。それが仕事だ',
+    notes:[{id:'washio_met',t:'怪異も目撃者もまとめて消す、対策室の実働部隊を率いる。民間人に容赦はない。'}]},
+  akari:{ruby:'なるみ あかり',aff:'鳴海家 長女',meta:'女・14歳・中学二年',catch:'お兄ちゃん、来てくれた……！',face:'smile',
+    notes:[{id:'akari_met',t:'怖がりで、暗いところで一人にされると泣いてしまう。兄が大好き。'}]},
+  oni:{ruby:'おに',aff:'異界の住人・神隠しの首魁',meta:'性別不詳・年齢不詳',catch:'人ノ子……喰ラウ……',
+    notes:[{id:'oni_met',t:'壊れた灯籠の隙間から、境を越えてきた。子どもをさらい、異界へ連れ去る。'},
+      {id:'oni_armor',t:'妖気の鎧をまとう。削り切れば崩れ、しばらく動けなくなる。'}]},
+};
+const CODEX_KEY='yakyo-codex-v1';
+function codexLoad(){try{const o=JSON.parse(localStorage.getItem(CODEX_KEY)||'{}');return{met:o.met||{},notes:o.notes||{}};}catch(e){return{met:{},notes:{}};}}
+function codexSave(o){try{localStorage.setItem(CODEX_KEY,JSON.stringify(o));}catch(e){}}
+function codexMeet(key){const o=codexLoad();const fresh=!o.met[key];o.met[key]=1;const P=PROFILE[key];if(P&&P.notes[0])o.notes[P.notes[0].id]=1;codexSave(o);return fresh;}
+function codexUnlock(ids){const o=codexLoad();const got=[];for(const id of ids)if(!o.notes[id]){o.notes[id]=1;got.push(id);}codexSave(o);return got;}
+// 紹介カード（タップで閉じる。一定時間で自動で閉じる）
+const INX={dur:2800};
+function showIntro(key,done){
+  const P=PROFILE[key],C=CAST[key],box=$('#intro');
+  $('#inImg').src=C.img(P.face);$('#inName').textContent=C.n;$('#inRuby').textContent=P.ruby;
+  $('#inAff').textContent=P.aff;$('#inMeta').textContent=P.meta;$('#inCatch').textContent=`「${P.catch}」`;
+  box.hidden=false;void box.offsetWidth;box.classList.add('on');sfx('fu');
+  let fin=false;const close=()=>{if(fin)return;fin=true;box.classList.remove('on');setTimeout(()=>{box.hidden=true;done&&done();},180);};
+  box.onclick=close;setTimeout(close,INX.dur);
+}
+// 人物録（事務所）
+function renderCodex(){
+  const o=codexLoad(),keys=Object.keys(PROFILE).filter(k=>o.met[k]);
+  return `<div class="card"><p class="note">物語で出会った人物の記録。話が進むと、わかることが増えていく。</p></div>`+
+    (keys.length?keys.map(k=>{const P=PROFILE[k],C=CAST[k],ns=P.notes.filter(n=>o.notes[n.id]),hidden=P.notes.length-ns.length;
+      return `<div class="card codex"><div class="cxhead"><img src="${C.img(P.face)}" alt=""><div><b>${C.n}</b><span class="note">${P.ruby}</span><span class="note">${P.aff}</span><span class="note">${P.meta}</span><span class="cxcatch">「${P.catch}」</span></div></div>
+        ${ns.map(n=>`<p class="cxnote">${n.t}</p>`).join('')}${hidden?`<p class="note">（まだ知らないことが ${hidden} つある）</p>`:''}</div>`;}).join('')
+      :'<p class="note">まだ誰とも出会っていない。</p>');
+}
 
 /* ================= 起動 ================= */
 function bindBattle(){
