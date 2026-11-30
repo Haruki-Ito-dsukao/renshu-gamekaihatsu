@@ -262,6 +262,16 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .codex .cxhead b{font-size:16px}
 .cxcatch{font-size:13px;color:var(--warn);margin-top:3px}
 .cxnote{margin:0;font-size:13.5px;line-height:1.7;border-left:3px solid var(--line);padding-left:8px}
+.hocard{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font:inherit;cursor:pointer}
+.hocard img{width:44px;height:56px;object-fit:cover;object-position:top;border-radius:4px;background:#090f17}
+.hocard.locked{opacity:.5}.hocard.done{opacity:.6}
+.hotxt{display:flex;flex-direction:column;gap:2px;font-size:14px;min-width:0}
+.holock{font-size:12px;color:var(--muted)}
+.vn.hub{height:200px}
+.vn.hub #stImg{height:150%}
+.hopc{text-align:right;font-size:12px;color:var(--muted)}.hopc b{display:block;font-size:20px;color:var(--warn)}
+.horisk{font-size:12px;color:var(--bad)}
+.hook{color:var(--good);font-size:12px}.hong{color:var(--muted);font-size:12px}
 .uhead .mini{width:30px;height:40px;object-fit:cover;object-position:top;border-radius:4px;background:#090f17}
 
 @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
@@ -1452,9 +1462,13 @@ function anyAction(M){
   return false;
 }
 const aliveN=(M,s)=>M.units.filter(u=>u.alive&&u.side===s).length;
+// 裏切り：裏切った側はためらいで攻撃が落ち、裏切られた側は覚悟が満ちて持ち直す
+const BETX={hes:2,heal:.25};
 function startTurn(M){
   M.tick=0;M.phase='plan';
-  for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){u.side=b.to;u.f2=u.f;(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,text:b.msg||'……悪いな'});}}
+  for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){const from=u.side;u.side=b.to;u.f2=u.f;u.atk=Math.max(1,u.atk-BETX.hes);
+    // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
+    for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,text:b.msg||'……悪いな'});}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
   for(const u of M.units){if(!u.alive)continue;if(u.broken){u.broken=0;u.stunNow=1;}else if(u.stunNow){u.stunNow=0;u.armor=Math.round(u.armorMax*BRX.regen);}if(u.stunNow)u.cur=0;}
   for(const u of M.units){if(!u.alive)continue;if(!u.stance)u.stance='grd';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
@@ -3045,15 +3059,16 @@ const CAST={
 };
 Object.assign(MEM,{
   npc_narumi:['鳴海 衛','鳴',[16,8,10,8,8,6,8],['kogetsu','senku'],['shield','bag'],['kogetsuApt','ukedachi'],3,3],
+  npc_suzu:['すず','鈴',[17,9,7,6,10,6,9],['wind'],['cham','youki'],['legs','chamApt'],3,3],
   kai_kama_s:['鎌鼬','鼬',[16,4,6,4,9,4,6],['claw'],['youki'],['legs'],3,3],
   tai_in1:['対策室の隊員','隊',[14,6,7,7,6,6,7],['ar_ast'],['shield'],[],3,3],
   tai_in2:['対策室の隊員','隊',[14,6,7,7,6,6,7],['sg_ast'],['shield'],[],3,3],
 });
-Object.assign(PORT,{npc_narumi:'images/narumi_n.png',kai_kama_s:'images/yk_kamaitachi.png',tai_in1:'images/taiin1.png',tai_in2:'images/taiin2.png'});
+Object.assign(PORT,{npc_narumi:'images/narumi_n.png',npc_suzu:'images/suzu_n.png',kai_kama_s:'images/yk_kamaitachi.png',tai_in1:'images/taiin1.png',tai_in2:'images/taiin2.png'});
 Object.assign(ARMOR,{kai_kama_s:8});
 Object.assign(SK,{});
 // 絆：これ以上だと相棒が戦闘でかばってくれ、切り札の覚悟も半分溜まった状態で始まる。これ以下だと裏切る
-const BOND={guard:2,betray:0,startKg:50};
+const BOND={guard:2,betray:2,startKg:50};// 打ち明けた（鳴海②）ら守ってくれる。打ち明けず絆が2以下なら裏切る
 const SL=(w,f,t)=>({w,f,t});// 台詞（w=人物、f=表情、t=文。w が null ならナレーション）
 const NR=t=>({t});
 const SCENARIOS=[{
@@ -3068,13 +3083,13 @@ const SCENARIOS=[{
             2:['npc_narumi','構えを使い分けろ。「攻め」は強いが守りが薄い。「受け」は正面を固める。……妖気の鎧を剥がせば、あいつらは崩れる'],
             kg:['npc_narumi','覚悟が満ちたな。カードの「切り札」を押して構えろ。一発で流れが変わる']}},
     main:{map:'cityC',size:25,weather:'storm',turns:7,boss:'kai_oni',
-      teams:{pc:'PC',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio','tai_in1'],cult:[]},
-      names:{pc:'あなたと鳴海',kai:'神隠しの怪異',tai:'特異事案対策室',cult:'鳴海'},
+      teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio','tai_in1'],cult:[]},
+      names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'特異事案対策室',cult:'鳴海'},
       zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
       barks:{start:[['npc_narumi','灯……今行く。――あんたは右を頼む'],['tai_washio','対策室だ。この区域は封鎖した。民間人ごと、まとめて処理する']],
         bossPhase:[['kai_oni','グ……ォォ……人ノ子ガ……喰ラウ……！']],
         bossDown:[['npc_narumi','……やったか。灯の気配が、戻ってくる……！']],
-        pcDown:[['npc_narumi','おい！ しっかりしろ！ ……担いででも連れて帰るからな！']],
+        pcDown:[['npc_narumi','おい！ しっかりしろ！ ……担いででも連れて帰るからな！'],['npc_suzu','ちょっと、寝てる場合じゃないよ！ ……もう、運ぶからね！']],
         allyDown:{npc_narumi:'くそ……灯……ごめん……'}},
       betrayLine:'……悪い。灯を返すって、あの女が言ったんだ。あんたを、ここで止める'},
   },
@@ -3122,7 +3137,12 @@ const SCENARIOS=[{
         {t:'一緒に行くと告げる',bond:1,then:[SL('narumi','surp','……は？'),SL('narumi','closed','……勝手にしろ。足、引っ張んなよ'),SL('suzu','smug','にゃは。素直じゃないねえ')]},
         {t:'黙って立ち上がる',bond:0,then:[SL('yoimiya','smirk','――決まりだね。二人とも、気をつけて')]},
       ]},
-      {go:'s4'}],
+      {go:'inv'}],
+    // 3.5 調査パート：手番2つで手がかりを開ける
+    inv:[{bg:'office'},
+      NR('鳴海が上着を羽織る。出発まで、ほんの少しだけ時間がある。'),
+      SL('yoimiya','n','乗り込む前に、調べられることは調べておくといい。……ただし、時間はない。できることは二つだ'),
+      {ho:'hub',turns:2,next:'s4'}],
     // 4. 神社への道：相棒の過去。絆が深ければ、隠していたことを打ち明ける
     s4:[{bg:'street rain'},
       NR('高台へ続く石段。雨はまだ止まない。'),
@@ -3132,14 +3152,8 @@ const SCENARIOS=[{
         {t:'足を止めて、話を聞く',bond:1,then:[SL('narumi','n2','……悪い。こんな話、するつもりじゃなかった'),SL('narumi','n','でも、あんたには話しておいてよかったのかもな')]},
         {t:'先を急ごうと促す',bond:0,then:[SL('narumi','closed','……ああ、そうだな。今は灯だ')]},
       ]},
-      {if:R=>R.bond>=BOND.guard,then:[
-        SL('narumi','trouble','……もうひとつ、言っとくことがある'),
-        SL('narumi','down','今夜、妙な女から電話があった。「灯籠をひとつ壊すのを手伝えば、妹を返す」って'),
-        SL('narumi','angry','……乗りかけた。でも、あんたの顔見てたら、それじゃ駄目だって思った'),
-        SL('narumi','n','俺は、あんたの側で戦う。灯は、自分たちで取り戻す'),
-        {set:R=>{R.confessed=1;R.bond++;}},
-        NR('――鳴海は、あなたを信じることにしたようだ。')],
-        else:[{if:R=>R.bond<=BOND.betray,then:[NR('鳴海は、何かを言いかけて、やめた。携帯の画面を、じっと見ている。')]}]},
+      {if:R=>R.confessed,then:[SL('narumi','n','……さっきは、聞いてくれて助かった。行こう'),NR('――鳴海は、あなたを信じている。')],
+        else:[{if:R=>R.bond<=BOND.betray,then:[NR('鳴海は、何かを言いかけて、やめた。携帯の画面を、じっと見ている。')],else:[NR('鳴海は前だけを見て、石段を上っていく。')]}]},
       {go:'s5'}],
     // 5. 神社：対策室と怪異
     s5:[{bg:'shrine rain'},
@@ -3149,6 +3163,7 @@ const SCENARIOS=[{
       SL('narumi','angry','ふざけんな。中に子どもがいるんだぞ！'),
       NR('そのとき、鳥居の奥で、何かが立ち上がった。雨に濡れた、巨大な影。'),
       SL('oni',null,'……人ノ子……マタ、来タカ……'),
+      SL('suzu','smug','にゃは。仕方ないねえ、魚三匹で手伝ってあげるよ'),
       SL('narumi','angry','――行くぞ！'),
       {battle:'main',next:'end'}],
     // 6. 結末（戦闘の結果で分かれる）
@@ -3191,7 +3206,7 @@ function openScnList(){
 const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
 function startScenario(sid,cid){
   const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;
-  G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false};
+  G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
@@ -3209,6 +3224,8 @@ function storyRun(){
     if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);startScnBattle(it.battle,it.next);return;}
     if(it.result){scnResult();return;}
     if(it.choice){R.skip=false;showChoice(it);return;}
+    if(it.ho){if(R.hoLeft==null)R.hoLeft=it.turns;R.hub=it;if(R.hoLeft<=0||hoList(R).every(h=>!hoAvail(R,h))){R.q=S.script[it.next].slice();continue;}R.skip=false;showHoHub(it);return;}
+    if(it.say){showLine({t:it.say(R)});return;}
     showLine(it);return;
   }
 }
@@ -3217,7 +3234,7 @@ function showLine(it){
   if(it.w&&PROFILE[it.w]&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
     if(!R.skip){const img=$('#stImg');img.src=who.img(it.f);img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
   $('#stKick').textContent=S.n;
-  const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
+  $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
   $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
   R.log.push([who?who.n:'',txt]);
   const el=$('#stText');clearTimeout(R.tm);clearTimeout(R.am);
@@ -3247,7 +3264,8 @@ function buildScnMatch(R,key,o){
   o=o||{};const S=SCENARIOS.find(x=>x.id===R.sid),B=S.battles[key];
   for(const k of Object.keys(SCN_T))delete SCN_T[k];
   const ids=Object.keys(B.teams);
-  for(const id of ids){const m=B.teams[id]==='PC'?[R.pcMid,'npc_narumi']:B.teams[id].slice();SCN_T[id]={id,name:(B.names&&B.names[id])||id,m};}
+  for(const id of ids){const m=B.teams[id]==='PC'?[R.pcMid,'npc_narumi']:B.teams[id]==='PC+'?[R.pcMid,'npc_narumi','npc_suzu']:B.teams[id].slice();SCN_T[id]={id,name:(B.names&&B.names[id])||id,m};}
+  if(key==='main'&&(R.abyss||R.abyssFail)&&SCN_T.kai)SCN_T.kai.m.push('kai_kama_s');// 境を覗いたら、気づかれて増援
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};M.tips=B.tips||null;M.tutorial=!!B.tutorial;
   addFamiliars(M);
@@ -3256,9 +3274,13 @@ function buildScnMatch(R,key,o){
   // 絆：深ければ相棒がかばい、覚悟も半分から。浅ければ本戦の3ターン目に裏切る
   const nar=M.units.find(u=>u.mid==='npc_narumi'),pc=M.units.find(u=>u.mid===R.pcMid);
   if(nar&&pc&&key==='main'){
-    if(R.bond>=BOND.guard){nar.guardFor=pc.uid;nar.kg=BOND.startKg;}
+    if(R.confessed){nar.guardFor=pc.uid;nar.kg=BOND.startKg;}
     else if(R.bond<=BOND.betray&&ids.includes('cult'))M.betray=[{uid:nar.uid,turn:3,to:RW_SIDES[ids.indexOf('cult')],msg:B.betrayLine}];}
   placeZones(M,B.zones,ids,o.seed);startTurn(M);
+  if(key==='main'){
+    if(R.weak)M.weak={mids:['kai_oni','kai_kamaitachi','kai_tengu'],kinds:R.weak.kinds,mul:1.5,known:!!R.weakKnown};
+    if(R.abyss){const b=M.units.find(u=>u.mid==='kai_oni');if(b)b.armor=Math.round(b.armorMax/2);}
+    if(R.taiLate)for(const u of M.units)if(M.teams[u.side]==='tai')u.cur=0;}
   return M;
 }
 // 式神札を持つ者は、式神（小さな使い魔）を1体連れていく
@@ -3291,7 +3313,8 @@ function showNotices(M){fxLoop();const list=[];const B=M.barks||{};
 // 戦闘の結果：成功・失敗・ロスト、経験点
 function scnOutcome(M,R){
   const pc=M.units.find(u=>u.mid===R.pcMid),boss=M.boss?M.units.find(u=>u.mid===M.boss):null;
-  const rescuer=pc&&!pc.alive?M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar):null;
+  // 裏切った鳴海も、倒れた主人公を見捨てきれずに運び出す（生きていれば）
+  const rescuer=pc&&!pc.alive?(M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar)||M.units.find(x=>x.alive&&x.mid==='npc_narumi'&&M.betray&&M.betray.some(b=>b.done&&b.uid===x.uid))):null;
   const rescued=!!rescuer,pcAlive=!!(pc&&(pc.alive||rescued));
   const win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const kills=Math.max(0,(M.pts.P||0)-(M.surv==='P'?2:0));
@@ -3321,7 +3344,7 @@ function scnResult(){
   const bondTxt=R.confessed?'鳴海はあなたを信じ、最後まで隣で戦った':R.betrayed?'鳴海は、黒い服の女の手を取った':R.bond>=1?'鳴海との間に、少しだけ信頼が生まれた':'鳴海とは、最後まで打ち解けられなかった';
   $('#mBody').innerHTML=`${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
     ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。事務所には、名前だけが残る。</p>`}
-    <p class="note">${bondTxt}。</p>${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（事務所で読める）</p>`:''}`;
+    <p class="note">${bondTxt}。</p>${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（事務所で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
   $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">事務所へ</button>';
   const leave=to=>{closeModal();G.M=null;G.scn=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';if(to==='office')openOffice();else{show('home');initHub();}};
@@ -3334,7 +3357,8 @@ function scnResult(){
 // バランス確認用：本戦を、絆の値を変えて両陣営CPUで最後まで
 function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0};
   for(let i=0;i<n;i++){const c=o.char||randomChar(),bond=o.bond??[0,1,3][i%3];
-    const R={sid:'ep1',cid:c.id,pcMid:'c_'+c.id,bond};
+    const R={sid:'ep1',cid:c.id,pcMid:'c_'+c.id,bond,weak:WEAKS[i%3]};
+    if(o.ho)Object.assign(R,o.ho);else{const k=i%5;if(k===0)R.confessed=1;if(k===1)R.weakKnown=1;if(k===2)R.abyss=1;if(k===3)R.taiLate=1;if(k===4)R.abyssFail=1;}
     {const L2=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L2.M,L2.S,L2.sk,3,3];}
     const M=buildScnMatch(R,o.key||'main',{lvl:1,seed:5000+i});M.sim=1;
     for(let g=0;g<30;g++){for(const sd of sidesOf(M))aiPlan(M,sd,sd==='P'?2:M.lvl);while(M.tick<TICKS&&anyAction(M))stepTick(M);if(endTurn(M))break;}
@@ -3388,6 +3412,59 @@ function renderCodex(){
       return `<div class="card codex"><div class="cxhead"><img src="${C.img(P.face)}" alt=""><div><b>${C.n}</b><span class="note">${P.ruby}</span><span class="note">${P.aff}</span><span class="note">${P.meta}</span><span class="cxcatch">「${P.catch}」</span></div></div>
         ${ns.map(n=>`<p class="cxnote">${n.t}</p>`).join('')}${hidden?`<p class="note">（まだ知らないことが ${hidden} つある）</p>`:''}</div>`;}).join('')
       :'<p class="note">まだ誰とも出会っていない。</p>');
+}
+
+/* ---- 調査パート：手番（HOX.turns）の数だけ、手がかり（ハンドアウト）を開ける ----
+   ・1周では全部開けられない → 何を優先するかが判断になり、周回する意味が生まれる
+   ・成功率は%で見せる（能力が高いほど上がる）。失敗しても断片は手に入る（運だけで手番を無駄にしない）
+   ・深い手がかりは「前の手がかりが条件」「敵に気づかれる危険」で釣り合いを取る
+   ・開け方で戦闘が変わる（敵の弱点・鎧・増援・裏切りの有無） */
+const HOX={base:60,mid:7,per:6,min:15,max:95};
+// 成功率：能力＋補正。絆が深いほど打ち明けてもらいやすい（bondK）
+const hoChance=(c,h,R)=>clamp(Math.round(HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.bondK&&R?R.bond*h.bondK:0)),HOX.min,HOX.max);
+const WEAKS=[{kinds:['blade'],label:'刃物（近接武器）'},{kinds:['shoot'],label:'術（符）'},{kinds:['gun','snipe'],label:'銃弾'}];
+const HOS={
+  ep1:[
+    {id:'narumi1',n:'鳴海①　妹のこと',who:'narumi',stat:'cmd',hint:'鳴海と話す。次の手がかりが開く',
+      ok:[SL('narumi','down','……灯は、昔から怖がりなんだ。夜、トイレにも一人で行けなかった'),SL('narumi','n2','……なんで俺、あんたにこんな話してんだろうな'),{set:R=>{R.bond++;}},NR('鳴海の声が、少しだけやわらいだ。')],
+      ng:[SL('narumi','closed','……今はいい。行くぞ'),NR('話は、そこで途切れた。')]},
+    {id:'narumi2',n:'鳴海②　鳴り続ける携帯',who:'narumi',stat:'tec',req:['narumi1'],bondK:8,hint:'鳴海が隠していることを知る。裏切りを止められる（絆が深いほど成功しやすい）',
+      ok:[NR('鳴海の携帯が、また震えた。非通知。彼は出ずに、画面を伏せた。'),SL('narumi','trouble','……見られちまったか'),SL('narumi','down','「灯籠を一つ壊すのを手伝えば、妹を返す」――黒い服の女に、そう言われた'),
+        SL('narumi','angry','……乗りかけてた。でも、あんたが灯の話を聞いてくれて、それじゃ駄目だって思えた'),SL('narumi','n','俺は、あんたの側で戦う'),{set:R=>{R.confessed=1;R.bond+=1;codexUnlock(['narumi_deal']);}},NR('――鳴海の迷いは、晴れたようだ。')],
+      ng:[NR('鳴海の携帯が鳴った。彼は画面を見て、すぐに切った。'),SL('narumi','closed','……ただの迷惑電話だ'),NR('鳴海は、何かを隠している。')]},
+    {id:'oni',n:'鬼の痕跡',who:'oni',stat:'tec',hint:'怪異の弱点を知る。戦闘で鎧が崩れやすくなる',
+      ok:[NR('雨に濡れた石段に、焼け焦げたような爪痕が残っていた。'),{set:R=>{R.weakKnown=1;codexUnlock(['oni_armor']);}},{say:R=>`爪痕に残った妖気は、${R.weak.label}を嫌っている。――戦闘で、${R.weak.label}による攻撃が鎧を大きく削る。`}],
+      ng:[NR('爪痕は雨で流されかけていた。何かを嫌っている気配だけが、わずかに残っている。')]},
+    {id:'abyss',n:'境の奥を覗く',who:'oni',stat:'tr',mod:-10,risk:'怪異に気づかれ、増援が来る',hint:'鬼の核心を知る。鬼の鎧が半分の状態で始まる',
+      ok:[NR('灯籠の隙間に、霊力を流し込む。境の向こうが、一瞬だけ見えた。'),NR('鬼の胸の奥で、子どもたちの泣き声のような光が脈打っている。あれが、鬼を支えている核だ。'),
+        {set:R=>{R.abyss=1;codexUnlock(['oni_core']);}},NR('――核の位置は分かった。だが、向こうもこちらに気づいた。鎌鼬が一匹、境を越えてくる。')],
+      ng:[NR('境の向こうは、濃い霧で何も見えなかった。'),NR('――覗いたことには、気づかれた。鎌鼬が一匹、境を越えてくる。'),{set:R=>{R.abyssFail=1;}}]},
+    {id:'tai',n:'対策室の動き',who:'washio',stat:'mob',hint:'対策室の配置を知る。対策室の到着が遅れる',
+      ok:[NR('神社の裏手に、黒いバンが止まっていた。無線の声が漏れ聞こえる。'),NR('「第三班、0130に突入。……民間人の排除を優先」'),NR('――タイヤの空気を抜いておいた。少しは時間が稼げるだろう。'),{set:R=>{R.taiLate=1;codexUnlock(['washio_order']);}}],
+      ng:[NR('対策室の車は、もうどこにも見当たらなかった。')]},
+  ],
+};
+Object.assign(PROFILE.oni,{notes:[...PROFILE.oni.notes,{id:'oni_core',t:'胸の奥に、さらった子どもたちの命を燃やす「核」がある。核を見抜けば、鎧は脆くなる。'}]});
+Object.assign(PROFILE.washio,{notes:[...PROFILE.washio.notes,{id:'washio_order',t:'第三班への命令は「民間人の排除を優先」。怪異よりも、目撃者を消すことを急いでいる。'}]});
+function hoList(R){return HOS[R.sid]||[];}
+function hoAvail(R,h){return !(R.ho&&R.ho[h.id])&&(h.req||[]).every(id=>R.hoOk&&R.hoOk[id]);}
+function showHoHub(it){
+  const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
+  $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
+  $('#stText').innerHTML=`神社へ向かう前に、できることは <b class="num" style="color:var(--warn)">${R.hoLeft}</b> つ。何を調べる？`;
+  $('#stCh').innerHTML=list.map(h=>{const done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoChance(c,h,R),C=CAST[h.who];
+    const lock=!done&&!av?`<span class="holock">🔒 ${(h.req||[]).map(id=>list.find(x=>x.id===id).n).join('・')}を開けると調べられる</span>`:'';
+    const st=done?(R.hoOk[h.id]?'<span class="hook">調査済み</span>':'<span class="hong">失敗</span>'):!av?'<span></span>':`<span class="hopc"><b class="num">${pc}%</b>${PN[h.stat]}</span>`;
+    return `<button type="button" class="hocard${done?' done':''}${!av&&!done?' locked':''}" data-ho="${h.id}"${done||!av?' disabled':''}><img src="${C.img()}" alt=""><span class="hotxt"><b>${h.n}</b><span class="note">${h.hint}</span>${h.risk?`<span class="horisk">危険：${h.risk}</span>`:''}${lock}</span>${st}</button>`;}).join('')+
+    `<p class="note">成功率は能力で決まる。失敗しても手がかりの断片は手に入る。1回の調査では、全部は開けられない。</p>`;
+  for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>hoPick(list.find(h=>h.id===b.dataset.ho),c);
+}
+function hoPick(h,c){
+  const R=G.scn,pc=hoChance(c,h,R),roll=1+Math.floor(Math.random()*100),ok=roll<=pc;sfx(ok?'block':'miss');
+  R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;if(ok)R.hoOk[h.id]=1;R.hoLeft--;
+  R.log.push(['',`▶ 調査：${h.n}（${ok?'成功':'失敗'}）`]);
+  $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${pc}%</span><span class="dd">${roll}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':'断片だけが残った'}</span></div><button type="button" class="btn pri" id="hoNext">続ける</button>`;
+  $('#hoNext').onclick=()=>{$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
 }
 
 /* ================= 起動 ================= */
