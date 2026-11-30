@@ -1070,6 +1070,17 @@ const SCN_MAPS={
   // 第3話：市立病院の旧館。病室（#に囲まれた部屋）とベッド（=）、暗い廊下（:）、ナースステーション（^）
   hospital:['..:.....:.....:..','.................','####.#######.####','#.=#.#.=.=.#.#=.#','#...:#.....#:...#','##.###..=..###.##',':::::.......:::::','..=....^^^....=..',':::::.......:::::','##.###..=..###.##','#...:#.....#:...#','#.=#.#.=.=.#.#=.#','####.#######.####','.................','..=....:::....=..','.................','......=...=......'],
   // 第4話：宵宮調査事務所。建物（#の囲い）の入口は北・西・東・南の4つ。中に机（=）、真ん中の灯籠の下は境が薄い（*）
+  // 前哨戦（13×13）：小さく、新しい仕組みを試せる形に
+  // 第1話：雨の路地。塀（=）の陰と暗がり（:）、真ん中に石段の小さな高台
+  alley:['##:.......:##','##:..=.=..:##','...........::','#..#####..=..','#..#####.....','.=.........=.','::.........::','..=..^^^..=..','##...^H^...##','##...........','.....=.=.....',':::.......:::',':::.......:::'],
+  // 第2話：商店街の端。屋台（=）と路地
+  arcade:['##.##...##.##','..=.......=..','##.##.=.##.##','::.........::','.=..=...=..=.','##.##...##.##','.............','##.##.^.##.##','.=....=....=.','::.........::','##.##.=.##.##','..=.......=..','##.##...##.##'],
+  // 第3話：アパートの廊下と部屋
+  apart:['..:.......:..','.............','###.#####.###','#.=.#.=.#.=.#','#...#...#...#','##.###.###.##',':::::...:::::','..=.......=..',':::::...:::::','##.###.###.##','#...#...#...#','#.=.#.=.#.=.#','###.#####.###'],
+  // 第4話：事務所の階段室。北の入口は2つ（狭い）。真ん中に灯籠
+  stair:['....:...:....','..=.......=..','.............','###.#####.###','#...........#','#.=.......=.#','#...........#','#.....*.....#','#...........#','#.=.......=.#','#...........#','#####...#####','.............'],
+  // 単発：港の倉庫街（17×17）。北は海。コンテナ（=）、真ん中のクレーン台（H）は大嶽丸の根城（境が薄い）
+  port:['~~~~~~~~~~~~~~~~~','.................','..=.=..===..=.=..','##.##.......##.##','##.##.=...=.##.##','......:::::......','..=....HHH....=..','..=....HRH....=..','......:::::......','##.##.=...=.##.##','##.##.......##.##','..=.=..===..=.=..','.................',':::..=.....=..:::','.................','..##..=...=..##..','..##.........##..'],
   office:[':.....:...:.....:','.................','..=...=...=...=..','.................','..,,..^^^^^..,,..','....####.####....','....#.......#....','....#.=...=.#....','::..#.......#..::','::...............','::..#...*...#..::','....#.=...=.#....','....####.####....','.................','..=.....=.....=..','.................',',,,,,,.....,,,,,,'],
 };
 const RW_MAPS={
@@ -1077,6 +1088,11 @@ const RW_MAPS={
   shotengai:{n:'狐坂商店街',d:'屋台の並ぶ通りと暗い路地',gen(){return asciiMap(SCN_MAPS.shotengai);}},
   hospital:{n:'市立病院の旧館',d:'病室と暗い廊下',gen(){return asciiMap(SCN_MAPS.hospital);}},
   office:{n:'宵宮調査事務所',d:'入口が4つの籠城戦',gen(){return asciiMap(SCN_MAPS.office);}},
+  alley:{n:'雨の路地',d:'塀の陰と暗がり',gen(){return asciiMap(SCN_MAPS.alley);}},
+  arcade:{n:'商店街の端',d:'屋台と路地',gen(){return asciiMap(SCN_MAPS.arcade);}},
+  apart:{n:'アパートの廊下',d:'廊下と部屋',gen(){return asciiMap(SCN_MAPS.apart);}},
+  stair:{n:'事務所の階段室',d:'狭い入口が2つ',gen(){return asciiMap(SCN_MAPS.stair);}},
+  port:{n:'港の倉庫街',d:'コンテナとクレーン台',gen(){return asciiMap(SCN_MAPS.port);}},
   cityA:{n:'市街地A',d:'標準的な住宅街。二階建てが多く平坦。屋根の上や道路で撃ち合いになる',gen(){const m=rwBase(19,19),r=mulberry32(4101);
     rwGrid(m,r,4,1,2);for(let x=0;x<19;x++)rwSet(m,x,9,x,9,0,'road');
     for(const[x,y]of[[2,2],[13,6],[6,14],[14,14]])rwSet(m,x,y,x+1,y+1,3,'bldg');return m;}},
@@ -3645,7 +3661,7 @@ const SCENARIOS=[{
   d:'雨の夜回りの途中、相棒の妹が消えた。古い神社で、怪異と、もうひとつの組織が待っている。',
   goal:'親玉の鬼を倒す。あなたが倒れても相棒が残っていれば連れ帰ってくれる',
   battles:{
-    tut:{map:'cityA',size:19,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
+    tut:{map:'alley',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_narumi','来るぞ。……背中は見せるなよ']]},
       tips:{1:['npc_narumi','色のついたマスが、攻撃の届く範囲だ。中に入った奴は勝手に斬る。点線と矢印は、敵がこれからどう動いて、誰を狙うか。……先を読んで動け'],
@@ -3818,7 +3834,7 @@ SCENARIOS.push({
   histFlags(R,o){return{suzuLeft:(o.left||[]).includes('npc_suzu'),suzuConf:!!R.suzuConf,groomGo:!!R.groomGo,groomStay:!!R.groomStay,lanternBroken:!!o.lanternBroken};},
   simHo(i,R){const k=i%5;if(k===0){R.suzuConf=1;}if(k===1)R.foxSeen=1;if(k===2)R.lanternGuard=1;if(k===3)R.taiLate=1;if(k===4)R.cultEarly=1;},
   battles:{
-    pre:{map:'cityA',size:19,weather:'kitsune',turns:4,teams:{pc:'PC',kai:['kai_kitsune_s','kai_kitsune_s']},names:{pc:'あなたとすず',kai:'狐の侍女'},
+    pre:{map:'arcade',size:13,weather:'kitsune',turns:4,teams:{pc:'PC',kai:['kai_kitsune_s','kai_kitsune_s']},names:{pc:'あなたとすず',kai:'狐の侍女'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,reveal:0,
       barks:{start:[['npc_suzu','この雨の中じゃ、狐の動きが読めないよ。……近づいて確かめて']]},
       tips:{1:['npc_suzu','狐の行動予定は、いくつか嘘だよ。幻が混じってる。3マスまで近づけば、本当の動きが見える'],
@@ -4030,7 +4046,7 @@ SCENARIOS.push({
   histFlags(R,o){return{shiraLeft:(o.left||[]).includes('npc_shirasagi'),shiraConf:!!R.shiraConf,kuonLost:!!o.protectLost};},
   simHo(i,R){const k=i%6;if(k===0)R.shiraConf=1;if(k===1)R.soumaOk=1;if(k===2)R.saeKnown=1;if(k===3)R.kuonMem=1;if(k===4)R.soumaAlert=1;if(k===5)R.saeAlert=1;},
   battles:{
-    pre:{map:'cityA',size:19,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
+    pre:{map:'apart',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_shirasagi','久遠さんは戦えません。……そばにいて、影を近づけないで']]},
       tips:{1:['npc_shirasagi','「守」の印が久遠さんです。動かせないけど、倒れたら終わり。影は、久遠さんを狙ってきます'],
@@ -4190,7 +4206,7 @@ SCENARIOS.push({
   histFlags(R,o){return{yoiSealed:!!R.yoiSealed,lilyName:!!R.lilyName,lanternBroken:!!o.lanternBroken};},
   simHo(i,R){const k=i%6;if(k===0){R.yoiConf=1;R.yoimiyaPast=1;}if(k===1)R.lilyName=1;if(k===2)R.weakKnown=1;if(k===3)R.wardOk=1;if(k===4)R.callOk=1;if(k===5)R.callFail=1;},
   battles:{
-    pre:{map:'cityA',size:17,weather:'storm',turns:4,teams:{pc:'PC',cult:['cult_m','cult_m']},names:{pc:'あなたと宵宮',cult:'結社の信徒'},
+    pre:{map:'stair',size:13,weather:'storm',turns:4,holdWin:1,teams:{pc:'PC',cult:['cult_m','cult_m']},names:{pc:'あなたと宵宮',cult:'結社の信徒'},
       zones:{pc:[.38,.5,.62,.7],cult:[.2,.02,.8,.2]},tutorial:1,lantern:{at:[.5,.55],by:'cult',hp:3,hitLine:'……灯籠を削れ',breakLine:'栓が、抜けた'},
       barks:{start:[['npc_yoimiya','灯籠の隣に誰かが立っていれば、削られない。……持ちこたえるのも、戦いだ']]},
       tips:{1:['npc_yoimiya','灯籠の数字は、あと何回で壊れるか。敵の予定を見て、灯籠へ向かう者の前に立ちなさい'],
@@ -4307,7 +4323,7 @@ SCENARIOS.push({
   histFlags(R,o){return{washioBond:R.bond};},
   simHo(i,R){const k=i%4;if(k===0){R.washioPast=1;R.bond+=1;}if(k===1)R.weakKnown=1;if(k===2)R.lairOk=1;if(k===3)R.lairFail=1;},
   battles:{
-    main:{map:'factory',size:19,weather:'sunny',turns:7,boss:'kai_otake',
+    main:{map:'port',size:17,weather:'sunny',turns:7,boss:'kai_otake',
       teams:{pc:'PC',kai:['kai_otake','kai_doji','kai_doji','kai_doji']},
       names:{pc:'あなたと第三班',kai:'大嶽丸'},
       zones:{pc:[.3,.78,.7,1],kai:[.3,0,.7,.25],def:[0,0,1,1]},
