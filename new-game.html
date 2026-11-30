@@ -849,6 +849,8 @@ function migrateChar(c){
   if(Array.isArray(c.sk))c.sk=c.sk.map(k=>({fumitodo:'maekari',kamitsukai:'omiki'})[k]||k);
   if(!Array.isArray(c.sk)||c.sk.some(k=>!SKILL[k])){c.sk=(DEF_BUILD[c.aff]?DEF_BUILD[c.aff].sk.slice():[]);}
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
+  // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
+  if(!c.hist){c.hist={};if(c.runs>0)c.hist.ep1={runs:c.runs,clears:c.clears||0,last:{win:(c.clears||0)>0}};}
   c.kei=(c.kei&&typeof c.kei==='object')?c.kei:{};c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
   if(c.rank==null){const old=[0,20,50,100,170];c.rank=0;old.forEach((v,i)=>{if((c.total||0)>=v)c.rank=i;});}
   delete c.tech;delete c.M;delete c.S;c.unlW=c.unlW||[];return c;}
@@ -3431,6 +3433,7 @@ const SCENARIOS=[{
     if(R.taiLate)for(const u of M.units)if(M.teams[u.side]==='tai')u.cur=0;},
   result(R,o){const cx=[];if(o.win)cx.push('narumi_past','yoimiya_keeper','suzu_flower','oni_armor');if(R.confessed)cx.push('narumi_deal');if(R.betrayed)cx.push('narumi_gone');
     return{cx,bond:R.confessed?'鳴海はあなたを信じ、最後まで隣で戦った':R.betrayed?'鳴海は、黒い服の女の手を取った':R.bond>=1?'鳴海との間に、少しだけ信頼が生まれた':'鳴海とは、最後まで打ち解けられなかった'};},
+  histFlags(R,o){return{betrayed:!!R.betrayed,confessed:!!R.confessed};},
   simHo(i,R){const k=i%5;if(k===0)R.confessed=1;if(k===1)R.weakKnown=1;if(k===2)R.abyss=1;if(k===3)R.taiLate=1;if(k===4)R.abyssFail=1;},
   d:'雨の夜回りの途中、相棒の妹が消えた。古い神社で、怪異と、もうひとつの組織が待っている。',
   goal:'首魁の鬼を倒す。あなたが倒れても相棒が残っていれば連れ帰ってくれる',
@@ -3601,6 +3604,9 @@ SCENARIOS.push({
   result(R,o){const cx=[];const left=(o.left||[]).includes('npc_suzu');
     if(o.win&&!left)cx.push('tamamo_lily');if(R.groomGo)cx.push('makoto_go');if(R.groomStay)cx.push('makoto_stay');
     return{cx,bond:left?'すずは、玉藻が本性を現したとき、戦場を去った':R.suzuConf?'すずは最後まであなたの隣にいた。玉藻に、言いたいことを言えた':R.bond>=2?'すずとの間に、確かな信頼が生まれた':'すずとは、まだ少し距離がある'};},
+  // 第1話を遊んだキャラは、すずと顔見知り（絆+1から）
+  startBond(R){return played(R,'ep1')?1:0;},
+  histFlags(R,o){return{suzuLeft:(o.left||[]).includes('npc_suzu'),suzuConf:!!R.suzuConf,groomGo:!!R.groomGo,groomStay:!!R.groomStay,lanternBroken:!!o.lanternBroken};},
   simHo(i,R){const k=i%5;if(k===0){R.suzuConf=1;}if(k===1)R.foxSeen=1;if(k===2)R.lanternGuard=1;if(k===3)R.taiLate=1;if(k===4)R.cultEarly=1;},
   battles:{
     pre:{map:'cityA',size:19,weather:'kitsune',turns:4,teams:{pc:'PC',kai:['kai_kitsune_s','kai_kitsune_s']},names:{pc:'あなたとすず',kai:'狐の侍女'},
@@ -3626,8 +3632,13 @@ SCENARIOS.push({
     s1:[{bg:'sunrain'},
       NR('晴れているのに、雨が降っていた。灯守市、狐坂商店街。午後四時。'),
       NR('アーケードの屋根を、細い雨が叩いている。見上げた空は、青い。'),
-      SL('suzu','smug','にゃは。来た来た。……あんたが、所長の言ってた人？'),
-      {say:R=>INTRO2[R.aff]||INTRO2.def},
+      {if:R=>played(R,'ep1'),then:[
+        SL('suzu','smug','にゃは。来た来た。……なんだ、あんたか。神社の夜以来だね'),
+        {if:R=>lastOf(R,'ep1').betrayed,then:[SL('suzu','closed','……鳴海の坊やのことは、聞いてる。あんたのせいじゃないよ')],
+          else:[{if:R=>cleared(R,'ep1'),then:[SL('suzu','n','鳴海の坊や、あんたのこと褒めてたよ。……口では絶対に言わないけどね')],
+            else:[SL('suzu','trouble','あの夜は、子どもたちを連れて帰れなかったね。……今度は、取りこぼさないよ')]}]},
+        NR('――顔見知りの猫又は、今日も魚の匂いがした。')],
+        else:[SL('suzu','smug','にゃは。来た来た。……あんたが、所長の言ってた人？'),{say:R=>INTRO2[R.aff]||INTRO2.def}]},
       SL('suzu','n','この雨、ただの天気雨じゃないよ。狐の嫁入り。百年に一度の、本物の'),
       SL('suzu','closed','……あたし、こういうの、ちょっと苦手なんだよね'),
       NR('すずの二本の尻尾が、落ち着きなく揺れた。'),
@@ -3659,7 +3670,7 @@ SCENARIOS.push({
         {t:'店の奥に目をやる',then:[NR('店の奥で、誰かが咳き込む音がした。'),SL('makoto','trouble','……母さんだよ。気にしないで')]},
       ]},
       NR('黒い車が、商店街の入り口に止まった。'),
-      {if:R=>codexLoad().met.washio,then:[SL('washio',null,'対策室の鷲尾だ。……また会ったな')],else:[SL('washio',null,'特異事案対策室の鷲尾だ')]},
+      {if:R=>played(R,'ep1'),then:[SL('washio',null,'対策室の鷲尾だ。……また会ったな。神社の夜の')],else:[SL('washio',null,'特異事案対策室の鷲尾だ')]},
       SL('washio',null,'今夜、この商店街を封鎖する。行列が出たら、婿ごとまとめて処理する'),
       SL('makoto','surp','……え？'),
       SL('suzu','angry','相変わらずだね、対策室は'),
@@ -3806,6 +3817,7 @@ SCENARIOS.push({
   result(R,o){const cx=[];const left=(o.left||[]).includes('npc_shirasagi');
     if(o.win)cx.push('kuon_memory');if(R.shiraConf)cx.push('shirasagi_lily');if(left)cx.push('shirasagi_gone');if(R.soumaOk)cx.push('souma_order');
     return{cx,bond:left?'白鷺は、灯籠の封を解いて姿を消した':R.shiraConf?'白鷺は最後まであなたの隣にいた。黒百合のことを、あなたにだけ打ち明けた':R.bond>=2?'白鷺との間に、確かな信頼が生まれた':'白鷺とは、まだ少し距離がある'};},
+  histFlags(R,o){return{shiraLeft:(o.left||[]).includes('npc_shirasagi'),shiraConf:!!R.shiraConf,kuonLost:!!o.protectLost};},
   simHo(i,R){const k=i%6;if(k===0)R.shiraConf=1;if(k===1)R.soumaOk=1;if(k===2)R.saeKnown=1;if(k===3)R.kuonMem=1;if(k===4)R.soumaAlert=1;if(k===5)R.saeAlert=1;},
   battles:{
     pre:{map:'cityA',size:19,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
@@ -3848,6 +3860,8 @@ SCENARIOS.push({
       SL('souma',null,'特異事案対策室、主任の相馬です。鷲尾の上役、と言えば分かりますか'),
       SL('souma',null,'生還者の保護に、手を貸していただきたい。……残る二人を、今夜、市立病院の旧館で匿います'),
       SL('yoimiya','closed','……対策室が、民間に協力を頼むとはね'),
+      {if:R=>played(R,'ep2'),then:[SL('yoimiya','smirk','狐の件は、すずから聞いたよ。……今度も、頼りにしている')],
+        else:[{if:R=>played(R,'ep1'),then:[SL('yoimiya','n','神社の件では、世話になったね。……今度も、頼りにしている')]}]},
       SL('souma',null,'手段は選びません。それが仕事ですので'),
       NR('もう一人の生還者は、高校教師の三枝 透。十年前のことは、何も覚えていないという。'),
       SL('saegusa',null,'三枝です。……正直、怖いですよ。でも、久遠さんが一緒なら心強い'),
@@ -3902,9 +3916,12 @@ SCENARIOS.push({
       SL('yoimiya','closed','――さて。報告を聞こうか'),
       NR('事務所の扉が、ノックもなく開いた。'),
       NR('黒い服の少女が立っていた。胸元に、黒い百合の花。'),
+      {if:R=>lastOf(R,'ep2').win&&!lastOf(R,'ep2').suzuLeft,then:[NR('――黒い百合。玉藻が、消える前に口にした名だ。')]},
       SL('kuroyuri','n','お久しぶりです、先生'),
       SL('yoimiya','surp','……君は'),
       SL('kuroyuri','closed','今日は、ご挨拶だけ。……灯籠は、あと二つです'),
+      {if:R=>lastOf(R,'ep1').betrayed,then:[SL('kuroyuri','open','……ああ、あなたが。鳴海さんは、元気にしていますよ。あなたにも、よろしくと')]},
+      {if:R=>lastOf(R,'ep2').groomGo,then:[SL('kuroyuri','n','葛城堂の息子さんも、向こうで元気です。……約束は、守りましたから')]},
       NR('瞬きをするあいだに、少女の姿は消えていた。床に、黒い花びらが一枚。'),
       SL('yoimiya','down','……迎えに来た、ということか'),
       {result:1}],
@@ -3925,6 +3942,10 @@ function openScnList(){
   $('#scBack').onclick=()=>{show('home');initHub();};
 }
 const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
+// このキャラが前の話をどう終えたか（台本の分岐に使う）。played＝遊んだ、cleared＝達成した、lastOf＝最後に遊んだときの結末
+const played=(R,sid)=>!!(R.hist&&R.hist[sid]);
+const cleared=(R,sid)=>!!(R.hist&&R.hist[sid]&&R.hist[sid].clears>0);
+const lastOf=(R,sid)=>(R.hist&&R.hist[sid]&&R.hist[sid].last)||{};
 const FKEY='yakyo-fallen-v1';
 const fallenList=()=>{try{const a=JSON.parse(localStorage.getItem(FKEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}};
 const fallenSave=a=>{try{localStorage.setItem(FKEY,JSON.stringify(a));}catch(e){}};
@@ -3933,6 +3954,7 @@ function startScenario(sid,cid){
   const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
+  G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));if(S.startBond)G.scn.bond+=S.startBond(G.scn);
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
@@ -4078,6 +4100,7 @@ function scnResult(){
   const SR=S.result?S.result(R,o):{cx:[],bond:''},cx=SR.cx||[];
   const cxGot=R.done?[]:codexUnlock(cx);
   if(c&&!R.done){R.done=1;c.runs=(c.runs||0)+1;
+    {c.hist=c.hist||{};const h=c.hist[R.sid]=c.hist[R.sid]||{runs:0,clears:0};h.runs++;if(o.win)h.clears++;h.last=Object.assign({win:!!o.win},S.histFlags?S.histFlags(R,o):{});}
     if(o.fallenBeat&&M&&M.fallen){fallenSave(fallenList().filter(f=>f.id!==M.fallen));R.fallenBeat=1;}
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
