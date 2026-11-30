@@ -588,7 +588,7 @@ const WDESC={
   hg_ast:'弾6発。軽く、近い距離で取り回しがいい',ar_ast:'弾4発。射程4.5で威力も高いが、すぐ撃ち切る',sg_ast:'弾3発。近いほど威力が上がる（隣なら1.3倍）',
   egret:'弾3発・射程8.5。移動中は撃てず、撃つとその場で足が止まる。撃つと位置を気取られる',
   hound:'術。相手を追いかけて当たる（霊感で捉えた相手にも撃てる）',meteora:'術。着弾点のまわりにも爆風が届く',
-  shiki:'術。近くの相手を符で撃つ。戦闘開始時に式神（小さな使い魔）を1体連れていく',
+  shiki:'術。近くの相手を符で撃つ。戦闘中に「召喚」で式神を1体呼び出せる（名前と型は名簿で決める）',
   jugu:'近接・強力。振るたびに自分のHPが1減る',jusou:'術・強力。撃つたびに自分のHPが1減る',
 };
 // ================= スキル（2026-11-30 作者と決定） =================
@@ -598,7 +598,7 @@ const WDESC={
 // type：P=パッシブ、A=アクティブ（発動）、X=アクティブの攻撃。trig＝戦闘エンジンでの実体（武器側でなく「技」の手で使う）
 Object.assign(TRIG,{
   // 発動するだけのスキル（その場で効果を出す）
-  kusuri:{n:'応急薬',k:'act',arc:0},kemuri:{n:'煙玉',k:'act',arc:0},kiai:{n:'気合',k:'act',arc:0},ongyo:{n:'隠形',k:'act',arc:0},henge:{n:'変化',k:'act',arc:0},nerai:{n:'狙い澄まし',k:'act',arc:0},maekari:{n:'前借り',k:'act',arc:0},omiki:{n:'御神酒',k:'act',arc:0},shomei:{n:'照明弾',k:'act',arc:0},
+  kusuri:{n:'応急薬',k:'act',arc:0},kemuri:{n:'煙玉',k:'act',arc:0},kiai:{n:'気合',k:'act',arc:0},shokan:{n:'召喚',k:'act',arc:0},ongyo:{n:'隠形',k:'act',arc:0},henge:{n:'変化',k:'act',arc:0},nerai:{n:'狙い澄まし',k:'act',arc:0},maekari:{n:'前借り',k:'act',arc:0},omiki:{n:'御神酒',k:'act',arc:0},shomei:{n:'照明弾',k:'act',arc:0},
   toppa:{n:'突入',k:'act',arc:0},teate:{n:'手当て',k:'act',arc:0},uwasa:{n:'噂を流す',k:'act',arc:0},nawo:{n:'名を暴く',k:'act',arc:0},
   honsho:{n:'本性',k:'act',arc:0},juka:{n:'獣化',k:'act',arc:0},kago:{n:'加護',k:'act',arc:0},fuin:{n:'封印の維持',k:'act',arc:0},
   daikekkai:{n:'大結界',k:'shield',arc:360,guard:7,gtr:0},
@@ -768,7 +768,7 @@ function kariAdd(u,n,ev,why){if(!u||!u.kariOn)return;u.kariGain=(u.kariGain||0)+
 function healedBy(o,ev){if(o&&o.taboo==='heal'&&!o.tabooHeal){o.tabooHeal=1;kariAdd(o,KRX.taboo,ev,'禁忌を破った');}}
 // 祀りの家の「務め」：シナリオごとに神の頼みが1つ。果たすと神の使いが1段強く、果たせないと1段弱く（0〜3段）
 const TSX={max:3,hp:3,pw:1};
-const REQ={shito:{n:'神の使いを倒させるな',ok:(M,pc,f)=>!!(f&&f.alive)},
+const REQ={shito:{n:'神の使いを呼び、倒させるな',ok:(M,pc,f)=>!!(f&&f.alive&&!f.unsummoned)},
   harau:{n:'その手で怪異を祓え',ok:(M,pc,f)=>M.units.filter(e=>isKai(e)&&!e.alive&&pc&&(e.lastHitU===pc.uid||(f&&e.lastHitU===f.uid))).length>=1},
   mamoru:{n:'誰一人、倒れさせるな',ok:(M,pc,f)=>!M.units.some(u=>u.side==='P'&&!u.familiar&&!u.alive&&!u.gone)}};
 // 互助会の「境に近い身体」：霊感が遠くまで届くが、自分の気配も遠くまで漏れる
@@ -796,6 +796,7 @@ function applyCharMods(M,R){
     u.uses={};for(const k of c.sk||[]){const s=SKILL[k];if(!s||!s.trig||!s.uses)continue;u.uses[s.trig]=skillUses(k,c.p.sp+(m.sp||0),m);}
     u.skillNames=(c.sk||[]).map(k=>SKILL[k]&&SKILL[k].n).filter(Boolean);
     if(c.ult){u.ultT=c.ult.t;u.ultName=c.ult.n||'';}
+    if(c.w==='shiki'||c.sub==='matsuri'){const fm=c.fam||{};u.famReady=1;u.famT=FAMT[fm.t]?fm.t:'beast';u.famName=fm.n||'';u.uses.shokan=1;if(!u.slots.S.includes('shokan'))u.slots.S.push('shokan');u.skillNames=[...u.skillNames,'召喚'];}
     setAP(u);u.cur=u.ap;
   }
 }
@@ -813,6 +814,7 @@ const ACT={
   ongyo:(M,u,ev)=>{u.hideT=M.turn;u.hideV=30;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 隠形（自分への命中-30）`});},
   henge:(M,u,ev)=>{u.hideT=M.turn;u.hideV=20;u.cur+=2;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 変化（行動力+2・自分への命中-20）`});},
   nerai:(M,u,ev)=>{u.neraiT=M.turn;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 狙い澄まし（命中+20）`});},
+  shokan:(M,u,ev)=>summonFamiliar(M,u,ev),
   kiai:(M,u,ev)=>{kgAdd(u,30);ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 気合（覚悟+30）`});},
   shomei:(M,u,ev)=>{u.lightT=M.turn;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 照明弾（周りの味方の命中+15）`});},
   toppa:(M,u,ev)=>{u.cur+=3;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 突入（行動力+3）`});},
@@ -826,7 +828,7 @@ const ACT={
 // CPUが動かすとき（敵・シミュレーション）の発動スキルの選び方
 function aiPickAct(M,u){if(!u.uses)return null;const acts=Object.keys(u.uses).filter(t=>u.uses[t]>0&&TRIG[t]&&TRIG[t].k==='act');if(!acts.length)return null;
   const hurt=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=1.5&&o.hp<o.maxhp*.6),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);
-  for(const t of acts){if((t==='kusuri'||t==='teate')&&hurt)return t;if(t==='omiki'){const f=M.units.find(x=>x.alive&&x.familiar===u.uid);if(f&&f.hp<f.maxhp*.5)return t;continue;}if(t==='maekari'){if(near&&(u.kg||0)>=40&&(u.kg||0)<100)return t;continue;}if(t!=='kusuri'&&t!=='teate'&&near)return t;}return null;}
+  for(const t of acts){if((t==='kusuri'||t==='teate')&&hurt)return t;if(t==='shokan'){if(near)return t;continue;}if(t==='omiki'){const f=M.units.find(x=>x.alive&&x.familiar===u.uid);if(f&&f.hp<f.maxhp*.5)return t;continue;}if(t==='maekari'){if(near&&(u.kg||0)>=40&&(u.kg||0)<100)return t;continue;}if(t!=='kusuri'&&t!=='teate'&&near)return t;}return null;}
 function useUltAtStart(M,ev){
   for(const u of M.units){if(!u.alive||!u.ultOn||(u.kg||0)<100)continue;const ut=ultType(u);if(ULTT[ut].kind!=='act')continue;
     u.kg=0;u.ultOn=false;ev.push({k:'ult',uid:u.uid,side:u.side,n:ultName(u)});kariAdd(u,KRX.ult,ev,'切り札');
@@ -854,6 +856,9 @@ const MEM={
   tai_tada:['多田 勇','多',[15,7,8,8,7,7,7],['sg_ast'],['shield','bag'],['sgApt'],3,3],
   tai_washio:['鷲尾 剛','鷲',[13,7,8,7,5,6,10],['egret'],['bag','shield'],['precise','harass'],3,3],
   shikigami:['式神','式',[16,4,6,4,9,4,6],['kami'],[],[],3,3],
+  fam_beast:['式神','獣',[17,6,8,5,10,5,8],['kami'],[],['legs'],3,3],
+  fam_bird:['式神','鳥',[18,9,4,3,12,5,8],['hound'],[],[],3,3],
+  fam_shield:['式神','盾',[14,5,5,10,5,5,6],['kami'],['shield'],[],3,3],
 };
 // 立ち絵（ななみゆきさんの素材を縮小したもの）
 const PORT={npc_shiraishi:'images/npc_shiraishi.png',npc_hattori:'images/npc_hattori.png',kai_oni:'images/yk_oni.png',kai_kamaitachi:'images/yk_kamaitachi.png',kai_tengu:'images/yk_tengu.png',kai_nekomata:'images/yk_nekomata.png',
@@ -876,6 +881,7 @@ function migrateChar(c){
   // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
   if(!c.hist){c.hist={};if(c.runs>0)c.hist.ep1={runs:c.runs,clears:c.clears||0,last:{win:(c.clears||0)>0}};}
   c.kei=(c.kei&&typeof c.kei==='object')?c.kei:{};c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
+  if(!c.fam||!FAMT[c.fam.t])c.fam={t:'beast',n:''};
   if(c.rank==null){const old=[0,20,50,100,170];c.rank=0;old.forEach((v,i)=>{if((c.total||0)>=v)c.rank=i;});}
   delete c.tech;delete c.M;delete c.S;c.unlW=c.unlW||[];return c;}
 const HELP=[];
@@ -2629,7 +2635,7 @@ function renderCard(){
   const passive=[];
   for(const sd of SIDES)for(const t of u.slots[sd]){if(!t)continue;const k=TRIG[t].k;if(k==='opt'||k==='gh')passive.push(`${TRIG[t].n}（${sdn(sd)}）：${TDESC[t]}`);}
   el.innerHTML=`
-  <div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':'協力者'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
+  <div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':u.familiar?(u.famKind||'式神'):'相棒'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
   <div class="apline">行動力 <b>${u.ap}</b>${u.leadNow&&M.phase==='plan'?` <span class="neg">（重圧で-${u.leadNow}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 攻撃・防御に <b class="${left<2?'neg':''}">${left}</b>${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div>`:''}
@@ -2646,6 +2652,7 @@ function renderCard(){
       ${hasT(u,'dummy')?`<button type="button" class="btn sm" id="uDummy" aria-pressed="${ui.mode==='dummy'}">${ui.mode==='dummy'?'置くマスをタップ…（もう一度押すと終了）':`囮設置（このターン ${u.dmPlan.length}/2）`}</button>`:''}
       <button type="button" class="btn sm" id="uAuto">このユニットをおまかせ</button>
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
+      ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
       ${u.skillNames&&u.skillNames.length?`<p class="skills">スキル：${u.skillNames.join('・')}</p>`:u.sk.length?`<p class="skills">${u.sk.map(s=>`${SK[s][0]}：${SK[s][1]}`).join('<br>')}</p>`:''}
     </div>
@@ -3314,7 +3321,7 @@ const DEF_BUILD={
 };
 const SURN=['朝霧','神崎','柊','鳴瀬','九条','真柴','氷室','藤代','月岡','宵崎','黒瀬','白鷺'],GIVN=['蓮','透','葵','灯','湊','凛','慧','澪','朔','紬','玄','冴'];
 function newChar(aff,port){aff=aff||'kyuka';const b=DEF_BUILD[aff];
-  return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,sub:b.sub,p:Object.assign({},b.p),w:b.w,sk:b.sk.slice(),ult:{t:'zetsugi',n:''},rank:0,unlW:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
+  return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,sub:b.sub,p:Object.assign({},b.p),w:b.w,sk:b.sk.slice(),ult:{t:'zetsugi',n:''},fam:{t:'beast',n:''},rank:0,unlW:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
 function randomChar(){const affs=Object.keys(AFF),aff=affs[Math.floor(Math.random()*affs.length)];
   const c=newChar(aff,PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]);
   const sn=SURN[Math.floor(Math.random()*SURN.length)],gn=GIVN[Math.floor(Math.random()*GIVN.length)];c.name=sn+' '+gn;c.s=[...gn][0];
@@ -3416,6 +3423,12 @@ function renderOffice(){
     <div class="ultsel">${Object.entries(ULTT).map(([k,x])=>`<button type="button" class="wbtn" data-ult="${k}" aria-pressed="${c.ult.t===k}"><b>${x.n}<small class="note">${x.kind==='atk'?'（武器で撃つ）':'（そのターンの初めに発動）'}</small></b><span class="note">${x.d}</span></button>`).join('')}</div>
     <label class="f">切り札の名前（自由に付けられる）<input id="oUltN" class="tin" maxlength="12" autocomplete="off" placeholder="${esc((c.ult.t==='zetsugi'&&ULTN[c.w])||ULTT[c.ult.t].n)}" value="${esc(c.ult.n)}"></label>
     <p class="note">戦闘では「${esc(c.ult.n||(c.ult.t==='zetsugi'&&ULTN[c.w])||ULTT[c.ult.t].n)}」とカットインで叫ぶ。種類と名前はいつでも変えられる。</p></div>`;
+  // 式神（式神札を持つか、祀りの家）：名前と型
+  if(c.w==='shiki'||c.sub==='matsuri'){if(!c.fam||!FAMT[c.fam.t])c.fam={t:'beast',n:''};const kind=c.sub==='matsuri'?'神の使い':'式神';
+    h+=`<div class="card"><div class="row"><b class="grow">${kind}</b><span class="note">戦闘中に「召喚」で1回呼べる</span></div>
+      <div class="ultsel">${Object.entries(FAMT).map(([k,x])=>`<button type="button" class="wbtn" data-famt="${k}" aria-pressed="${c.fam.t===k}"><b>${x.n}</b><span class="note">${x.d}</span></button>`).join('')}</div>
+      <label class="f">${kind}の名前<input id="oFamN" class="tin" maxlength="8" autocomplete="off" placeholder="${kind}" value="${esc(c.fam.n)}"></label>
+      ${c.sub==='matsuri'?'<p class="note">神の頼み（務め）を果たすと、神の使いが強くなる。</p>':''}</div>`;}
   B.innerHTML=h;
   Fo.innerHTML=isNew?'<button type="button" class="btn" id="oCancel">やめる</button><button type="button" class="btn pri grow" id="oSave">名簿に登録</button>'
     :'<button type="button" class="btn" id="oCancel">一覧へ</button><button type="button" class="btn" id="oDel">引退させる</button><button type="button" class="btn pri grow" id="oSave">保存</button>';
@@ -3433,6 +3446,8 @@ function renderOffice(){
   for(const b of B.querySelectorAll('[data-w]'))b.onclick=()=>{c.w=b.dataset.w;renderOffice();};
   if($('#oRank'))$('#oRank').onclick=()=>{const nc=nextRankCost(c);if(nc==null||c.exp<nc)return;const r0=rankName(c);c.exp-=nc;c.rank=rankOf(c)+1;sfx('ult');oMsg(`昇格！ ${r0} → ${rankName(c)}（スキル枠が${slotsOf(c)}つに。保存で確定）`);renderOffice();};
   for(const b of B.querySelectorAll('[data-kei]'))b.onclick=()=>{const[k,x]=b.dataset.kei.split(':');c.kei=c.kei||{};c.kei[k]=x;sfx('ui');renderOffice();};
+  for(const b of B.querySelectorAll('[data-famt]'))b.onclick=()=>{c.fam.t=b.dataset.famt;sfx('ui');renderOffice();};
+  if($('#oFamN'))$('#oFamN').oninput=e=>{c.fam.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-ult]'))b.onclick=()=>{c.ult.t=b.dataset.ult;sfx('ui');renderOffice();};
   $('#oUltN').oninput=e=>{c.ult.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-unl]'))b.onclick=()=>{if(c.exp<XP.eq)return;c.exp-=XP.eq;c.unlW=[...(c.unlW||[]),b.dataset.unl];oMsg(`${TRIG[b.dataset.unl].n}を習得（保存で確定）`);renderOffice();};
@@ -4201,12 +4216,27 @@ function buildScnMatch(R,key,o){
   if(S.after)S.after(M,R,key,pc);
   return M;
 }
-// 式神札を持つ者は、式神（小さな使い魔）を1体連れていく
+// 式神：式神札を持つ者と祀りの家は、戦闘中に「召喚」で1体呼び出せる（1戦闘に1回）。名前と型は名簿で決める（c.fam）
+// 戦闘の最初から「控え」（alive=false・unsummoned）で用意しておき、召喚で隣のマスに出す（見返しの記録が崩れないように）
+const FAMT={
+  beast:{n:'獣',mid:'fam_beast',hp:0,d:'前に出て噛みつく。速いが打たれ弱い'},
+  bird:{n:'鳥',mid:'fam_bird',hp:-2,d:'離れて術でつつく。当たりにくいがHPが少ない'},
+  shield:{n:'盾',mid:'fam_shield',hp:6,d:'主のそばについてかばう。硬いが攻撃は弱い'},
+};
+const famKind=u=>u.kamiTsukai?'神の使い':'式神';
+function famDesc(M,f){const o=byId(M,f.familiar),T=FAMT[f.famT]||FAMT.beast;return `${o?o.name.split(' ').pop()+'の':''}${f.famKind||'式神'}（${T.n}）：${T.d}`;}
+function summonFamiliar(M,u,ev){const f=M.units.find(x=>x.familiar===u.uid&&x.unsummoned);if(!f){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 召喚（もう呼んでいる）`});return;}
+  const{W,H}=M.map;let best=null,bd=Infinity;
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=u.x+dx,y=u.y+dy;if(x<0||y<0||x>=W||y>=H||M.map.t[y*W+x]==='water')continue;if(M.units.some(o=>o.alive&&o.x===x&&o.y===y))continue;const d=Math.abs(dx)+Math.abs(dy);if(d<bd){bd=d;best=[x,y];}}
+  if(!best){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 召喚（呼び出す場所がない）`});u.uses.shokan++;return;}
+  f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=0;f.path=[];
+  ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} ${f.famKind}「${f.name}」を呼び出した`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});}
 function addFamiliars(M){
-  for(const u of M.units.slice()){if(!u.alive||(u.slots.M[0]!=='shiki'&&!u.kamiTsukai))continue;
-    const f=makeUnit('shikigami',u.side,'',u.uid+'f',false);f.name=`${u.kamiTsukai?'神の使い':'式神'}（${u.name.split(' ').pop()}）`;f.familiar=u.uid;f.x=u.x;f.y=u.y;
+  for(const u of M.units.slice()){if(!u.alive||!u.famReady)continue;
+    const T=FAMT[u.famT]||FAMT.beast,f=makeUnit(T.mid,u.side,'',u.uid+'f',false);f.familiar=u.uid;f.famT=u.famT;f.famKind=famKind(u);
+    f.name=u.famName||f.famKind;f.maxhp=Math.max(6,f.maxhp+T.hp);f.hp=f.maxhp;if(u.famT==='shield')f.guardFor=u.uid;
     if(u.kamiTsukai&&u.tsutomeLv){const lv=u.tsutomeLv;f.maxhp+=TSX.hp*lv;f.hp=f.maxhp;f.atk+=TSX.pw*lv;f.tr+=TSX.pw*lv;}
-    M.units.push(f);}
+    f.x=u.x;f.y=u.y;f.alive=false;f.unsummoned=1;M.units.push(f);}
 }
 // 勢力ごとの出現範囲（0〜1の割合で指定）に、まとまって配置する
 function placeZones(M,Z,ids,seed){
@@ -4507,6 +4537,7 @@ const GLOSS=[
     ['構え','攻め（強く撃つ・守りは薄い）、受け（正面からの攻撃を減らす）、避け（当たりにくい・こちらも当てにくい）の3つ。毎ターン選べる。'],
     ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える回数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。'],
     ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
+    ['式神・召喚','式神札を持つ人と祀りの家は、戦闘中に「召喚」で式神（祀りの家は神の使い）を1体、隣のマスに呼び出せる（1戦闘に1回）。名前と型（獣・鳥・盾）は名簿で決める。呼び出した式神は、あなたが動かす。'],
     ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を1回だけ使える。切り札の種類と名前は名簿で決める。'],
     ['妖気の鎧・崩し','怪異がまとう鎧。鎧があるうちはダメージが減る。削り切ると「崩し」になり、少しのあいだ動けず、大きなダメージを受ける。'],
     ['弱点','怪異が嫌う攻撃の種類（刃物・術・銃など）。調査で分かると、その攻撃で鎧が大きく削れる。'],
