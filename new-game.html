@@ -774,7 +774,7 @@ function healedBy(o,ev){if(o&&o.taboo==='heal'&&!o.tabooHeal){o.tabooHeal=1;kari
 const TSX={max:3,hp:3,pw:1};
 const REQ={shito:{n:'神の使いを呼び、倒させるな',ok:(M,pc,f)=>!!(f&&f.alive&&!f.unsummoned)},
   harau:{n:'その手で怪異を祓え',ok:(M,pc,f)=>M.units.filter(e=>isKai(e)&&!e.alive&&pc&&(e.lastHitU===pc.uid||(f&&e.lastHitU===f.uid))).length>=1},
-  mamoru:{n:'誰一人、倒れさせるな',ok:(M,pc,f)=>!M.units.some(u=>u.side==='P'&&!u.familiar&&!u.alive&&!u.gone)}};
+  mamoru:{n:'誰一人、倒れさせるな',ok:(M,pc,f)=>!M.units.some(u=>u.side==='P'&&!u.familiar&&!u.alive&&!u.gone&&!u.pending)}};
 // 互助会の「境に近い身体」：霊感が遠くまで届くが、自分の気配も遠くまで漏れる
 const GJX={pw:1.15,taken:1};// 境に近い身体：怪異への威力1.15倍。そのかわり怪異から受けるダメージ+1
 const charHP=(c,m)=>HPX.base+c.p.def*HPX.per+PCX.hp+((m||skillMods(c)).hp||0)-(c.hpPen||0);
@@ -1812,8 +1812,12 @@ function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
     if(best&&bd<Infinity){u.path=pathTo(M,dj,best[0],best[1]);u.chase=null;}}}
 // 裏切り：裏切った側はためらいで攻撃が落ち、裏切られた側は覚悟が満ちて持ち直す
 const BETX={hes:2,heal:.25};
+// 途中で駆けつける味方：最初は控え（pending・alive=false）。arriveT のターンの初めに arriveX/Y の近くへ現れる
+function freeNear(M,x,y){const{W,H}=M.map;let best=null,bd=Infinity;for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){const k=yy*W+xx;if(M.map.t[k]==='water'||M.map.h[k]>2)continue;if(M.units.some(o=>o.alive&&o.x===xx&&o.y===yy))continue;const d=Math.hypot(xx-x,yy-y);if(d<bd){bd=d;best=[xx,yy];}}return best;}
+function arrivals(M){for(const u of M.units){if(!u.pending||u.arriveT!==M.turn)continue;const sp=freeNear(M,u.arriveX,u.arriveY);if(sp){u.x=sp[0];u.y=sp[1];}
+  u.alive=true;u.pending=0;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'駆けつけた',text:u.arriveLine||'……待たせたな',side:'P',big:1,snd:'fu'});}}
 function startTurn(M){
-  M.tick=0;M.phase='plan';
+  M.tick=0;M.phase='plan';arrivals(M);
   lanternTick(M);foxIllusion(M);
   if(M.turn===1)for(const u of M.units)if(u.alive&&u.firstAp)u.cur+=u.firstAp;
   for(const u of M.units){if(u.f%2)u.f=(u.f+1)%8;if(u.f2!=null&&u.f2%2)u.f2=(u.f2+1)%8;}
@@ -2576,7 +2580,7 @@ function tickTimer(){const M=G.M;if(!M||M.phase!=='plan'||!M.deadline){stopTimer
   if(left<=0){stopTimer();execute();}}
 function rwHud(M,pts,alive){
   $('#hP').textContent=pts.P||0;$('#hE').textContent=Math.max(0,...sidesOf(M).filter(s=>s!=='P').map(s=>pts[s]||0));
-  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(pw?`目標：${pw.name.split(' ')[0]}を守り、親玉を倒す`:'目標：親玉を倒す'):'撃破1点・生存点2';}
+  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(M.holdWin?`目標：灯籠を守り、${maxT(M)}ターン持ちこたえる`:pw?`目標：${pw.name.split(' ')[0]}を守り、親玉を倒す`:'目標：親玉を倒す'):'撃破1点・生存点2';}
   if(G.scn){$('#hP').textContent=alive('P');$('#hE').textContent=sidesOf(M).filter(s=>s!=='P').reduce((a,s)=>a+alive(s),0);}
   $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
@@ -2847,7 +2851,7 @@ function uShakeOff(uid,cs){const s=FX.ushake[uid];if(!s)return[0,0];const k=(fxN
 const IMG={};
 // 立ち絵ごとの顔の位置（作ったキャラは立ち絵で決まる）
 const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.46,cy:.12,s:.16}};
-const FACE={kai_otake:{cx:.47,cy:.17,s:.14},kai_otake2:{cx:.5,cy:.32,s:.16},kai_doji:{cx:.42,cy:.11,s:.15},kai_kaeribito:{cx:.43,cy:.09,s:.15},kai_kitsune_s:{cx:.53,cy:.11,s:.15},kai_tamamo:{cx:.44,cy:.1,s:.14},kai_kyubi:{cx:.5,cy:.5,s:.3},kai_kitsune:{cx:.53,cy:.11,s:.15},kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
+const FACE={kai_shuten:{cx:.45,cy:.3,s:.16},kai_shuten2:{cx:.47,cy:.32,s:.16},kai_otake:{cx:.47,cy:.17,s:.14},kai_otake2:{cx:.5,cy:.32,s:.16},kai_doji:{cx:.42,cy:.11,s:.15},kai_kaeribito:{cx:.43,cy:.09,s:.15},kai_kitsune_s:{cx:.53,cy:.11,s:.15},kai_tamamo:{cx:.44,cy:.1,s:.14},kai_kyubi:{cx:.5,cy:.5,s:.3},kai_kitsune:{cx:.53,cy:.11,s:.15},kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
 function faceImg(mid){const src=PORT[mid];if(!src)return null;let im=IMG[src];
   if(!im){im=new Image();im.onload=()=>{if(G.M&&G.scr==='battle')draw();};im.src=src;IMG[src]=im;}
   return im.complete&&im.naturalWidth?im:null;}
@@ -4044,6 +4048,144 @@ SCENARIOS.push({
   },
 });
 
+/* ================= 灯籠編 第4話「先生」　籠城型 =================
+   黒百合が宵宮の事務所に現れる。地下の灯籠を、夜明けまで守る（籠城）。
+   このキャラの記録で、駆けつける仲間が変わる（鳴海・すず・白鷺・鷲尾）。第1話で裏切られていれば、鳴海は敵として現れる。
+   宵宮の絆が浅いと、宵宮は自分の身を灯籠の封にして動けなくなる（守る相手になる） */
+Object.assign(CAST,{shuten:{n:'酒呑童子',img:()=>'images/yk_shuten.png'}});
+Object.assign(MEM,{
+  kai_shuten:['酒呑童子（親玉）','酒',[15,16,12,11,6,7,9],['club'],['youki'],['aftoWar','learning'],3,3],
+  npc_yoimiya:['宵宮 蒼一郎','宵',[14,16,6,9,6,9,9],['meteora'],['shield'],['learning'],3,3],
+});
+Object.assign(PORT,{kai_shuten:'images/yk_shuten.png',kai_shuten2:'images/yk_shuten2.png',npc_yoimiya:'images/yoimiya_n.png'});
+Object.assign(ARMOR,{kai_shuten:34});
+Object.assign(KAI_KEI,{kai_shuten:'oni'});
+const BOND4={seal:1};// 打ち明けず（宵宮②）絆がこれ以下なら、3ターン目に宵宮が自分の身を封にする
+// 駆けつける仲間（このキャラの記録しだい）：[人物, 来るターン, 来るときの一言]
+const ARRIVE4=[
+  ['npc_narumi',3,'……待たせたな。灯の礼だ。手を貸す',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
+  ['npc_shirasagi',5,'古地図、持ってきました。……今度は、わたしも戦います',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
+  ['tai_washio',4,'……呼んだな。俺の番号に',R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard||R.callOk],
+];
+const anyPlayed=R=>['ep1','ep2','ep3','ex1'].some(id=>played(R,id));
+SCENARIOS.push({
+  id:'ep4',arc:'灯籠編',n:'第4話　先生',type:'籠城型',diff:'★★★',
+  d:'雨の夜、宵宮の事務所に黒い服の少女が現れる。「迎えに来ました、先生」――地下の灯籠を、夜明けまで守り抜け。これまでの話で縁を結んだ者が、駆けつけるかもしれない。',
+  goal:'地下の灯籠を守り、夜明け（最後のターン）まで持ちこたえる。親玉を倒しても達成。灯籠が壊れたら失敗',
+  hubText:'包囲が狭まる前に',
+  party:{PC:['npc_yoimiya']},
+  weakMids:['kai_shuten','kai_doji'],
+  startBond(R){return anyPlayed(R)?1:0;},
+  // すずは事務所の情報屋なので、最初から一緒にいる（第2話で去ったキャラのときだけ、いない）
+  preTeams(R,key,T){if(key!=='main')return;
+    T.pc.m.push('npc_suzu');// 第2話で去ったすずは、4ターン目に遅れて駆けつける
+    for(const[m,,,ok]of ARRIVE4)if(ok(R))T.pc.m.push(m);
+    if(lastOf(R,'ep1').betrayed&&T.cult){const i=T.cult.m.indexOf('kai_doji');if(i>=0)T.cult.m.splice(i,1);T.cult.m.push('npc_narumi');}},// 敵の鳴海は鬼童と入れ替わる（重くしすぎない）
+  setup(M,R,key,ids,B,pc){if(key!=='main')return;const yo=M.units.find(u=>u.mid==='npc_yoimiya'&&u.side==='P');
+    if(yo&&R.yoiConf){yo.kg=BOND.startKg;}
+    // 絆が浅い：3ターン目、宵宮は自分の身を灯籠の封にする（動けなくなり、守る相手になる。灯籠+1）
+    if(yo&&!R.yoiConf&&R.bond<=BOND4.seal)M.betray=[{uid:yo.uid,turn:3,to:'P',sub:'身を封にした',msg:'……私が封になろう。あの子を止めるのは、私の役目だ',fn:(M,x)=>{x.ward=1;M.protect=x.uid;if(M.lantern){M.lantern.hp++;M.lantern.max++;}R.yoiSealed=1;}}];
+    // 敵になった鳴海
+    const en=M.units.find(u=>u.mid==='npc_narumi'&&u.side!=='P');if(en){en.name='鳴海 衛（結社）';en.atk=Math.max(1,en.atk-2);}},// 敵の鳴海は、ためらいで攻撃-2
+  after(M,R,key){if(key!=='main')return;const{W,H}=M.map,L=M.lantern;
+    // 駆けつける仲間は控えにしておき、来るターンに下の端から現れる
+    if(lastOf(R,'ep2').suzuLeft){const sz=M.units.find(x=>x.mid==='npc_suzu'&&x.side==='P');if(sz){sz.alive=false;sz.pending=1;sz.arriveT=4;sz.arriveX=Math.round(W/2);sz.arriveY=H-1;sz.arriveLine='……今度は、逃げないよ。玉藻のときみたいには';}}
+    for(const[m,t,line,ok]of ARRIVE4){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;
+      const tt=m==='tai_washio'&&R.callOk&&!((lastOf(R,'ex1').washioBond||0)>=BONDW.guard)?4:t;u.alive=false;u.pending=1;u.arriveT=tt;u.arriveX=Math.round(W/2);u.arriveY=H-1;u.arriveLine=line;}
+    if(L){if(R.yoiConf){L.hp+=2;L.max+=2;}if(R.wardOk){L.hp+=1;L.max+=1;}}
+    if(R.lilyName)for(const u of M.units)if(u.mid==='cult_m')u.cur=0;// 名前を呼ばれて、信徒がためらう
+    if(R.callFail)for(const u of M.units)if(M.teams[u.side]==='cult')u.cur+=3;},
+  result(R,o){const cx=[];if(R.yoimiyaPast)cx.push('yoimiya_past');if(R.yoiSealed)cx.push('yoimiya_seal');if(o.win)cx.push('kuroyuri_goal');if(R.lilyName)cx.push('kuroyuri_name');
+    return{cx,bond:R.yoiSealed?'宵宮は、自分の身を灯籠の封にした':R.yoiConf?'宵宮は最後まで、あなたの隣で灯守の術を張り続けた':R.bond>=2?'宵宮との間に、確かな信頼が生まれた':'宵宮は、最後まで何かを抱えたままだった'};},
+  histFlags(R,o){return{yoiSealed:!!R.yoiSealed,lilyName:!!R.lilyName,lanternBroken:!!o.lanternBroken};},
+  simHo(i,R){const k=i%6;if(k===0){R.yoiConf=1;R.yoimiyaPast=1;}if(k===1)R.lilyName=1;if(k===2)R.weakKnown=1;if(k===3)R.wardOk=1;if(k===4)R.callOk=1;if(k===5)R.callFail=1;},
+  battles:{
+    pre:{map:'cityA',size:17,weather:'storm',turns:4,teams:{pc:'PC',cult:['cult_m','cult_m']},names:{pc:'あなたと宵宮',cult:'結社の信徒'},
+      zones:{pc:[.38,.5,.62,.7],cult:[.2,.02,.8,.2]},tutorial:1,lantern:{at:[.5,.55],by:'cult',hp:3,hitLine:'……灯籠を削れ',breakLine:'栓が、抜けた'},
+      barks:{start:[['npc_yoimiya','灯籠の隣に誰かが立っていれば、削られない。……持ちこたえるのも、戦いだ']]},
+      tips:{1:['npc_yoimiya','灯籠の数字は、あと何回で壊れるか。敵の予定を見て、灯籠へ向かう者の前に立ちなさい'],
+            kg:['npc_yoimiya','覚悟が満ちたね。切り札は、ここぞという時に']}},
+    main:{map:'cityD',size:19,weather:'storm',turns:8,boss:'kai_shuten',holdWin:1,
+      teams:{pc:'PC',cult:['kai_shuten','kai_doji','cult_agent','cult_m']},
+      names:{pc:'宵宮調査事務所',cult:'黒百合の結社'},
+      zones:{pc:[.36,.42,.64,.66],cult:[0,0,1,.16],def:[0,0,1,1]},
+      lantern:{at:[.5,.55],by:'cult',hp:4,hitLine:'……灯籠を、いただきます',breakLine:'――栓が抜けた。先生、迎えに来ました'},
+      tips:{1:['npc_yoimiya','夜明け――最後のターンまで、灯籠を守れば私たちの勝ちだ。親玉を倒しても、構わない']},
+      barks:{start:[['npc_yoimiya','――夜明けまで、持ちこたえるぞ'],['kai_shuten','灯籠はどこだ。黒百合が欲しがっている']],
+        bossPhase:[['kai_shuten','面白い。……ならば、酔いを覚まして相手をしてやろう！']],
+        bossDown:[['npc_yoimiya','……鬼の王が、退いたか']],
+        pcDown:[['npc_yoimiya','しっかりしなさい！ ……私が運ぶ']],
+        allyDown:{npc_yoimiya:'……すまない、百合……'}}},
+  },
+  script:{
+    // 1. 雨の夜の事務所 → 結社の信徒
+    s1:[{bg:'office'},
+      NR('雨の夜。宵宮調査事務所。'),
+      {if:R=>anyPlayed(R),then:[SL('yoimiya','smirk','――さて。また君に頼ることになりそうだ')],else:[SL('yoimiya','n','宵宮だ。……君に、頼みがある')]},
+      SL('yoimiya','closed','今夜、ここに客が来る。十年前に、私が迎えに行けなかった子だ'),
+      NR('窓の外で、雨音が止んだ。代わりに、階段を上ってくる足音がひとつ、ふたつ……もっと。'),
+      SL('yoimiya','firm','――地下に灯籠がある。この街の、残り少ない栓のひとつだ。守ってくれ'),
+      {battle:'pre',next:'s2'}],
+    // 2. 黒百合
+    s2:[{bg:'office'},
+      {if:R=>R.lastWin===false,then:[NR('信徒たちは、灯籠に傷を残して退いた。')],else:[NR('信徒たちは、黒い花びらを残して消えた。')]},
+      NR('事務所の扉が、静かに開いた。'),
+      SL('kuroyuri','n','お久しぶりです、先生'),
+      {if:R=>played(R,'ep3'),then:[SL('kuroyuri','closed','……あなたとも、また会いましたね')]},
+      SL('yoimiya','down','……百合'),
+      SL('kuroyuri','open','その名前で呼んでくれるんですね。……十年ぶりに'),
+      SL('kuroyuri','n','迎えに来ました。先生も、一緒に向こうへ行きましょう。……父も母も、あっちで待ってる'),
+      SL('yoimiya','closed','……それは、できない'),
+      SL('kuroyuri','shadow','そうですか。――では、灯籠をいただきます。夜明けまでに'),
+      NR('少女が姿を消すと、街の灯りが一斉に揺らいだ。結社と、鬼の気配が、事務所を囲んでいる。'),
+      {choice:[
+        {t:'「あの子は何者だ」と聞く',bond:1,then:[SL('yoimiya','down','……十年前、送り火の夜に両親を呑まれた子だ。私が引き取るはずだった'),SL('yoimiya','closed','……迎えに行く約束を、私は守れなかった')]},
+        {t:'「夜明けまで守ればいいんだな」',bond:0,then:[SL('yoimiya','smirk','……話が早い。頼もしいね')]},
+        {t:'黙って宵宮の隣に立つ',bond:1,then:[SL('yoimiya','surp','……'),SL('yoimiya','n','……ありがとう')]},
+      ]},
+      {go:'inv'}],
+    // 2.5 調査パート：手番3つ
+    inv:[{bg:'office'},
+      NR('夜明けまで、あと数時間。'),
+      SL('yoimiya','n','包囲が狭まる前に、できることをしておこう。……三つくらいなら、間に合う'),
+      {ho:'hub',turns:3,next:'s4'}],
+    // 3. 午前三時
+    s4:[{bg:'office'},
+      NR('午前三時。地下の灯籠が、青く脈打っている。'),
+      SL('yoimiya','closed','……私が一緒に行けば、あの子は止まるかもしれない。そう思うことがある'),
+      {choice:[
+        {t:'「行かせない」',bond:1,then:[SL('yoimiya','surp','……'),SL('yoimiya','smirk','……君は、時々ひどく頑固だね')]},
+        {t:'「それは逃げだ」',bond:1,then:[SL('yoimiya','down','……そうだな。そうかもしれない')]},
+        {t:'「好きにすればいい」',bond:-1,then:[SL('yoimiya','closed','……そうか')]},
+      ]},
+      {if:R=>R.yoiConf,then:[SL('yoimiya','firm','灯守の術は、私が張る。……君たちは、灯籠の前に立ってくれ'),NR('――宵宮は、もう迷っていない。')],
+        else:[{if:R=>R.bond<=BOND4.seal,then:[NR('宵宮は、地下へ続く階段を、じっと見ていた。')],else:[NR('宵宮は、杖を握り直した。')]}]},
+      NR('階段を、重い足音が下りてくる。'),
+      SL('shuten',null,'――灯籠はどこだ。黒百合が欲しがっている'),
+      {if:R=>lastOf(R,'ep1').betrayed,then:[NR('鬼の後ろに、見覚えのある顔があった。'),SL('narumi','closed','……悪いな。俺は、あっち側だ')]},
+      SL('yoimiya','firm','――夜明けまで、持ちこたえるぞ'),
+      {battle:'main',next:'end'}],
+    // 4. 結末
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'office'},NR('事務所の床で、あなたは倒れた。'),NR('……割れた窓から、夜明けの光が差し込んでいた。'),{result:1}],
+      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
+        NR('東の空が白みはじめると、鬼の気配が霧のように薄れていった。'),
+        {if:R=>R.yoiSealed,then:[NR('宵宮は、灯籠の前に座りこんだまま、目を開けなかった。息は、ある。'),NR('――自分の身を、封にしたのだ。')],else:[SL('yoimiya','closed','……夜が、明けたね')]},
+        NR('割れた窓の向こうに、黒い服の少女が立っていた。'),
+        SL('kuroyuri','closed','……今日は、引きます。先生'),
+        {if:R=>R.lilyName,then:[SL('kuroyuri','down','……名前を、呼んでくれる人がいました。十年ぶりに')]},
+        SL('kuroyuri','n','でも、灯籠はあと一つ。――送り火の河原で、待っています'),
+        NR('少女は、雨の名残の中へ消えた。'),
+        {if:R=>R.yoiSealed,then:[NR('宵宮の机の上で、古い地図が、送り火の河原を指していた。')],else:[SL('yoimiya','n','……送り火の河原。十年前の、あの夜の場所だ'),SL('yoimiya','firm','今度こそ、迎えに行こう。……あの子を')]}],
+      else:[{bg:'office'},
+        {if:R=>R.out.lanternBroken,then:[NR('地下の灯籠が、音もなく砕けた。')]},
+        NR('黒い服の少女が、宵宮の手を取った。'),
+        SL('kuroyuri','n','迎えに来ました、先生'),
+        SL('yoimiya','down','……すまない'),
+        NR('宵宮の姿は、少女と一緒に、闇の中へ消えた。')]},
+      {result:1}]}],
+  },
+});
+
 /* ================= 単発「大嶽丸討伐」　討伐型 =================
    鷲尾が主役の、シンプルな討伐。怪異だけを相手にする（他の組織は出ない）。縦糸とは関係のない話。
    絆が深いと、鷲尾がかばってくれ、切り札の覚悟も半分から。浅くても裏切りはない（そのかわり、かばってもらえない） */
@@ -4225,7 +4367,7 @@ function buildScnMatch(R,key,o){
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
-  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
+  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
   addFamiliars(M);
@@ -4240,7 +4382,7 @@ function buildScnMatch(R,key,o){
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(M.map.t[k]==='water'||M.map.h[k]>1||M.units.some(u=>u.x===x&&u.y===y))continue;const d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;best=[x,y];}}
     const by=RW_SIDES[ids.indexOf(B.lantern.by)];
     const go=(B.lantern.go||[B.lantern.by]).filter(t=>ids.includes(t)).map(t=>RW_SIDES[ids.indexOf(t)]);
-    if(best){M.lantern={x:best[0],y:best[1],hp:LTX.hp,max:LTX.hp,by,hitLine:B.lantern.hitLine,breakLine:B.lantern.breakLine};for(const u of M.units)if(go.includes(u.side))u.goal=1;}}
+    if(best){const lh=B.lantern.hp||LTX.hp;M.lantern={x:best[0],y:best[1],hp:lh,max:lh,by,hitLine:B.lantern.hitLine,breakLine:B.lantern.breakLine};for(const u of M.units)if(go.includes(u.side))u.goal=1;}}
   startTurn(M);
   if(key==='main'&&R.weak&&S.weakMids){M.weak={mids:S.weakMids,kinds:R.weak.kinds,mul:1.5,known:!!R.weakKnown};applyCharMods(M,R);}
   if(S.after)S.after(M,R,key,pc);
@@ -4299,6 +4441,8 @@ function scnOutcome(M,R){
   const rescued=!!rescuer,pcAlive=!!(pc&&(pc.alive||rescued));
   let win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const pw=M.protect?byId(M,M.protect):null,protectLost=!!(M.protect&&!(pw&&pw.alive));if(protectLost)win=false;
+  // 籠城：灯籠を守ったまま、最後のターンまで持ちこたえるか親玉を倒せば達成。灯籠が壊れたら失敗
+  if(M.holdWin){const held=!!(M.lantern&&M.lantern.hp>0);win=held&&(win||M.turn>=maxT(M));}
   const kills=Math.max(0,(M.pts.P||0)-(M.surv==='P'?2:0));
   let exp=pcAlive?(win?XP.reward.clear:XP.reward.fail)+kills*XP.reward.kill+XP.reward.survive:0;
   if(rescued)exp=Math.floor(exp/2);
@@ -4363,7 +4507,7 @@ function scnResult(){
 function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0,lantern:0,left:0};const sid=o.sid||'ep1',S=SCENARIOS.find(x=>x.id===sid);
   for(let i=0;i<n;i++){const c=o.char||randomChar(),bond=o.bond??[0,1,3][i%3];
     const R={sid,cid:c.id,pcMid:'c_'+c.id,bond,weak:WEAKS[i%3],noFallen:!o.fallen};
-    if(o.ho)Object.assign(R,o.ho);else if(S.simHo)S.simHo(i,R);
+    if(o.ho)Object.assign(R,o.ho);else if(S.simHo)S.simHo(i,R);if(o.hist)R.hist=o.hist;
     {const L2=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L2.M,L2.S,L2.sk,3,3];}R.charObj=c;
     const M=buildScnMatch(R,o.key||'main',{lvl:1,seed:5000+i});M.sim=1;
     for(let g=0;g<30;g++){for(const sd of sidesOf(M))aiPlan(M,sd,sd==='P'?2:M.lvl);while(M.tick<TICKS&&anyAction(M))stepTick(M);if(endTurn(M))break;}
@@ -4513,6 +4657,33 @@ HOS.ex1=[
   {id:'seal',n:'鬼門を塞ぐ',who:'doji',stat:'sp',hint:'倉庫の鬼門に札を貼る。鬼童が最初のターン動けない',
     ok:[NR('倉庫の北東の角に、札を一枚。'),NR('――鬼の出入りする道を、しばらく塞いだ。'),{set:R=>{R.sealOk=1;}}],
     ng:[NR('札は、潮風に濡れて剥がれ落ちた。')]},
+];
+Object.assign(PROFILE.yoimiya,{notes:[...PROFILE.yoimiya.notes,
+  {id:'yoimiya_past',t:'十年前、送り火の夜に両親を呑まれた少女・百合を、引き取る約束をしていた。迎えに行けなかった。'},
+  {id:'yoimiya_seal',t:'自分の身を、灯籠の封にした。夜明けのあとも、目を覚まさなかった。'}]});
+Object.assign(PROFILE.kuroyuri,{notes:[...PROFILE.kuroyuri.notes,
+  {id:'kuroyuri_name',t:'本当の名は、百合。宵宮が引き取るはずだった子。'},
+  {id:'kuroyuri_goal',t:'境を開き、送り火の夜に呑まれた人々を「取り戻す」つもりでいる。最後の灯籠は、送り火の河原にある。'}]});
+Object.assign(PROFILE,{shuten:{ruby:'しゅてんどうじ',aff:'異界の鬼の王',meta:'男・年齢不詳',catch:'灯籠はどこだ',notes:[{id:'shuten_met',t:'黒百合に呼ばれた、鬼の王。酒に酔ったような笑みを浮かべている。'}]}});
+HOS.ep4=[
+  {id:'yoi1',n:'宵宮①　十年前の約束',who:'yoimiya',stat:'jin',hint:'宵宮と話す。次の手がかりが開く',
+    ok:[SL('yoimiya','down','……送り火の夜、百合の両親が呑まれた。私はあの子を引き取ると約束して、灯籠を守りに戻った'),SL('yoimiya','closed','灯籠は守れず、あの子も迎えに行けなかった。……どちらも、私の失敗だ'),{set:R=>{R.bond++;R.yoimiyaPast=1;codexUnlock(['yoimiya_past']);}},NR('宵宮は、冷めた茶を見つめていた。')],
+    ng:[SL('yoimiya','smirk','……昔話は、終わってからにしよう'),NR('宵宮は、はぐらかした。')]},
+  {id:'yoi2',n:'宵宮②　灯守の術',who:'yoimiya',stat:'tec',req:['yoi1'],bondK:8,hint:'宵宮が考えていることを知る。本戦で宵宮が灯守の術を張り、灯籠が壊れにくくなる（絆が深いほど成功しやすい）',
+    ok:[NR('宵宮の机の引き出しに、古い封の札が一枚。自分の名前が書いてある。'),SL('yoimiya','down','……見つかってしまったか。いざとなれば、私が封になるつもりだった'),SL('yoimiya','n','だが、君と話して考えを変えた。……生きて、あの子を迎えに行く'),{set:R=>{R.yoiConf=1;R.bond++;}},NR('――宵宮は、灯守の術で灯籠を固めると言った。')],
+    ng:[NR('宵宮は、引き出しを静かに閉めた。'),SL('yoimiya','closed','……なんでもないよ'),NR('宵宮は、何かを決めている。')]},
+  {id:'lily',n:'黒百合の名',who:'kuroyuri',stat:'jin',req:['yoi1'],hint:'少女の本当の名を知る。本戦の最初、結社の信徒がためらう',
+    ok:[NR('事務所の古いアルバムに、幼い少女と宵宮の写真があった。裏に「百合、七歳」。'),{set:R=>{R.lilyName=1;codexUnlock(['kuroyuri_name']);}},NR('――名前を知っていれば、届く声もある。')],
+    ng:[NR('アルバムは、雨漏りで貼りついてしまっていた。')]},
+  {id:'shuten',n:'鬼の王の伝承',who:'shuten',stat:'tec',hint:'酒呑童子の弱点を知る。戦闘で鎧が崩れやすくなる',
+    ok:[NR('研究会から借りた古い絵巻に、鬼の王の退け方が描かれていた。'),{set:R=>{R.weakKnown=1;}},{say:R=>`鬼の王は、${R.weak.label}を嫌う。――戦闘で、${R.weak.label}による攻撃が鎧を大きく削る。`}],
+    ng:[NR('絵巻の肝心なところは、虫に食われていた。')]},
+  {id:'ward',n:'事務所の結界',who:'yoimiya',stat:'sp',hint:'事務所の結界を張り直す。灯籠が壊れにくくなる',
+    ok:[NR('事務所の四隅に、札を貼り直した。'),{set:R=>{R.wardOk=1;}},NR('――灯籠の周りの結界が、少しだけ厚くなった。')],
+    ng:[NR('札の一枚が、雨に濡れて剥がれた。')]},
+  {id:'call',n:'援軍を呼ぶ',who:'washio',stat:'mob',risk:'結社に気づかれ、先に動かれる',hint:'包囲を抜けて助けを呼びに行く。本戦の4ターン目に鷲尾が駆けつける',
+    ok:[NR('裏口から抜け出し、公衆電話に飛びついた。'),SL('washio',null,'……分かった。夜明けまでには行く'),{set:R=>{R.callOk=1;}}],
+    ng:[NR('裏口を出たところで、黒いフードの影と目が合った。'),NR('――気づかれた。包囲が、早く狭まる。'),{set:R=>{R.callFail=1;}}]},
 ];
 HOS.ep2=[
   {id:'suzu1',n:'すず①　昔なじみ',who:'suzu',stat:'jin',hint:'すずと話す。次の手がかりが開く',
