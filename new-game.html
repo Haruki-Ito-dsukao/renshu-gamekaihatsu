@@ -293,6 +293,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .gloss dd{margin:2px 0 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}
 .archead{margin:14px 2px 6px;display:flex;flex-direction:column;gap:2px}
 .archead b{font-size:17px;color:var(--warn)}
+.hitpv{border-left:3px solid var(--warn);padding:2px 8px;margin:6px 0}
+.hitpv b{font-size:12.5px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
 .ultsel .wbtn small{margin-left:6px}
 .rankup{font-size:16px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
@@ -1840,6 +1842,31 @@ function foxIllusion(M){if(M.pve||!M.foxFake||!M.foxSide)return;const{W,H}=M.map
   M.dummies=(M.dummies||[]).filter(d=>d.by!=='fox');let n=0;
   for(let t=0;t<80&&n<FOXX.n;t++){const x=Math.floor(r()*W),y=Math.floor(r()*H);if(M.map.t[y*W+x]==='water')continue;
     if(M.units.some(u=>u.alive&&u.side==='P'&&Math.hypot(u.x-x,u.y-y)<FOXX.safe))continue;M.dmSeq=(M.dmSeq||0)+1;M.dummies.push({id:M.dmSeq,side:M.foxSide,x,y,by:'fox'});n++;}}
+// CPU：地形を使う（シナリオ）。動ける範囲のマスを点数で比べ、一番いいマスへ向かう
+//   攻撃が届く＋、狙う相手に近い＋、遮蔽の陰・暗がり・高所（射撃の駒）＋、その場に留まる（待ち構え）＋、大きく動きすぎ－
+const AITX={attack:5,tgt:1,approach:.35,cover:2.2,dark:1.2,high:1,stay:2.5,run:1.5,far:9,guardL:3,guardW:1.5};
+function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=>e.alive&&e.side!==side);if(!foes.length)return;const{W,H}=M.map;
+  for(const u of M.units){if(!u.alive||u.side!==side||u.ward||(onlyUid&&u.uid!==onlyUid))continue;if(u.goal&&M.lantern&&M.lantern.hp>0)continue;
+    const ps=profiles(u).filter(p=>p.r&&p.k!=='act');if(!ps.length)continue;
+    const R=Math.max(...ps.map(p=>p.r)),cost=Math.min(...ps.map(p=>pCost(u,p))),melee=R<=1.6;
+    const tgt=(u.aiTarget&&byId(M,u.aiTarget))||foes.slice().sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tgt||!tgt.alive)continue;
+    const dj=dijkstra(M,u),budget=u.ap-cost;let best=null,bs=-1e9;
+    for(let k=0;k<W*H;k++){const d=dj.d[k];if(!(d<=budget))continue;const x=k%W,y=(k/W)|0;
+      if(M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y))continue;
+      const here={x,y};let sc=0;
+      const inR=foes.filter(e=>Math.hypot(e.x-x,e.y-y)<=R+1e-6&&los(M.map,x,y,e.x,e.y));
+      if(inR.length)sc+=AITX.attack+(inR.includes(tgt)?AITX.tgt:0);
+      sc-=Math.hypot(tgt.x-x,tgt.y-y)*AITX.approach;
+      if(!melee){for(const e of foes)if(Math.hypot(e.x-x,e.y-y)<=AITX.far&&coverHit(M,here,e))sc+=AITX.cover;
+        if(cellFlag(M,x,y)==='d')sc+=AITX.dark;if(hAt(M.map,x,y)>=2)sc+=AITX.high;}
+      if(x===u.x&&y===u.y&&inR.length)sc+=AITX.stay;// 撃てる場所でだけ待ち構える（双方が動かず膠着しないように）
+      if(side==='P'&&M.lantern&&M.lantern.hp>0&&Math.hypot(M.lantern.x-x,M.lantern.y-y)<=1.5)sc+=AITX.guardL;
+      if(side==='P'&&M.protect){const w=byId(M,M.protect);if(w&&w.alive&&w!==u&&Math.hypot(w.x-x,w.y-y)<=2.2)sc+=AITX.guardW;}
+      if(Math.round(d/MVX.step)>=RUNX.n)sc-=AITX.run;
+      if(sc>bs){bs=sc;best=[x,y];}}
+    if(!best)continue;u.path=(best[0]===u.x&&best[1]===u.y)?[]:pathTo(M,dj,best[0],best[1]);u.chase=null;
+    const near=foes.filter(e=>los(M.map,best[0],best[1],e.x,e.y)).sort((a,b)=>Math.hypot(a.x-best[0],a.y-best[1])-Math.hypot(b.x-best[0],b.y-best[1]))[0]||tgt;
+    const f=dirTo(near.x-best[0],near.y-best[1]);if(f!=null){u.f=f;u.f2=f;}}}
 // CPU：灯籠を狙う駒は、灯籠の隣へ向かう（攻撃の選び方はそのまま）
 function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
   for(const u of M.units)if(u.alive&&u.side===side&&u.ward&&(!onlyUid||u.uid===onlyUid)){u.path=[];u.main=null;u.sub=null;u.chase=null;}
@@ -1888,9 +1915,9 @@ function evalResult(M){if(M.rw)return rwResult(M);const p=aliveN(M,'P'),e=aliveN
 function aiPlan(M,side,lvl,onlyUid){
   aiStance(M,side,onlyUid);
   const st=M.rw&&AIX.style&&(!AIX.styleSd||AIX.styleSd[side])?RW_STYLE[M.teams&&M.teams[side]]:null;
-  if(!st||!st.aix){aiPlanCore(M,side,lvl,onlyUid,st);aiGoals(M,side,onlyUid);return;}
+  if(!st||!st.aix){aiPlanCore(M,side,lvl,onlyUid,st);aiTerrain(M,side,onlyUid);aiGoals(M,side,onlyUid);return;}
   const save={};for(const k in st.aix){save[k]=AIX[k];AIX[k]=st.aix[k];}
-  try{aiPlanCore(M,side,lvl,onlyUid,st);}finally{Object.assign(AIX,save);}aiGoals(M,side,onlyUid);
+  try{aiPlanCore(M,side,lvl,onlyUid,st);}finally{Object.assign(AIX,save);}aiTerrain(M,side,onlyUid);aiGoals(M,side,onlyUid);
 }
 function aiPlanCore(M,side,lvl,onlyUid,st){
   const W=M.map.W,v=sideVision(M,side);remember(M,side,v);
@@ -2665,6 +2692,18 @@ function unitAbilities(u){const out=[],W=u.slots.M[0];if(W&&TRIG[W])out.push(['�
   else{for(const t of u.slots.S)if(t&&TRIG[t])out.push([REFN[t]||TRIG[t].n,trigDesc(u,t)]);for(const k of u.sk||[])if(SK[k])out.push([SK[k][0],SK[k][1]]);}
   return out;}
 // 敵や、動かせない味方の情報を見る（読むだけ）
+// 当たる見込み：移動先から届く相手ごとに、実際に当たる確率（実効命中）と威力の目安
+const twoRN=h=>{const q=clamp(h,0,100)/100;return q<=.5?2*q*q:1-2*(1-q)*(1-q);};
+function hitPreview(M,u){if(!M.pve)return[];const d=destOf(u),me={x:d[0],y:d[1],f:u.f,f2:u.f2},myN=u.path.length,myStc=!myN&&!u.chase?'wait':Math.round(pathCost(M,u)/MVX.step)>=RUNX.n?'run':'norm';
+  const out=[];for(const e of M.units){if(!e.alive||e.side==='P')continue;const ed=destOf(e),eu={x:ed[0],y:ed[1]};let best=null;
+    for(const p of profiles(u)){if(!p.r||p.k==='act')continue;const dd=Math.hypot(eu.x-me.x,eu.y-me.y);if(dd>p.r+1e-6||!inFanXY(me,eu.x,eu.y,p.arc,faceOf(me,p.sd))||(!p.homing&&!los(M.map,me.x,me.y,eu.x,eu.y)))continue;
+      const eSt=!e.path.length?'wait':e.path.length>=RUNX.n?'run':'norm';
+      let acc=58+p.acc+(u.tec-e.eva)*4+(hAt(M.map,me.x,me.y)>hAt(M.map,eu.x,eu.y)?8:0)+(STX.acc[myStc]||0)-(STX.eva[eSt]||0);
+      if(cellFlag(M,eu.x,eu.y)==='d'&&dd>TERX.darkR)acc-=TERX.darkAcc;if(isKai(e)&&u.kaiAcc)acc+=u.kaiAcc;
+      const hit=Math.round(twoRN(clamp(acc,10,95))*100),pw=Math.round(p.pw*DMG*(isKai(e)&&u.kaiMul?u.kaiMul:1)),cv=coverHit(M,eu,me);
+      if(!best||hit*pw>best.hit*best.pw)best={n:p.n,hit,pw,cv};}
+    if(best)out.push({e,...best});}
+  return out;}
 function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
   const role=own?(u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
   return `<div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge">${lbl(u)}</span><b>${u.name}</b><span class="src">${role}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
@@ -2728,6 +2767,7 @@ function renderCard(){
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
+      ${(()=>{const hp=hitPreview(M,u);return M.pve?`<div class="hitpv"><b>移動先から届く相手</b>${hp.length?hp.map(h=>`<p class="note">${h.e.name}：当たる見込み <b>${h.hit}%</b>・威力${h.pw}${h.cv?'（遮蔽で半分）':''}</p>`).join(''):'<p class="note">届く相手はいない（向き・射程・射線を確かめて）</p>'}</div>`:'';})()}
       <details class="skd"><summary>持っているもの（武器・スキル）</summary>${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</details>
     </div>
   </div>`;
@@ -3609,12 +3649,14 @@ const SCENARIOS=[{
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_narumi','来るぞ。……背中は見せるなよ']]},
       tips:{1:['npc_narumi','色のついたマスが、攻撃の届く範囲だ。中に入った奴は勝手に斬る。点線と矢印は、敵がこれからどう動いて、誰を狙うか。……先を読んで動け'],
-            2:['npc_narumi','構えを使い分けろ。「攻め」は強いが守りが薄い。「受け」は正面を固める。……妖気の鎧を剥がせば、あいつらは崩れる'],
+            2:['npc_narumi','動かずに待てば「待ち構え」で撃ち合いに強い。走り回れば無防備だ。……妖気の鎧を剥がせば、あいつらは崩れる'],
+            3:['npc_narumi','カードの下の「当たる見込み」を見ろ。届く相手と、当たる確率が出る。迷ったら、当たる方を撃て'],
             kg:['npc_narumi','覚悟が満ちたな。カードの「切り札」を押して構えろ。一発で流れが変わる']}},
     main:{map:'shrine',size:17,weather:'storm',turns:7,boss:'kai_oni',
       teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio','tai_in1'],cult:[]},
       names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'特異事案対策室',cult:'鳴海'},
       zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
+      tips:{1:['npc_narumi','盾の印の箱は遮蔽だ。陰に立てば、向こうからの攻撃は半分になる。暗い林からなら、遠くの奴には当たりにくい'],2:['npc_narumi','社の紫のところは境が薄い。あそこに立つ鬼は手強いぞ。……引きずり出せ']},
       barks:{start:[['npc_narumi','灯……今行く。――あんたは右を頼む'],['tai_washio','対策室だ。この区域は封鎖した。民間人ごと、まとめて処理する']],
         bossPhase:[['kai_oni','グ……ォォ……人ノ子ガ……喰ラウ……！']],
         bossDown:[['npc_narumi','……やったか。灯の気配が、戻ってくる……！']],
@@ -4354,6 +4396,13 @@ function startScenario(sid,cid){
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
+// やり直し用：戦闘の直前の状態を覚えておく（台本・ログなど関数や大きなものは除く）
+const SNAP_SKIP=['q','log','hub','tm','am','full','battleM','out','snap','typing','undo','lastBattle'];
+function snapScn(R){const o={};for(const k in R){if(SNAP_SKIP.includes(k)||typeof R[k]==='function')continue;o[k]=JSON.parse(JSON.stringify(R[k]??null));}return o;}
+function retryBattle(){const R=G.scn;if(!R||!R.lastBattle||!R.snap)return;
+  if(R.undo){const st=loadCustomStore(),i=st.chars.findIndex(x=>x.id===R.undo.id);if(i>=0){st.chars[i]=R.undo;saveCustomStore(st);registerCustom();}}
+  const lb=R.lastBattle,snap=R.snap;for(const k of Object.keys(R))if(!SNAP_SKIP.includes(k))delete R[k];Object.assign(R,JSON.parse(JSON.stringify(snap)));
+  R.snap=snap;R.lastBattle=lb;R.undo=null;R.out=null;R.done=0;R.inBattle=1;R.q=[];closeModal();startScnBattle(lb.key,lb.next);}
 /* ---- 会話劇の再生：1行ずつ。オート・早送り・ログ・中断 ---- */
 const VNX={type:22,auto:1500,autoPer:45};// 1文字の表示間隔（ミリ秒）・オートの待ち
 function storyRun(){
@@ -4365,7 +4414,7 @@ function storyRun(){
     if(it.bg){$('#stStage').className='vn '+it.bg.split(' ').map(x=>'bg-'+x).join(' ');continue;}
     if(it.set){it.set(R);continue;}
     if(it.if){const ok=it.if(R);R.q.unshift(...((ok?it.then:it.else)||[]));continue;}
-    if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);startScnBattle(it.battle,it.next);return;}
+    if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);R.lastBattle={key:it.battle,next:it.next};R.snap=snapScn(R);startScnBattle(it.battle,it.next);return;}
     if(it.result){scnResult();return;}
     if(it.choice){R.skip=false;showChoice(it);return;}
     if(it.ho){if(R.hoLeft==null)R.hoLeft=it.turns;R.hub=it;if(R.hoLeft<=0||hoList(R).every(h=>!hoAvail(R,h))){R.q=S.script[it.next].slice();continue;}R.skip=false;showHoHub(it);return;}
@@ -4513,7 +4562,7 @@ function scnResult(){
   const st=loadCustomStore(),c=st.chars.find(x=>x.id===R.cid);
   const SR=S.result?S.result(R,o):{cx:[],bond:''},cx=SR.cx||[];
   const cxGot=R.done?[]:codexUnlock(cx);
-  if(c&&!R.done){R.done=1;c.runs=(c.runs||0)+1;
+  if(c&&!R.done){R.undo=JSON.parse(JSON.stringify(c));R.done=1;c.runs=(c.runs||0)+1;
     {c.hist=c.hist||{};const h=c.hist[R.sid]=c.hist[R.sid]||{runs:0,clears:0};h.runs++;if(o.win)h.clears++;h.last=Object.assign({win:!!o.win},S.histFlags?S.histFlags(R,o):{});}
     if(o.fallenBeat&&M&&M.fallen){fallenSave(fallenList().filter(f=>f.id!==M.fallen));R.fallenBeat=1;}
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
@@ -4534,7 +4583,9 @@ function scnResult(){
     ${o.pcAlive&&c&&isKeiyaku(c)?`<div id="kariBox"><p class="${c.kari>=KRX.warn?'warnt':'note'}">借り ${kariBar(c.kari)}（このシナリオで+${R.kari||0}）</p>${c.kari>0&&!R.kariDone?`<p class="note">借りを返すか（代償 ${KRX.cost[c.sub]}）</p><div class="row"><button type="button" class="btn" id="kKeep">持ち越す</button><button type="button" class="btn pri grow" id="kPay">返す（借り-${KRX.pay}）</button></div>`:''}</div>`:''}
     ${bondTxt?`<p class="note">${bondTxt}。</p>`:''}${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（名簿で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
-  $('#mBtns').innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mOffice">名簿へ</button>';
+  const canRetry=!o.win&&o.pcAlive&&R.lastBattle&&R.snap;
+  $('#mBtns').innerHTML=(canRetry?'<button type="button" class="btn pri" id="mRetry">本戦からやり直す</button>':'')+'<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn'+(canRetry?'':' pri')+' grow" id="mOffice">名簿へ</button>';
+  if(canRetry)$('#mRetry').onclick=()=>{if(confirm('本戦の直前からやり直します（いまの結果と経験点は取り消し）'))retryBattle();};
   const leave=to=>{closeModal();G.M=null;G.scn=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';if(to==='office')openOffice();else{show('home');initHub();}};
   $('#mHome').onclick=()=>leave('home');$('#mOffice').onclick=()=>leave('office');
   if(rv)$('#mReplay').onclick=()=>{G.M=M;openReplay(M.rec,'result');};
