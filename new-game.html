@@ -275,6 +275,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .tchip.skX small{color:#ff9a7a}.tchip.skA small{color:#9fd8ff}
 .mkp small{display:block}
 .rankrow{gap:8px;align-items:center;margin-top:6px}
+.keisel{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
 .ultsel .wbtn small{margin-left:6px}
 .rankup{font-size:16px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
@@ -632,8 +633,8 @@ const SKILL={
   kemono:{n:'獣の一撃',cat:'aff',aff:'gojo',type:'X',trig:'kemono',uses:2,d:'近接の大威力'},
   juatsu:{n:'重圧の呪',cat:'aff',aff:'minzoku',type:'A',trig:'lead',uses:3,jutsu:1,d:'武器の攻撃が呪いをまとい、当てた相手の行動力を4削る'},
   tsuiseki:{n:'追跡札',cat:'aff',aff:'minzoku',type:'A',trig:'star',uses:3,jutsu:1,d:'当てた相手を、次のターンまで味方全員が見られる'},
-  senmon:{n:'専門知識',cat:'aff',aff:'minzoku',type:'P',mod:{weakKnow:1},d:'怪異の弱点が、戦闘の最初から分かる'},
-  fuji:{n:'封じの型',cat:'aff',aff:'minzoku',type:'P',mod:{kaiMul:1.2},d:'怪異への威力1.2倍'},
+  senmon:{n:'専門知識',cat:'aff',aff:'minzoku',type:'P',kei:1,d:'選んだ系統の怪異がいれば、弱点が戦闘の最初から分かる。その怪異の手がかりも調べやすい（+15%）'},
+  fuji:{n:'封じの型',cat:'aff',aff:'minzoku',type:'P',kei:1,d:'選んだ系統の怪異に、威力1.3倍・妖気の鎧を1.5倍削る'},
   reiatsu:{n:'霊圧',cat:'aff',aff:'keiyaku',type:'P',flags:['trionPress'],d:'術が守りに止められにくく、受けるダメージ-30%'},
   kyusho:{n:'急所狙い',cat:'aff',aff:'keiyaku',type:'P',flags:['vital'],d:'ダメージを与えると30%で戦闘不能にする'},
   keiyakuX:{n:'契約の力',cat:'aff',aff:'keiyaku',type:'X',trig:'keiyakuX',uses:1,d:'契約相手の力を借りた大威力の一撃'},
@@ -724,6 +725,12 @@ const CRX={base:4,per:1.5,gun:2,mul:1.5};// 会心率％＝base＋技術×per（
 const SENTE={mob:11};// 機動がこれ以上なら「先手」（同じカウントの撃ち合いで先に決まる）
 const JINX={kg:.03,heal:.5,sup:1};// 仁徳：覚悟の溜まり（1につき+3%）・回復量（1につき+0.5）
 const isQuick=u=>has(u,'quick')||(u.eva>=SENTE.mob&&u.side==='P'&&String(u.mid).startsWith('c_'));
+/* ---- 怪異の系統（研究会の「専門知識」「封じの型」で選ぶ。世界観.md 8-3） ---- */
+const KEI={oni:{n:'鬼',d:'人を喰らう力の怪異'},kemono:{n:'獣',d:'獣や妖怪の姿をとる怪異'},kami:{n:'神',d:'祀られ、あるいは忘れられた神々'},ma:{n:'魔',d:'取引と堕落の怪異。契約に呑まれた者も'},uwasa:{n:'噂',d:'語りだけでできた、形の定まらない怪異'}};
+const KAI_KEI={kai_oni:'oni',kai_kamaitachi:'kemono',kai_kama_s:'kemono',kai_nekomata:'kemono',kai_tengu:'kami',kai_fallen:'ma'};
+const KEIX={mul:1.3,shred:1.5,ho:15};
+const keiOf=u=>KAI_KEI[u&&u.mid]||null;
+const keiSkills=c=>(c.sk||[]).filter(k=>SKILL[k]&&SKILL[k].kei);
 /* ---- 所属の仕掛け（怪異に近い者ほど仕掛けがある：世界観.md 8-3・8-4） ---- */
 // 契約者の「借り」：シナリオをまたいで残り、10で怪異に呑まれる。返すと代償を払って-3
 const KRX={max:10,warn:9,pay:3,trig:{juka:1,kago:1,mazai:1,maekari:1},ult:2,fumi:3,taboo:2,hpPen:2,
@@ -755,6 +762,8 @@ function applyCharMods(M,R){
     if(m.armor){u.armorMax=u.armor=m.armor;}
     if(m.familiar)u.kamiTsukai=1;
     if(m.weakKnow&&M.weak)M.weak.known=true;
+    const kk=c.kei||{};u.fuinKei=(c.sk||[]).includes('fuji')?kk.fuji||null:null;
+    if((c.sk||[]).includes('senmon')&&kk.senmon&&M.weak&&M.units.some(e=>keiOf(e)===kk.senmon))M.weak.known=true;
     if(m.weakMul&&M.weak)M.weak.mul+=m.weakMul;
     // 使用回数（術スキルは霊力で増える）
     u.uses={};for(const k of c.sk||[]){const s=SKILL[k];if(!s||!s.trig||!s.uses)continue;u.uses[s.trig]=skillUses(k,c.p.sp+(m.sp||0),m);}
@@ -834,7 +843,7 @@ function migrateChar(c){
   if(Array.isArray(c.sk))c.sk=c.sk.map(k=>({fumitodo:'maekari',kamitsukai:'omiki'})[k]||k);
   if(!Array.isArray(c.sk)||c.sk.some(k=>!SKILL[k])){c.sk=(DEF_BUILD[c.aff]?DEF_BUILD[c.aff].sk.slice():[]);}
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
-  c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
+  c.kei=(c.kei&&typeof c.kei==='object')?c.kei:{};c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
   if(c.rank==null){const old=[0,20,50,100,170];c.rank=0;old.forEach((v,i)=>{if((c.total||0)>=v)c.rank=i;});}
   delete c.tech;delete c.M;delete c.S;c.unlW=c.unlW||[];return c;}
 const HELP=[];
@@ -1506,6 +1515,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   {const T=TRIG[P.t];if(T&&T.sneak&&!aw)pm*=T.sneak;}
   if(P.k==='shoot'&&a.jutsuPw)pm*=1+a.jutsuPw*.08;
   if(isKai(e)&&a.kaiMul)pm*=a.kaiMul;
+  if(a.fuinKei&&keiOf(e)===a.fuinKei)pm*=KEIX.mul;
   if(clingOn)pm*=1.2;
   const pw=P.pw*DMG*pm*weakMul(M,a,e,P);let blocked=0,gu=null;
   {const gs=(aw||cd)?guardVal(e,a,P):0,gc=cov?cov.g:0;
@@ -1526,7 +1536,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   let d=Math.max(0,Math.round(pw-blocked));
   // 崩し：妖気の鎧
   if(d>0&&e.armorMax){
-    if(e.armor>0){const wk=weakMul(M,a,e,P)>1;e.armor-=(d*(wk?BRX.weakShred:1)+BRX.hitShred)*(P.ult?BRX.ultShred:1)*(P.ultBreak?99:1)*((TRIG[P.t]&&TRIG[P.t].shred)||1);if(!P.ult)d=Math.max(1,Math.round(d*BRX.armorMul));
+    if(e.armor>0){const wk=weakMul(M,a,e,P)>1;e.armor-=(d*(wk?BRX.weakShred:1)+BRX.hitShred)*(P.ult?BRX.ultShred:1)*(P.ultBreak?99:1)*(a.fuinKei&&keiOf(e)===a.fuinKei?KEIX.shred:1)*((TRIG[P.t]&&TRIG[P.t].shred)||1);if(!P.ult)d=Math.max(1,Math.round(d*BRX.armorMul));
       if(e.armor<=0){e.armor=0;e.broken=1;e.cur=0;e.path=[];e.chase=null;r.brk=1;ev.push({k:'break',uid:e.uid,side:e.side,by:a.uid});}}
     else if(e.broken||e.stunNow)d=Math.round(d*BRX.brokenMul);}
   if(d>0&&d<99){if(has(e,'trionPress'))d*=TPX.body;if(has(e,'snMaster'))d*=AZX.body;}
@@ -3192,8 +3202,14 @@ function randomChar(){const affs=Object.keys(AFF),aff=affs[Math.floor(Math.rando
   c.w=AFF[aff].w[Math.floor(Math.random()*AFF[aff].w.length)];
   const pool=skillPool(c);for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
   // 攻撃スキルかアクティブを1つは入れる
-  const act=pool.find(k=>SKILL[k].type!=='P');c.sk=[act,...pool.filter(k=>k!==act)].slice(0,RANKX.slots[0]);return c;}
+  const act=pool.find(k=>SKILL[k].type!=='P');c.sk=[act,...pool.filter(k=>k!==act)].slice(0,RANKX.slots[0]);
+  const ks=Object.keys(KEI);c.kei={};for(const k of keiSkills(c))c.kei[k]=ks[Math.floor(Math.random()*ks.length)];return c;}
+// 系統を選ぶボタン。保存済みで系統が決まっていれば、表示だけ
+function keiPick(c,k){const saved=chars().find(x=>x.id===c.id),lock=saved&&saved.kei&&KEI[saved.kei[k]]&&(saved.sk||[]).includes(k);const v=c.kei&&c.kei[k];
+  if(lock)return `<p class="note keisel">系統：<b>${KEI[v].n}</b>（変えるには、忘れて覚え直す）</p>`;
+  return `<div class="keisel"><span class="note">${SKILL[k].n}の系統：</span>${Object.entries(KEI).map(([x,o])=>`<button type="button" class="btn sm" data-kei="${k}:${x}" aria-pressed="${v===x}" title="${o.d}">${o.n}</button>`).join('')}</div>${v?'':'<p class="note warnt">系統を選んでください（保存すると変えられない）</p>'}`;}
 function charWarn(c){const w=[];
+  for(const k of keiSkills(c))if(!(c.kei&&KEI[c.kei[k]]))w.push(`${SKILL[k].n}の系統を選んでください`);
   if(!c.name)w.push('名前を入れてください');
   if(!c.w||!TRIG[c.w])w.push('武器を選んでください');
   if(c.sk.length>slotsOf(c))w.push(`スキルは${slotsOf(c)}つまでです`);
@@ -3220,7 +3236,7 @@ function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
     ${c.sub==='matsuri'?`<span class="note">神の使い ${'◆'.repeat(c.tsutome||0)}${'◇'.repeat(TSX.max-(c.tsutome||0))}（務めを果たすと強くなる）</span>`:''}
     <span class="note">${MK_P.map(([k,n])=>`${n}${c.p[k]}`).join(' ')}</span>
     <span class="note">武器：${W?W.n:'なし'}</span>
-    <span class="skills">スキル：${(c.sk||[]).map(k=>SKILL[k]?SKILL[k].n:k).join('・')||'なし'}</span>
+    <span class="skills">スキル：${(c.sk||[]).map(k=>SKILL[k]?SKILL[k].n+(SKILL[k].kei&&c.kei&&KEI[c.kei[k]]?`（${KEI[c.kei[k]].n}）`:''):k).join('・')||'なし'}</span>
     <span class="note">出撃 ${c.runs||0}回・成功 ${c.clears||0}回</span></div></div>`;}
 function renderOffice(){
   const B=$('#oBody'),Fo=$('#oFoot');oMsg(OF.msg);
@@ -3273,7 +3289,7 @@ function renderOffice(){
   h+=`<div class="card"><div class="row"><b class="grow">スキル</b><span class="num">${c.sk.length}／${slots}枠（${rankName(c)}）</span></div>
     <p class="note">${isNew?`作成時は${slots}つまで選べる。`:`汎用は${skillCost('ganken')}点・流派は${skillCost('seiatsu')}点・下位流派は${skillCost('iai')}点で覚えられる（枠は階級で増える。覚えたスキルをタップすると忘れる）。`}「発動」「攻撃」は1戦闘ごとの回数制。「攻撃」は武器と同時に撃つ。</p>
     ${grp('gen','汎用')}${grp('aff','流派：'+a.n)}${grp('sub','下位流派：'+(a.subs[c.sub]?a.subs[c.sub].n:''))}
-    <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SKILL[k].n}</b>（${skTag(k)}）：${SKILL[k].d}</p>`).join('')}</div></div>`;
+    <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SKILL[k].n}</b>（${skTag(k)}）：${SKILL[k].d}</p>${SKILL[k].kei?keiPick(c,k):''}`).join('')}</div></div>`;
   // 切り札：効果を選び、自分で名前を付ける（いつでも無料で変えられる）
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
   h+=`<div class="card"><div class="row"><b class="grow">切り札</b><span class="note">覚悟が満ちたら1回</span></div>
@@ -3296,6 +3312,7 @@ function renderOffice(){
     renderOffice();};
   for(const b of B.querySelectorAll('[data-w]'))b.onclick=()=>{c.w=b.dataset.w;renderOffice();};
   if($('#oRank'))$('#oRank').onclick=()=>{const nc=nextRankCost(c);if(nc==null||c.exp<nc)return;const r0=rankName(c);c.exp-=nc;c.rank=rankOf(c)+1;sfx('ult');oMsg(`昇格！ ${r0} → ${rankName(c)}（スキル枠が${slotsOf(c)}つに。保存で確定）`);renderOffice();};
+  for(const b of B.querySelectorAll('[data-kei]'))b.onclick=()=>{const[k,x]=b.dataset.kei.split(':');c.kei=c.kei||{};c.kei[k]=x;sfx('ui');renderOffice();};
   for(const b of B.querySelectorAll('[data-ult]'))b.onclick=()=>{c.ult.t=b.dataset.ult;sfx('ui');renderOffice();};
   $('#oUltN').oninput=e=>{c.ult.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-unl]'))b.onclick=()=>{if(c.exp<XP.eq)return;c.exp-=XP.eq;c.unlW=[...(c.unlW||[]),b.dataset.unl];oMsg(`${TRIG[b.dataset.unl].n}を習得（保存で確定）`);renderOffice();};
@@ -3303,7 +3320,7 @@ function renderOffice(){
     if(isNew){if(c.sk.includes(k))c.sk=c.sk.filter(x=>x!==k);else if(c.sk.length<slots)c.sk.push(k);else{oMsg(`スキルは${slots}つまでです`);return;}}
     else{const cost=skillCost(k);if(c.exp<cost||c.sk.length>=slots)return;c.sk.push(k);c.exp-=cost;oMsg(`${SKILL[k].n}を覚えた（保存で確定）`);}
     renderOffice();};
-  for(const b of B.querySelectorAll('[data-forget]'))b.onclick=()=>{const k=b.dataset.forget;if(!confirm(`${SKILL[k].n}を忘れます（経験点は戻りません）`))return;c.sk=c.sk.filter(x=>x!==k);renderOffice();};
+  for(const b of B.querySelectorAll('[data-forget]'))b.onclick=()=>{const k=b.dataset.forget;if(!confirm(`${SKILL[k].n}を忘れます（経験点は戻りません）`))return;c.sk=c.sk.filter(x=>x!==k);if(c.kei)delete c.kei[k];renderOffice();};
   $('#oCancel').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};
   if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（名簿から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
   $('#oSave').onclick=()=>{const w=charWarn(c);if(isNew&&tot>XP.createCap)w.push(`能力の合計が${XP.createCap}を超えています`);if(w.length){oMsg(w[0]);return;}
@@ -3734,7 +3751,7 @@ function renderCodex(){
    ・開け方で戦闘が変わる（敵の弱点・鎧・増援・裏切りの有無） */
 const HOX={base:60,mid:7,per:6,min:15,max:95};
 // 成功率：能力＋補正。絆が深いほど打ち明けてもらいやすい（bondK）
-const hoChance=(c,h,R)=>{const m=skillMods(c);return clamp(Math.round(HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.bondK&&R?R.bond*h.bondK:0)+(h.stat==='jin'?(m.invJin||0):0)+(h.risk?(m.invRisk||0):0)),HOX.min,HOX.max);};
+const hoChance=(c,h,R)=>{const m=skillMods(c);return clamp(Math.round(HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.bondK&&R?R.bond*h.bondK:0)+(h.stat==='jin'?(m.invJin||0):0)+(h.risk?(m.invRisk||0):0)+((c.sk||[]).includes('senmon')&&c.kei&&c.kei.senmon&&KAI_KEI['kai_'+h.who]===c.kei.senmon?KEIX.ho:0)),HOX.min,HOX.max);};
 const WEAKS=[{kinds:['blade'],label:'刃物（近接武器）'},{kinds:['shoot'],label:'術（符）'},{kinds:['gun','snipe'],label:'銃弾'}];
 const HOS={
   ep1:[
