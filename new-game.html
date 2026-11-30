@@ -361,7 +361,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <div id="planPanel" class="scr">
     <div class="chips" id="chips"></div>
     <div class="card" id="uCard"></div>
-    <div class="row"><button type="button" class="btn" id="bAutoAll">全員おまかせ</button><button type="button" class="btn pri grow" id="bGo">行動開始</button></div>
+    <div class="row"><button type="button" class="btn" id="bAutoAll">全員おまかせで開始</button><button type="button" class="btn pri grow" id="bGo">行動開始</button></div>
   </div>
   <div id="execPanel" class="scr" hidden>
     <div class="row"><span class="num" id="eTick">0/15</span><span class="note grow">カウント</span><button type="button" class="btn sm" id="bSpeed">早送り</button></div>
@@ -1755,6 +1755,8 @@ function startTurn(M){
     // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
     for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,text:b.msg||'……悪いな'});}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
+  // プレイヤーの駒：スキルは毎ターン選び直す（選ばなければ使わない）。切り札も同じ
+  for(const u of M.units){if(!u.alive||u.side!=='P'||M.sim)continue;if(u.uses&&u.sub&&u.uses[u.sub]!=null)u.sub=null;u.ultOn=false;}
   for(const u of M.units){if(!u.alive)continue;if(u.broken){u.broken=0;u.stunNow=1;}else if(u.stunNow){u.stunNow=0;u.armor=Math.round(u.armorMax*BRX.regen);}if(u.stunNow)u.cur=0;}
   for(const u of M.units){if(!u.alive)continue;if(!u.stance)u.stance='grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='atk';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
     const W=TRIG[u.slots.M[0]];u.reloading=0;if(W&&W.ammo){if(u.ammo==null)u.ammo=W.ammo;if(u.ammo<=0){u.ammo=W.ammo;u.cur=Math.max(0,u.cur-AMX.reload);u.reloading=1;}}}
@@ -2585,7 +2587,6 @@ function renderCard(){
     <div class="ubtns">
       <button type="button" class="btn sm" id="uStay">ここで待機</button>
       ${hasT(u,'dummy')?`<button type="button" class="btn sm" id="uDummy" aria-pressed="${ui.mode==='dummy'}">${ui.mode==='dummy'?'置くマスをタップ…（もう一度押すと終了）':`囮設置（このターン ${u.dmPlan.length}/2）`}</button>`:''}
-      <div class="row2"><button type="button" class="btn sm" id="uPoint" aria-pressed="${!!u.point||ui.mode==='point'}">${u.point?'地点攻撃を解除':ui.mode==='point'?'マスをタップ…':'地点攻撃'}</button><button type="button" class="btn sm" id="uEsc" aria-pressed="${!!u.escort||ui.mode==='escort'}">${u.escort?'護衛を解除':ui.mode==='escort'?'味方をタップ…':'護衛'}</button></div>
       <button type="button" class="btn sm" id="uAuto">このユニットをおまかせ</button>
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
@@ -2617,8 +2618,8 @@ function renderCard(){
     ui.touched[u.uid]=1;renderCard();renderChips();draw();};
   $('#uStay').onclick=()=>{u.path=[];u.chase=null;u.escort=null;ui.touched[u.uid]=1;renderCard();renderChips();draw();};
   if($('#uDummy'))$('#uDummy').onclick=()=>{ui.mode=ui.mode==='dummy'?null:'dummy';if(ui.mode)ui.msg='囮を置くマスをタップ（自分から5マス以内・2個まで。置いたマスをもう一度タップで取り消し）';renderCard();draw();};
-  $('#uPoint').onclick=()=>{if(u.point){u.point=null;ui.mode=null;}else if(ui.mode==='point')ui.mode=null;else{ui.mode='point';ui.msg='撃ちたいマスをマップでタップ（敵がそのマスに入ったときに撃つ）';}ui.touched[u.uid]=1;renderCard();draw();};
-  $('#uEsc').onclick=()=>{if(u.escort){u.escort=null;ui.mode=null;}else if(ui.mode==='escort')ui.mode=null;else{ui.mode='escort';ui.msg='守る味方をマップでタップ';}ui.touched[u.uid]=1;renderCard();draw();};
+  if($('#uPoint'))$('#uPoint').onclick=()=>{if(u.point){u.point=null;ui.mode=null;}else if(ui.mode==='point')ui.mode=null;else{ui.mode='point';ui.msg='撃ちたいマスをマップでタップ（敵がそのマスに入ったときに撃つ）';}ui.touched[u.uid]=1;renderCard();draw();};
+  if($('#uEsc'))$('#uEsc').onclick=()=>{if(u.escort){u.escort=null;ui.mode=null;}else if(ui.mode==='escort')ui.mode=null;else{ui.mode='escort';ui.msg='守る味方をマップでタップ';}ui.touched[u.uid]=1;renderCard();draw();};
   $('#uAuto').onclick=()=>{aiPlan(M,'P',2,u.uid);ui.touched[u.uid]=1;ui.dj=dijkstra(M,u);renderCard();renderChips();draw();};
 }
 const destOf=u=>u.path.length?u.path[u.path.length-1]:[u.x,u.y];
@@ -4070,7 +4071,7 @@ function hoPick(h,c){
 function bindBattle(){
   $('#cv').addEventListener('click',onBoardTap);
   $('#bGo').onclick=execute;
-  $('#bAutoAll').onclick=()=>{const M=G.M;if(M.phase!=='plan')return;aiPlan(M,'P',2);for(const u of M.units)if(u.side==='P')ui.touched[u.uid]=1;const s=ui.sel&&byId(M,ui.sel);ui.dj=s?dijkstra(M,s):null;renderChips();renderCard();draw();};
+  $('#bAutoAll').onclick=()=>{const M=G.M;if(M.phase!=='plan')return;aiPlan(M,'P',2);for(const u of M.units)if(u.side==='P'){ui.touched[u.uid]=1;if(u.uses&&!u.sub){const a=aiPickAct(M,u);if(a)u.sub=a;}}sfx('ui');execute();};// 全員の行動をCPUに任せて、そのまま始める（スキル・切り札もCPUが判断）
   $('#bSpeed').onclick=()=>{ui.speed=ui.speed>1?1:3;$('#bSpeed').textContent=ui.speed>1?'通常速度':'早送り';};
   $('#bQuit').onclick=()=>{if(G.scn&&!confirm('撤退して依頼を放棄します（経験点なし・ロストなし）。よろしいですか？'))return;stopTimer();ui.anim=null;G.M=null;G.scn=null;show('home');initHub();};
   window.addEventListener('resize',()=>{if(G.M&&G.scr==='battle'){sizeCanvas();draw();}});
