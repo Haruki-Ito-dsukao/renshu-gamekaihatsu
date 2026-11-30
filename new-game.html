@@ -2725,7 +2725,7 @@ function uShakeOff(uid,cs){const s=FX.ushake[uid];if(!s)return[0,0];const k=(fxN
 // 顔アイコン：立ち絵の顔のあたりを丸く切り抜く
 const IMG={};
 // 立ち絵ごとの顔の位置（作ったキャラは立ち絵で決まる）
-const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.6,cy:.12,s:.15}};
+const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.46,cy:.12,s:.16}};
 const FACE={kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
 function faceImg(mid){const src=PORT[mid];if(!src)return null;let im=IMG[src];
   if(!im){im=new Image();im.onload=()=>{if(G.M&&G.scr==='battle')draw();};im.src=src;IMG[src]=im;}
