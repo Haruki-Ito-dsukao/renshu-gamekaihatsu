@@ -280,7 +280,11 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .mkp small{display:block}
 .rankrow{gap:8px;align-items:center;margin-top:6px}
 .keisel{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:2px 0 8px}
-.chip.ward,.chip.ally{opacity:.85;border-style:dashed;cursor:default}
+.chip.ward,.chip.ally{opacity:.85;border-style:dashed}
+.chip.foe{opacity:.9}
+.chipsep{align-self:center;font-size:11px;color:var(--warn);padding:0 2px 0 6px;white-space:nowrap}
+.skd summary{font-size:12px;color:var(--warn);cursor:pointer;margin:4px 0}
+.sksel{margin:2px 0 4px}
 .chip.ward .lb{color:var(--warn)}
 .rules .rl{font-weight:700;color:var(--warn);margin:10px 0 4px}
 .rules ul{padding-left:1.2em;margin:4px 0}
@@ -2595,8 +2599,10 @@ function renderChips(){
   const M=G.M;const us=M.units.filter(ctl);
   $('#chips').innerHTML=us.map(u=>{const c=pathCost(M,u);const set=u.path.length||ui.touched[u.uid];
     return `<button type="button" class="chip${set?' set':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.ap-c}</span></button>`;}).join('')+
-    M.units.filter(u=>u.side==='P'&&u.alive&&(u.ward||u.aiAlly)).map(u=>`<span class="chip ${u.ward?'ward':'ally'}" title="${u.ward?'守る相手（動かせない）':'CPUが動かす味方'}"><span class="lb">${u.ward?'守':'味'}${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.hp}</span></span>`).join('');
-  for(const b of document.querySelectorAll('#chips .chip'))b.onclick=()=>selectUnit(b.dataset.u);
+    M.units.filter(u=>u.side==='P'&&u.alive&&(u.ward||u.aiAlly)).map(u=>`<button type="button" class="chip ${u.ward?'ward':'ally'}" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" title="${u.ward?'守る相手（動かせない）':'CPUが動かす味方'}"><span class="lb">${u.ward?'守':'味'}${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.hp}</span></button>`).join('')+
+    `<span class="chipsep">敵</span>`+M.units.filter(u=>u.alive&&u.side!=='P').map(u=>`<button type="button" class="chip foe" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" style="border-color:${shex(u.side)}" title="${u.name}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%;background:${shex(u.side)}"></i></span><span class="ap">${u.hp}</span></button>`).join('');
+  for(const b of document.querySelectorAll('#chips .chip[data-u]'))b.onclick=()=>{ui.inspect=null;selectUnit(b.dataset.u);};
+  for(const b of document.querySelectorAll('#chips .chip[data-ins]'))b.onclick=()=>{ui.inspect=ui.inspect===b.dataset.ins?null:b.dataset.ins;sfx('ui');renderChips();renderCard();};
   const sel=document.querySelector('#chips .chip[aria-pressed="true"]'),box=$('#chips');
   if(sel&&(sel.offsetLeft<box.scrollLeft||sel.offsetLeft+sel.offsetWidth>box.scrollLeft+box.clientWidth))box.scrollLeft=sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2;
 }
@@ -2604,9 +2610,31 @@ function selectUnit(uid){const M=G.M;if(ui.sel!==uid){ui.msg=null;ui.mode=null;u
 // マップが画面より広いときは、選んだ隊員が見える位置まで横にスクロールする
 function boardFocus(u){const b=$('#board');if(!b||b.scrollWidth<=b.clientWidth+2)return;const cs=ui.cs,px=u.x*cs+cs/2+6,l=b.scrollLeft,w=b.clientWidth;
   if(px<l+cs*2||px>l+w-cs*2)b.scrollTo({left:Math.max(0,px-w/2),behavior:'smooth'});}
+// スキル（トリガー）の効果の説明：作ったキャラのスキル表 → 武器・技の説明 の順に探す
+const SKBYTRIG={};for(const k in SKILL)if(SKILL[k].trig&&!SKBYTRIG[SKILL[k].trig])SKBYTRIG[SKILL[k].trig]=SKILL[k];
+function trigDesc(u,t){if(!t)return'';if(t==='shokan')return`${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回`;
+  const s=SKBYTRIG[t];if(s)return s.d;if(TDESC[t])return TDESC[t];if(WDESC[t])return WDESC[t];const T=TRIG[t];
+  if(T&&T.k==='shield')return'正面からの攻撃を減らす（受けの構えと重なる）';return T?T.n:'';}
+// その駒の持っているもの（武器・スキル・特技）を、名前と効果の組で並べる
+function unitAbilities(u){const out=[],W=u.slots.M[0];if(W&&TRIG[W])out.push(['武器：'+TRIG[W].n,WDESC[W]||TDESC[W]||'']);
+  if(u.skillNames&&u.skillNames.length){for(const n of u.skillNames){const s=Object.values(SKILL).find(x=>x.n===n);out.push([n,n==='召喚'?trigDesc(u,'shokan'):s?s.d:'']);}}
+  else{for(const t of u.slots.S)if(t&&TRIG[t])out.push([REFN[t]||TRIG[t].n,trigDesc(u,t)]);for(const k of u.sk||[])if(SK[k])out.push([SK[k][0],SK[k][1]]);}
+  return out;}
+// 敵や、動かせない味方の情報を見る（読むだけ）
+function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
+  const role=own?(u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
+  return `<div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge">${lbl(u)}</span><b>${u.name}</b><span class="src">${role}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
+    ${u.mid===M.boss?'<p class="note warnt">親玉：倒すと勝ち。HPが半分を切ると本性を現して強くなる</p>':''}
+    ${u.armorMax?`<p class="note">妖気の鎧 ${Math.max(0,Math.round(u.armor))}／${u.armorMax}${u.stunNow?'（崩れて動けない）':''}　鎧があるうちはダメージが減る。削り切ると崩れる</p>`:''}
+    ${kk?`<p class="note">系統：${KEI[kk].n}（${KEI[kk].d}）</p>`:''}
+    ${!own&&M.phase==='plan'?`<p class="note">行動予定：${t&&t.alive?`${t.name}を狙っている`:'様子を見ている'}</p>`:''}
+    <div class="abil">${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</div>
+    <p class="stats">行動力${u.ap} 攻${u.atk} 防${u.def} 回${u.eva+(u.evaB||0)} 技${u.tec} 霊力${u.tr}</p>
+    <button type="button" class="btn sm" id="insBack">閉じる</button>`;}
 function renderCard(){
   const M=G.M,el=$('#uCard');
   if(ui.msg){clearTimeout(ui.msgT);ui.msgT=setTimeout(()=>{ui.msg=null;if(G.M&&G.M.phase==='plan')renderCard();},2800);}
+  {const iu=ui.inspect&&byId(M,ui.inspect);if(iu&&iu.alive){el.innerHTML=renderInspect(M,iu);$('#insBack').onclick=()=>{ui.inspect=null;renderChips();renderCard();};return;}ui.inspect=null;}
   const u=ui.sel&&byId(M,ui.sel);
   if(!u||!u.alive){el.innerHTML='<p class="hint">マップ上の味方（朱）をタップして指示を出します。</p>';return;}
   const cost=pathCost(M,u),left=u.ap-cost;
@@ -2640,7 +2668,7 @@ function renderCard(){
   <div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':u.familiar?(u.famKind||'式神'):'相棒'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
   <div class="apline">行動力 <b>${u.ap}</b>${u.leadNow&&M.phase==='plan'?` <span class="neg">（重圧で-${u.leadNow}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 攻撃・防御に <b class="${left<2?'neg':''}">${left}</b>${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
-  ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div>`:''}
+  ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div><p class="note sksel">${u.sub&&sC.includes(u.sub)?`<b>${REFN[u.sub]||TRIG[u.sub].n}</b>（このターンに使う）：${trigDesc(u,u.sub)}`:'スキルは、選んだターンだけ使う。'}</p><details class="skd"><summary>スキルの効果を見る</summary>${sC.map(t=>`<p class="note"><b>${REFN[t]||TRIG[t].n}</b>：${trigDesc(u,t)}</p>`).join('')}</details>`:''}
   ${(()=>{const k=Math.round(u.kg||0),ready=k>=100,n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'}</small></button></div></div>`;})()}
   ${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ULTT[ultType(u)].d}</p>`:''}
   <div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>
@@ -2656,7 +2684,7 @@ function renderCard(){
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
-      ${u.skillNames&&u.skillNames.length?`<p class="skills">スキル：${u.skillNames.join('・')}</p>`:u.sk.length?`<p class="skills">${u.sk.map(s=>`${SK[s][0]}：${SK[s][1]}`).join('<br>')}</p>`:''}
+      <details class="skd"><summary>持っているもの（武器・スキル）</summary>${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</details>
     </div>
   </div>`;
   for(const b of el.querySelectorAll('.tchip'))b.onclick=()=>{
