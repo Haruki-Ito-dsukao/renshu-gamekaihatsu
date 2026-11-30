@@ -287,6 +287,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .gloss dl{margin:0 0 6px}
 .gloss dt{font-weight:700;margin-top:6px}
 .gloss dd{margin:2px 0 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}
+.archead{margin:14px 2px 6px;display:flex;flex-direction:column;gap:2px}
+.archead b{font-size:17px;color:var(--warn)}
 .ultsel{display:grid;gap:6px;margin:6px 0}
 .ultsel .wbtn small{margin-left:6px}
 .rankup{font-size:16px;color:var(--warn);border:1px solid var(--warn);border-radius:8px;padding:8px 10px;animation:popin .6s cubic-bezier(.2,1.6,.4,1)}
@@ -3437,7 +3439,7 @@ const INTRO1={
 const SL=(w,f,t)=>({w,f,t});// 台詞（w=人物、f=表情、t=文。w が null ならナレーション）
 const NR=t=>({t});
 const SCENARIOS=[{
-  id:'ep1',n:'第1話　雨宮町の神隠し',type:'1本道',diff:'★☆☆',
+  id:'ep1',arc:'灯籠編',n:'第1話　雨宮町の神隠し',type:'1本道',diff:'★☆☆',
   hubText:'神社へ向かう前に',
   party:{PC:['npc_narumi'],'PC+':['npc_narumi','npc_suzu']},
   weakMids:['kai_oni','kai_kamaitachi','kai_tengu','kai_kama_s'],
@@ -3602,7 +3604,7 @@ const INTRO2={
   def:'宵宮に頼まれて、事務所の猫又と商店街へ向かった。',
 };
 SCENARIOS.push({
-  id:'ep2',n:'第2話　狐の嫁入り',type:'対立型',diff:'★★☆',
+  id:'ep2',arc:'灯籠編',n:'第2話　狐の嫁入り',type:'対立型',diff:'★★☆',
   d:'晴れているのに雨が降る商店街。百年に一度の狐の嫁入りが、今夜、この世に出てくる。行列と、対策室と、もうひとつの影。',
   goal:'花嫁の玉藻前を倒す。商店街の灯籠を守れば、結末が変わる',
   hubText:'行列が出る前に',
@@ -3800,7 +3802,7 @@ const INTRO3={
 // 三枝の正体を現す（寝返り＋姿が変わる）
 function saegusaReveal(M,u,kuonUid){u.ward=0;u.disguise=0;if(u.armorSave){u.armorMax=u.armorSave;u.armor=u.armorMax;}u.portMid='kai_kaeribito';u.name='帰り人（三枝）';u.goalU=kuonUid;}
 SCENARIOS.push({
-  id:'ep3',n:'第3話　送り火の残り火',type:'協力型',diff:'★★★',
+  id:'ep3',arc:'灯籠編',n:'第3話　送り火の残り火',type:'協力型',diff:'★★★',
   d:'十年前、異界から帰ってきたのは三人。その一人が、喉を裂かれて死んでいた。残る二人を守れ。……対策室と、手を組んで。',
   goal:'生還者の久遠を守りきり、生還者を狙う怪異を倒す。久遠が倒れたら失敗',
   hubText:'夜が来る前に',
@@ -3960,7 +3962,7 @@ Object.assign(ARMOR,{kai_otake:30,kai_doji:9});
 Object.assign(KAI_KEI,{kai_otake:'oni',kai_doji:'oni'});
 const BONDW={guard:2};// これ以上なら、鷲尾がかばってくれる
 SCENARIOS.push({
-  id:'ex1',n:'単発　大嶽丸討伐',type:'討伐（単発）',diff:'★★☆',
+  id:'ex1',arc:'単発',n:'大嶽丸討伐',type:'討伐（単発）',diff:'★★☆',
   d:'港の工業地区で、作業員が三人、行方を絶った。対策室の鷲尾から、討伐の協力を頼まれる。……相手は、三年前に第二班を潰した大鬼だという。',
   goal:'大鬼・大嶽丸を討つ。対策室の鷲尾と、隊員二人が一緒に戦う',
   hubText:'突入の前に',
@@ -4034,12 +4036,16 @@ SCENARIOS.push({
 });
 
 /* ---- シナリオの選択 ---- */
+// 編：つながった物語の流れ。別の流れを足すときは、新しい名前の編にする（「単発」は1話で完結する話）
+const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。第1話から順に遊ぶと、話のつながりが分かる。','単発':'1話で完結する話。どのキャラクターでも、気軽に遊べる。'};
+const scnTitle=S=>`${S.arc||'単発'}　${S.n}`;
 function openScnList(){
   show('scn');const alive=chars().filter(c=>!c.lost);
-  $('#scList').innerHTML=SCENARIOS.map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
+  const arcs=[...new Set(SCENARIOS.map(S=>S.arc||'単発'))];
+  $('#scList').innerHTML=arcs.map(a=>`<div class="archead"><b>${a}</b><span class="note">${ARCS[a]||''}</span></div>`+SCENARIOS.filter(S=>(S.arc||'単発')===a).map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
     <p class="note">${S.d}</p><p class="note">目標：${S.goal}</p>
     ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map((c,i)=>`<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${i===0}"><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${AFF[c.aff].n}${isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`).join('')}</div></div>
-    <button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')+
+    <button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')).join('')+
     '<p class="note">シナリオは、どれから遊んでもよい。</p>';
   for(const b of document.querySelectorAll('.pcpick'))b.onclick=()=>{for(const x of document.querySelectorAll(`.pcpick[data-s="${b.dataset.s}"]`))x.setAttribute('aria-pressed',x===b);};
   for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const p=document.querySelector(`.pcpick[data-s="${b.dataset.go}"][aria-pressed="true"]`);if(p)startScenario(b.dataset.go,p.dataset.id);};
@@ -4086,7 +4092,7 @@ function showLine(it){
   const R=G.scn,S=scnDef(),txt=it.t.replace(/\{pc\}/g,R.pcName),who=it.w?CAST[it.w]:null;
   if(it.w&&PROFILE[it.w]&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
     if(!R.skip){const img=$('#stImg');img.src=who.img(it.f);img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
-  $('#stKick').textContent=S.n;
+  $('#stKick').textContent=scnTitle(S);
   $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
   $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
   R.log.push([who?who.n:'',txt]);
@@ -4211,9 +4217,9 @@ function scnResult(){
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
     if(o.pcAlive&&c.sub==='matsuri'&&R.req){const lv=c.tsutome||0;c.tsutome=clamp(lv+(o.reqOk?1:-1),0,TSX.max);R.tsu=[o.reqOk,lv,c.tsutome];}
     if(o.pcAlive){c.exp+=o.exp;c.total=(c.total||0)+o.exp;if(o.win)c.clears=(c.clears||0)+1;const nc=nextRankCost(c);if(nc!=null&&c.exp>=nc)R.rankUp=[AFF[c.aff].ranks[rankOf(c)+1],nc,RANKX.slots[rankOf(c)+1]];}
-    else{c.lost=true;c.lostIn=S.n+(o.nomare?'（借りに呑まれた）':'');c.lostAt=Date.now();}
+    else{c.lost=true;c.lostIn=scnTitle(S)+(o.nomare?'（借りに呑まれた）':'');c.lostAt=Date.now();}
     saveCustomStore(st);registerCustom();}
-  $('#mKick').textContent=S.n;
+  $('#mKick').textContent=scnTitle(S);
   const m=$('#mRes');m.textContent=o.nomare?'呑まれた':!o.pcAlive?'ロスト':o.win?'依頼達成':'依頼失敗';m.className='mres '+(!o.pcAlive?'L':o.win?'W':'D');
   const bondTxt=SR.bond||'';
   $('#mBody').innerHTML=`${o.rescued?`<p class="warnt">倒れた${c?esc(c.name):''}を、${esc(o.rescuer)}が担いで連れ帰った。（重傷：経験点は半分）</p>`:''}
