@@ -1725,6 +1725,7 @@ const aliveN=(M,s)=>M.units.filter(u=>u.alive&&u.side===s).length;
 const BETX={hes:2,heal:.25};
 function startTurn(M){
   M.tick=0;M.phase='plan';
+  if(M.revealFoes)for(const e of M.units)if(e.alive&&e.side!=='P'){e.mark=e.mark||{};e.mark.P=M.turn;}// チュートリアル：敵の位置を見せる
   for(const u of M.units){if(u.tmp){for(const[k,v]of u.tmp)u[k]-=v;u.tmp=null;}}
   for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){const from=u.side;u.side=b.to;u.f2=u.f;u.atk=Math.max(1,u.atk-BETX.hes);
     // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
@@ -2712,7 +2713,7 @@ function closeModal(){$('#modal').hidden=true;}
 const FXC={impact:.42,hs:{base:40,perDmg:10,max:200,kill:230,ult:280,brk:240},
   ushake:{dur:240,amp:.2},lunge:.32,
   scr:{s:{amp:2.5,dur:140,xy:0},m:{amp:5,dur:230,xy:1},l:{amp:9,dur:360,xy:1}},
-  cut:{base:1300,perChar:80,max:4800,fast:.75},rain:120};// カットインの表示時間＝base＋1文字ごとにperChar（早送り中はfast倍）
+  fade:450,cut:{base:1300,perChar:80,max:4800,fast:.75},rain:120};// カットインの表示時間＝base＋1文字ごとにperChar（早送り中はfast倍）
 const FX={parts:[],shake:null,flash:null,ushake:{},loop:false};
 const fxNow=()=>performance.now();
 function fxAdd(o){o.t0=o.t0||fxNow();FX.parts.push(o);}
@@ -2754,7 +2755,7 @@ function impactFX(an){
         const crit=e.vital||e.stealth||e.ult||e.crit,sz=Math.min(.75,.4+e.d/40);
         fxAdd({t:'pop',x:ex,y:ey-cs*.55,txt:String(e.d)+(crit?'!':''),col:e.d>=10||crit?'#ffd24a':'#ff5470',size:sz,life:820,bounce:1});
         snd.push([1,crit?'crit':'hit']);const sz2=e.d>=12||crit?'l':e.d>=6?'m':'s';if(!big||'sml'.indexOf(sz2)>'sml'.indexOf(big))big=sz2;if(crit)fxFlash(true);}}
-    else if(e.k==='bail'){if(!an.seenBail[e.uid])continue;const u=byId(M,e.uid),x=ctr(e.x),y=ctr(e.y);
+    else if(e.k==='bail'){if(!an.seenBail[e.uid])continue;an.killT=fxNow();const u=byId(M,e.uid),x=ctr(e.x),y=ctr(e.y);
       for(let i=0;i<7;i++){const a=Math.random()*Math.PI*2;fxAdd({t:'shard',x,y,vx:Math.cos(a)*cs*4,vy:Math.sin(a)*cs*4-cs*2,col:u.side==='P'?'255,150,110':'190,220,255',life:520});}
       fxAdd({t:'pop',x,y:y-cs*.9,txt:u.side==='P'?'戦闘不能':'撃破',col:u.side==='P'?'#ff5470':'#ffd24a',size:.6,life:1100,bounce:1});
       fxFlash(true);big='l';snd.push([0,'kill']);}
@@ -3008,6 +3009,9 @@ function draw(){
   // ユニット（倒れた主人公は「重傷」で残る）
   for(const u of M.units){if(!u.alive&&u.down){drawUnitAt(ctx,u,ctr(u.x),ctr(u.y),cs,{alpha:.45,down:1});}}
   for(const u of M.units){if(!u.alive||!visE(u))continue;const[px,py]=pos(u);drawUnitAt(ctx,u,px,py,cs,{sel:u.uid===ui.sel&&M.phase==='plan'});}
+  // このカウントで倒れた駒：攻撃が当たる瞬間までは残し、そのあと薄れて消える（撃破の文字より先に消えないように）
+  {const an=ui.anim;if(an&&an.seenBail)for(const u of M.units){if(u.alive||u.down||!an.seenBail[u.uid])continue;
+    const al=!an.fired?1:Math.max(0,1-(fxNow()-(an.killT||fxNow()))/FXC.fade);if(al<=0)continue;const[px,py]=pos(u);drawUnitAt(ctx,u,px,py,cs,{alpha:al});}}
   // 演出：攻撃の前（踏み込み・符・照準）、天気、粒、閃光
   if(an)preFX(ctx,an,p,ctr);
   drawWeather(ctx,M,W*cs,M.map.H*cs);
@@ -3575,7 +3579,7 @@ function buildScnMatch(R,key,o){
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
-  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;
+  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.revealFoes=!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
   addFamiliars(M);
