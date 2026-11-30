@@ -1353,6 +1353,9 @@ const pCost=(u,p)=>{if(p.esc)return p.ap;let c=p.ap+(has(u,'inexp')?(p.fa?2:1):0
   if(p.mix)c-=1;
   return Math.max(1,c);};
 function aware(e,a){for(const sd of SIDES){const t=live(e,sd);if(!t)continue;const T=TRIG[t];if(!T.arc)continue;if(inFanXY(e,a.x,a.y,T.arc,faceOf(e,sd)))return true;}return false;}
+// 実効命中（シナリオだけ）：2つの乱数の平均で判定する。表示の命中率が高いほど実際はもっと当たり、低いほどもっと外れる（運で読み合いが崩れないように）
+const HITX={twoRN:1};
+const hitRoll=M=>M&&M.pve&&HITX.twoRN?(rnd()+rnd())*50:rnd()*100;
 function canHit(M,u,p,e,v){
   if(!e.alive||e.side===u.side||isCham(e))return false;
   const d=dist(u,e);if(d>p.r+1e-6)return false;
@@ -1541,7 +1544,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(has(a,'sleepLearn')){a.lrnA=a.lrnA||{};a.lrnA[e.uid]=(a.lrnA[e.uid]||0)+1;}
   const r={k:'atk',a:a.uid,e:e.uid,as:a.side,t:P.t,n:P.n,kind:P.k,fa:P.fa||0,ax:a.x,ay:a.y,ex:e.x,ey:e.y,link:link||null,blind,sup:supN||0,warn:warn?1:0,foc,web:webCut,ult:P.ult?1:0};
   if(reg){if(!reg.has(e.uid))reg.set(e.uid,[]);reg.get(e.uid).push({uid:a.uid,p:P});}
-  if(rnd()*100>=hit){r.r='miss';if(P.k==='snipe'&&has(a,'harass')){e.cur=Math.max(0,e.cur-1);r.harass=1;}ev.push(r);return;}
+  if(hitRoll(M)>=hit){r.r='miss';if(P.k==='snipe'&&has(a,'harass')){e.cur=Math.max(0,e.cur-1);r.harass=1;}ev.push(r);return;}
   if(P.lead){e.cur=Math.max(0,e.cur-P.lead);if(LDX.carry)e.leadW=Math.min(LDX.cap,(e.leadW||0)+LDX.carry);r.r='lead';ev.push(r);return;}
   if(P.esc){e.cur=Math.max(0,e.cur-3);r.r='esc';ev.push(r);return;}
   let pm=liar?1.2:1;const cage=P.fa&&P.parts&&P.parts.every(q=>q.t==='viper')&&has(a,'birdcage');
@@ -4503,6 +4506,7 @@ const GLOSS=[
     ['行動予定','作戦中、敵がこれからどう動くかが見える。点線＝移動の道すじ、輪＝移動先、矢印＝狙っている相手。「狙」の印は、狙われている味方。敵はこの予定どおりに動く。'],
     ['構え','攻め（強く撃つ・守りは薄い）、受け（正面からの攻撃を減らす）、避け（当たりにくい・こちらも当てにくい）の3つ。毎ターン選べる。'],
     ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える回数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。'],
+    ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
     ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を1回だけ使える。切り札の種類と名前は名簿で決める。'],
     ['妖気の鎧・崩し','怪異がまとう鎧。鎧があるうちはダメージが減る。削り切ると「崩し」になり、少しのあいだ動けず、大きなダメージを受ける。'],
     ['弱点','怪異が嫌う攻撃の種類（刃物・術・銃など）。調査で分かると、その攻撃で鎧が大きく削れる。'],
