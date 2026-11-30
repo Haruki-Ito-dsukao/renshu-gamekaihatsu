@@ -1221,10 +1221,12 @@ const TELX={r:4,ap:3};
 const canTP=(M,u)=>M.rw&&hasT(u,'tele')&&u.tpT!==M.turn&&!isCham(u);
 const tpR=u=>TELX.r+(has(u,'tpApt')?1:0),tpAp=u=>TELX.ap-(has(u,'tpApt')?1:0);
 function tpOK(M,u,ax,ay,bx,by){if(!canTP(M,u))return false;const d=Math.hypot(bx-ax,by-ay);if(d>tpR(u)+1e-6||d<1.5)return false;if(M.map.t[by*M.map.W+bx]==='water')return false;return los(M.map,ax,ay,bx,by);}
+// 移動の重さ（シナリオ）：1マス動くのに行動力2。移動と攻撃は同じ行動力を取り合うので、大きく動いた側は撃てる回数が減る（待ち伏せが強い）
+const MVX={step:2};
 function stepCost(M,u,ax,ay,bx,by){
   if(Math.abs(bx-ax)>1||Math.abs(by-ay)>1)return tpOK(M,u,ax,ay,bx,by)?tpAp(u):Infinity;
   const d=hAt(M.map,bx,by)-hAt(M.map,ax,ay),lim=climbLim(u);if(d>lim&&!(M.rw&&CLX.on))return Infinity;
-  const up=Math.max(0,d);let c=1+(hasT(u,'gh')&&has(u,'ghMove')?0:hasT(u,'gh')&&up>=2?Math.ceil(up/2):up);
+  const up=Math.max(0,d);let c=(M.pve?MVX.step:1)+(hasT(u,'gh')&&has(u,'ghMove')?0:hasT(u,'gh')&&up>=2?Math.ceil(up/2):up);
   // ランク戦：トリオン体ならどの高さにも登れる。ただし一度に登れる高さを超えた分は行動力が余分にかかる
   if(d>lim)c+=(d-lim)*CLX.extra;
   if(M.webs&&webSet(M,u.side).has(by*M.map.W+bx))c+=1;
@@ -3648,7 +3650,7 @@ Object.assign(CAST,{
   cult:{n:'結社の使い',img:()=>'images/cult1.png'},
 });
 Object.assign(MEM,{
-  kai_tamamo:['玉藻前（親玉）','玉',[15,14,8,9,9,7,9],['hound'],['youki'],['learning'],3,3],
+  kai_tamamo:['玉藻前（親玉）','玉',[15,12,8,9,9,7,9],['hound'],['youki'],['learning'],3,3],
   kai_kitsune:['狐の侍女','狐',[16,8,7,5,9,5,8],['wind'],['youki'],['legs'],3,3],
   kai_kitsune_s:['狐の侍女','狐',[16,5,6,4,8,4,6],['wind'],['youki'],['legs'],3,3],// 前哨戦用（弱め）
   cult_agent:['結社の使い','使',[15,9,9,7,7,6,8],['kogetsu'],['shield'],['kogetsuApt'],3,3],
@@ -3657,7 +3659,7 @@ Object.assign(MEM,{
 Object.assign(PORT,{kai_tamamo:'images/tamamo_n.png',kai_kyubi:'images/yk_kyubi.png',kai_kitsune:'images/yk_kitsune.png',kai_kitsune_s:'images/yk_kitsune.png',cult_agent:'images/cult1.png',cult_m:'images/cult2.png'});
 Object.assign(ARMOR,{kai_tamamo:26,kai_kitsune:9,kai_kitsune_s:6});
 Object.assign(KAI_KEI,{kai_tamamo:'kemono',kai_kitsune:'kemono',kai_kitsune_s:'kemono'});
-const BOND2={leave:1};// 打ち明けず（すず②）絆がこれ以下なら、玉藻が本性を現したときにすずが去る
+const BOND2={leave:1,hp:8};// hp：味方がすず1人なので、すずのHPを上乗せ（すずが倒れると誰も連れ帰れない）// 打ち明けず（すず②）絆がこれ以下なら、玉藻が本性を現したときにすずが去る
 const INTRO2={
   kyuka:'宵宮から、また頼まれごとをされた。今度の相棒は、事務所の猫又だ。',
   taisaku:'事務所の監視は続いている。今日は猫又の情報屋に同行する。……上には、そう報告してある。',
@@ -3676,7 +3678,7 @@ SCENARIOS.push({
   weakMids:['kai_tamamo','kai_kitsune'],
   setup(M,R,key,ids,B,pc){if(key!=='main')return;
     M.foxFake=!R.foxSeen;
-    const sz=M.units.find(u=>u.mid==='npc_suzu');if(R.suzuConf&&sz&&pc){sz.guardFor=pc.uid;sz.kg=BOND.startKg;}
+    const sz=M.units.find(u=>u.mid==='npc_suzu');if(sz){sz.maxhp+=BOND2.hp;sz.hp=sz.maxhp;}if(R.suzuConf&&sz&&pc){sz.guardFor=pc.uid;sz.kg=BOND.startKg;}
     // 玉藻が本性（九尾）を現したとき：打ち明けたすずは説得し、迷ったままのすずは去る
     M.onPhase=(M,u)=>{u.portMid='kai_kyubi';u.name='九尾の狐';const s2=M.units.find(x=>x.mid==='npc_suzu'&&x.alive);
       if(R.suzuConf&&s2){u.atk-=PHX.atk;u.ap-=PHX.ap;u.cur=Math.max(0,u.cur-PHX.ap);if(u.armorMax)u.armor=Math.round(u.armorMax*.3);
@@ -3700,10 +3702,10 @@ SCENARIOS.push({
       tips:{1:['npc_suzu','狐の行動予定は、いくつか嘘だよ。幻が混じってる。3マスまで近づけば、本当の動きが見える'],
             2:['npc_suzu','狐の娘たちも妖気の鎧をまとってる。削り切れば崩れるよ'],
             kg:['npc_suzu','覚悟が満ちたね。切り札、使っちゃいな']}},
-    main:{map:'cityB',size:21,weather:'kitsune',turns:8,boss:'kai_tamamo',
+    main:{map:'cityB',size:21,weather:'kitsune',turns:10,boss:'kai_tamamo',
       teams:{pc:'PC',kai:['kai_tamamo','kai_kitsune'],tai:['tai_washio','tai_in1'],cult:['cult_agent','cult_m']},
       names:{pc:'あなたとすず',kai:'嫁入り行列',tai:'特異事案対策室',cult:'黒百合の結社'},
-      zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.2],tai:[0,.35,.18,.7],cult:[.82,.35,1,.7],def:[0,0,1,1]},
+      zones:{pc:[.35,.74,.65,.92],kai:[.3,0,.7,.2],tai:[0,.35,.18,.7],cult:[.82,.35,1,.7],def:[0,0,1,1]},
       tips:{1:['npc_suzu','真ん中の灯籠、結社の奴らが狙ってる。こっちが誰か隣にいれば、削られないよ']},
       lantern:{at:[.5,.5],by:'cult',hitLine:'……あと少しだ。栓を抜け',breakLine:'栓は抜けた。――あの方に、良い報せができる'},
       barks:{start:[['npc_suzu','玉藻……！'],['kai_tamamo','邪魔をするなら、まとめて燃やしてあげる'],['tai_washio','対策室だ。行列ごと処理する']],
@@ -4046,7 +4048,7 @@ SCENARIOS.push({
   simHo(i,R){const k=i%4;if(k===0){R.washioPast=1;R.bond+=1;}if(k===1)R.weakKnown=1;if(k===2)R.lairOk=1;if(k===3)R.lairFail=1;},
   battles:{
     main:{map:'factory',size:19,weather:'sunny',turns:7,boss:'kai_otake',
-      teams:{pc:'PC',kai:['kai_otake','kai_doji','kai_doji']},
+      teams:{pc:'PC',kai:['kai_otake','kai_doji','kai_doji','kai_doji']},
       names:{pc:'あなたと第三班',kai:'大嶽丸'},
       zones:{pc:[.3,.78,.7,1],kai:[.3,0,.7,.25],def:[0,0,1,1]},
       barks:{start:[['tai_washio','第三班、突入する。……今度は、誰も置いていかない'],['kai_otake','また来たか、人の子。三年前の続きをしよう']],
@@ -4531,7 +4533,7 @@ function hoPick(h,c){
 const GLOSS=[
   ['戦闘の進み方',[
     ['ターン','戦闘は「ターン」の繰り返し。「行動開始」を押すと、全員が同時に少しずつ動き、画面の「進み」が15になるとそのターンが終わる。'],
-    ['行動力','1ターンに使える力。1マス動く・攻撃する・構えるたびに減る。なくなると、そのターンはもう動けない。'],
+    ['行動力','1ターンに使える力。1マス動くと2、攻撃や構えでも減る。移動と攻撃は同じ行動力を取り合うので、大きく動くほど撃てる回数が減る（待ち構えている側が有利）。'],
     ['攻撃範囲・死角','駒の前の色のついたマスが、攻撃の届く範囲。中に相手が入ると、自動で攻撃する。向きは上下左右の4つ。範囲の外（背中側）が死角で、死角からの攻撃は防げない。'],
     ['行動予定','作戦中、敵がこれからどう動くかが見える。点線＝移動の道すじ、輪＝移動先、矢印＝狙っている相手。「狙」の印は、狙われている味方。敵はこの予定どおりに動く。'],
     ['構え','攻め（強く撃つ・守りは薄い）、受け（正面からの攻撃を減らす）、避け（当たりにくい・こちらも当てにくい）の3つ。毎ターン選べる。'],
