@@ -869,7 +869,7 @@ function useUltAtStart(M,ev){
   for(const u of M.units){if(!u.alive||!u.ultOn||!ultReady(u))continue;const ut=ultType(u);if(ULTT[ut].kind!=='act')continue;
     const mul=u.ultS==='juugeki'?1.25:1;ev.push({k:'ult',uid:u.uid,side:u.side,n:ultName(u)});
     if(ut==='saiki'){u.hp=Math.min(u.maxhp,u.hp+Math.round(u.maxhp*ULTX.saikiHeal*mul));healedBy(u,ev);u.saikiT=M.turn+1;u.atk+=ULTX.saikiAtk;u.tmp=(u.tmp||[]).concat([['atk',ULTX.saikiAtk]]);u.cur+=ULTX.saikiAp;}
-    if(ut==='shugo'){const R=ULTX.shugoR+(u.ultS==='hirogari'?1:0);for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=R&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*ULTX.shugoHeal*mul));healedBy(o,ev);}u.kagoT=M.turn;}
+    if(ut==='shugo'){const R=ULTX.shugoR+(u.ultS==='hirogari'?1:0);const bv=Math.round((effDef(u)+ULTX.barrier)*mul);for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=R){if(o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*ULTX.shugoHeal*mul));healedBy(o,ev);}o.barT=M.turn;o.barV=Math.max(o.barT===M.turn&&o.barV||0,bv);o.barW=0;}}
     ultSpent(M,u,ev);}
 }
 function useSkillsAtStart(M,ev){
@@ -1584,13 +1584,13 @@ const ULTT={
   sousha:{n:'掃射',kind:'atk',pw:1.3,sure:0,area:5,d:'中火力の範囲。射程5の範囲内の相手全員に威力1.3倍（命中+20。必中ではない）。守り無視'},
   tooate:{n:'遠当て',kind:'atk',pw:1.4,sure:1,r:9,d:'低火力・長射程。射程9・威力1.4倍、必中・守り無視。射線がなくても届く'},
   saiki:{n:'再起',kind:'act',d:'HPを最大の半分回復し、2ターンのあいだ攻撃+4・行動力+3'},
-  shugo:{n:'守護',kind:'act',d:'周り2マスの味方（自分も）のHPを最大の4割回復し、そのターンの被ダメージを半分に'},
+  shugo:{n:'守護',kind:'act',d:'周り2マスの味方（自分も）のHPを最大の4割回復し、そのターンのあいだ全方向の結界を張る（防術＋4をダメージから引く。行動力を使わない）'},
 };
 // 強み（付けたら弱みも1つ必ず付ける）。for：付けられる形（'atk'＝攻撃の形すべて、'all'＝すべて）
 const ULTS={
   hayauchi:{n:'早撃ち',d:'覚悟80%で撃てる',for:'all'},
   nidome:{n:'二度目',d:'撃ったあと、覚悟が半分から溜まり直す（次を早く撃てる）',for:'all'},
-  juugeki:{n:'重撃',d:'威力・回復量+25%',for:'all'},
+  juugeki:{n:'重撃',d:'威力・回復量・結界+25%',for:'all'},
   hirogari:{n:'広がり',d:'範囲+1マス。単体の技は、一直線上の後ろの相手まで貫く',for:['ichigeki','sousha','tooate','shugo']},
   haga:{n:'破鎧',d:'当てた怪異の妖気の鎧をすべて剥がして崩す',for:'atk'},
   fuuji:{n:'封じ',d:'当てた相手は、そのターン動けない',for:'atk'},
@@ -1603,7 +1603,7 @@ const ULTW={
   makikomi:{n:'巻き込み',d:'範囲の味方にも当たる',for:['sousha']},
 };
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
-const ULTX={sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80};
+const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80};
 const ultNeed=u=>u.ultS==='hayauchi'?ULTX.needFast:ULTX.need;
 const ultReady=u=>(u.kg||0)>=ultNeed(u)&&(u.ultLeft==null||u.ultLeft>0);
 // 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
@@ -1709,7 +1709,9 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   const pw=P.pw*DMG*pm*weakMul(M,a,e,P);let blocked=0,gu=null;
   {const gs=(aw||cd)?guardVal(e,a,P):0,gc=cov?cov.g:0;
     const wst=M.rw?WEARX.step:.2,wmn=M.rw?WEARX.min:.3;
-    if(gc>gs){cov.u.cur-=1;blocked=gc*Math.max(wmn,1-wst*cov.u.wear);cov.u.wear++;r.cover=cov.u.uid;gu=cov.u;}
+    const bv=e.barT===M.turn?e.barV||0:0;
+    if(bv>0&&bv>=gs&&bv>=gc){blocked=bv*Math.max(wmn,1-wst*(e.barW||0));e.barW=(e.barW||0)+1;r.barrier=1;tg('e','守護の結界','-'+Math.round(blocked));}
+    else if(gc>gs){cov.u.cur-=1;blocked=gc*Math.max(wmn,1-wst*cov.u.wear);cov.u.wear++;r.cover=cov.u.uid;gu=cov.u;}
     else if(gs>0){e.cur-=1;blocked=gs*Math.max(wmn,1-wst*e.wear);e.wear++;gu=e;}}
   if(cage)blocked*=.5;
   if(P.pierce)blocked*=1-P.pierce;
