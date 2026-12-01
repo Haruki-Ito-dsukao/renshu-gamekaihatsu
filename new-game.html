@@ -315,6 +315,10 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .skpanel{border-left:3px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--panel2);border-radius:0 8px 8px 0}.skpanel p{margin:2px 0}
 .histc summary{cursor:pointer}.histrow{border-top:1px solid var(--line);padding:6px 0}.histrow p{margin:2px 0}.tag.ok{color:#9ad6a0}.tag.ng{color:var(--warn)}
 .kpsel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpbtn{display:flex;flex-direction:column;align-items:center}.kpbtn img{height:96px;object-fit:contain}.kpbtn small{font-size:11px}
+.cardtop .fcbox,.cardtop .hitpv{margin:4px 0 8px}
+.skd.more>summary{font-weight:700;color:var(--warn)}
+.tutpg{position:fixed;inset:0;z-index:60;background:rgba(5,7,12,.72);display:flex;align-items:center;justify-content:center;padding:16px}.tutpg[hidden]{display:none}
+.tutcard{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--warn);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}.tutcard h3{margin:0;font-size:20px;color:var(--warn)}.tutcard p{margin:0;line-height:1.7}.tutcard .btn{margin-top:6px}
 .hitpv{border-left:3px solid var(--warn);padding:2px 8px;margin:6px 0}
 .hitpv b{font-size:12.5px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
@@ -2878,28 +2882,32 @@ function renderCard(){
   el.innerHTML=`
   <div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':u.familiar?(u.famKind||'式神'):'相棒'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
   <div class="apline">行動力 <b>${pAP}</b>${pAP!==u.ap?` <span class="${pAP<u.ap?'neg':'pos'}">（${[u.reloading?'装填-'+AMX.reload:'',u.leadNow?'重圧-'+u.leadNow:'',apBonus(u)?(REFN[u.sub]||TRIG[u.sub].n)+'+'+apBonus(u):'',M.turn===1&&u.firstAp?'張り込み+'+u.firstAp:''].filter(Boolean).join('・')||'ふだんは'+u.ap}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 残り <b class="${left<2?'neg':''}">${left}</b>${left<0?' <span class="neg">足りない：途中で止まる</span>':''}${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
-  <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
-  ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div><p class="note sksel">${u.sub&&sC.includes(u.sub)?`<b>${REFN[u.sub]||TRIG[u.sub].n}</b>（このターンに使う）：${trigDesc(u,u.sub)}`:'スキルは、選んだターンだけ使う。'}</p><details class="skd"><summary>スキルの効果を見る</summary>${sC.map(t=>`<p class="note"><b>${REFN[t]||TRIG[t].n}</b>：${trigDesc(u,t)}</p>`).join('')}</details>`:''}
-  ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)<100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
-  ${u.ultT==='kengen'&&u.kpMid?`<p class="note">契約の相手：${esc(u.kpName||MEM[u.kpMid][0])}（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）</p>`:''}${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ultDesc(u)}</p>`:''}
-  ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
-  <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘ごとの回数制（使ったターンに1減る）':''}</p>
-  ${mode}
+  <div class="cardtop">
+      ${M.pve?(()=>{try{return fcCard(M,u);}catch(er){console.error(er);return'';}})():''}
+      ${(()=>{const hp=hitPreview(M,u);return M.pve?`<div class="hitpv"><b>移動先から届く相手</b>${hp.length?hp.map(h=>`<p class="note">${h.e.name}：当たる見込み <b>${h.hit}%</b>・威力${h.pw}${h.cv?'（遮蔽で半分）':''}${h.multi>1?`<span class="note">（${h.n}：${h.line?'一直線上の':'範囲内の'}${h.multi>8?'全員':h.multi+'体まで'}同時）</span>`:''}</p>`).join(''):'<p class="note">届く相手はいない（向き・射程・射線を確かめて）</p>'}</div>`:'';})()}
+  </div>
   <div class="uctl">
     <div class="pad" role="group" aria-label="向き">${[null,0,null,6,-1,2,null,4,null].map(f=>f===null?'<span></span>':f<0?`<button type="button" class="mid" data-f="chase" aria-pressed="${!!u.chase}" title="見えている相手を追いかける（追跡移動）">追跡</button>`:(()=>{const fs=ui.faceSd||'B',mine=fs==='S'?u.f2:u.f,oth=fs==='S'?u.f:u.f2;return `<button type="button" data-f="${f}" class="${u.f2!==u.f&&oth===f?'alt':''}" aria-pressed="${!u.chase&&mine===f}" aria-label="向き${ARW[f]}">${ARW[f]}</button>`;})()).join('')}</div>
     <div class="ubtns">
       <button type="button" class="btn sm" id="uStay">ここで待機</button>
       ${hasT(u,'dummy')?`<button type="button" class="btn sm" id="uDummy" aria-pressed="${ui.mode==='dummy'}">${ui.mode==='dummy'?'置くマスをタップ…（もう一度押すと終了）':`囮設置（このターン ${u.dmPlan.length}/2）`}</button>`:''}
       <button type="button" class="btn sm" id="uAuto">このユニットをおまかせ</button>
-      <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
-      ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
-      ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
-      ${M.pve?(()=>{try{return fcCard(M,u);}catch(er){console.error(er);return'';}})():''}
-      ${(()=>{const hp=hitPreview(M,u);return M.pve?`<div class="hitpv"><b>移動先から届く相手</b>${hp.length?hp.map(h=>`<p class="note">${h.e.name}：当たる見込み <b>${h.hit}%</b>・威力${h.pw}${h.cv?'（遮蔽で半分）':''}${h.multi>1?`<span class="note">（${h.n}：${h.line?'一直線上の':'範囲内の'}${h.multi>8?'全員':h.multi+'体まで'}同時）</span>`:''}</p>`).join(''):'<p class="note">届く相手はいない（向き・射程・射線を確かめて）</p>'}</div>`:'';})()}
-      <details class="skd"><summary>持っているもの（武器・スキル）</summary>${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</details>
     </div>
-  </div>`;
+  </div>
+  ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div><p class="note sksel">${u.sub&&sC.includes(u.sub)?`<b>${REFN[u.sub]||TRIG[u.sub].n}</b>（このターンに使う）：${trigDesc(u,u.sub)}`:'スキルは、選んだターンだけ使う。'}</p><details class="skd"><summary>スキルの効果を見る</summary>${sC.map(t=>`<p class="note"><b>${REFN[t]||TRIG[t].n}</b>：${trigDesc(u,t)}</p>`).join('')}</details>`:''}
+  ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)<100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
+      ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
+  <details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
+  <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
+  ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
+  <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘ごとの回数制（使ったターンに1減る）':''}</p>
+  ${u.ultT==='kengen'&&u.kpMid?`<p class="note">契約の相手：${esc(u.kpName||MEM[u.kpMid][0])}（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）</p>`:''}${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ultDesc(u)}</p>`:''}
+  ${mode}
+      <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
+      ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
+      <details class="skd"><summary>持っているもの（武器・スキル）</summary>${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</details>
+  </details>`;
   for(const b of el.querySelectorAll('.tchip'))b.onclick=()=>{
     const slot=b.dataset.slot,t=b.dataset.t||null,oth=slot==='main'?'sub':'main';
     if(t&&u[oth]&&TRIG[t].k==='snipe'&&TRIG[u[oth]].k==='snipe'){ui.msg='狙撃銃の2丁持ちはできません';renderCard();return;}
@@ -3983,15 +3991,15 @@ const SCENARIOS=[{
     tut:{map:'alley',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_narumi','来るぞ。……背中は見せるなよ']]},
-      tips:{1:['npc_narumi','色のついたマスが、攻撃の届く範囲だ。中に入った奴は勝手に斬る。点線と矢印は、敵がこれからどう動いて、誰を狙うか。……先を読んで動け'],
-            2:['npc_narumi','行動力を残して待てば「待ち構え」で撃ち合いに強い。使い切るほど走れば無防備だ。……妖気の鎧を剥がせば、あいつらは崩れる'],
-            3:['npc_narumi','カードの「予測」を見ろ。このまま動いたら、何進み目に誰とぶつかるか出る。すれ違うなら、道をふさげ'],
-            kg:['npc_narumi','覚悟が満ちたな。カードの「切り札」を押して構えろ。一発で流れが変わる']}},
+      tips:{1:['npc_narumi','まずは動かし方だ。……敵の動きは、先に読める',['move','plan']],
+            2:['npc_narumi','走り回るな。行動力を残せば、待ち構えられる',['ap','stance']],
+            3:['npc_narumi','カードのいちばん上を見ろ。どこでぶつかるか、もう出てる','forecast'],
+            kg:['npc_narumi','覚悟が満ちたな。……切り札だ','ult']}},
     main:{map:'shrine',size:17,weather:'storm',turns:7,boss:'kai_oni',
       teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio','tai_in1'],cult:[]},
       names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'特異事案対策室',cult:'鳴海'},
       zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
-      tips:{1:['npc_narumi','盾の印の箱は遮蔽だ。陰に立てば、向こうからの攻撃は半分になる。暗い林からなら、遠くの奴には当たりにくい'],2:['npc_narumi','社の紫のところは境が薄い。あそこに立つ鬼は手強いぞ。……引きずり出せ']},
+      tips:{1:['npc_narumi','箱の陰と暗がりを使え','terrain'],2:['npc_narumi','鬼の鎧を剥がせ。……紫のところに立たせるな','armor']},
       barks:{start:[['npc_narumi','灯……今行く。――あんたは右を頼む'],['tai_washio','対策室だ。この区域は封鎖した。民間人ごと、まとめて処理する']],
         bossPhase:[['kai_oni','グ……ォォ……人ノ子ガ……喰ラウ……！']],
         bossDown:[['npc_narumi','……やったか。灯の気配が、戻ってくる……！']],
@@ -4156,14 +4164,14 @@ SCENARIOS.push({
     pre:{map:'arcade',size:13,weather:'kitsune',turns:4,teams:{pc:'PC',kai:['kai_kitsune_s','kai_kitsune_s']},names:{pc:'あなたとすず',kai:'狐の侍女'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,reveal:0,
       barks:{start:[['npc_suzu','この雨の中じゃ、狐の動きが読めないよ。……近づいて確かめて']]},
-      tips:{1:['npc_suzu','狐の行動予定は、いくつか嘘だよ。幻が混じってる。3マスまで近づけば、本当の動きが見える'],
-            2:['npc_suzu','狐の娘たちも妖気の鎧をまとってる。削り切れば崩れるよ'],
-            kg:['npc_suzu','覚悟が満ちたね。切り札、使っちゃいな']}},
+      tips:{1:['npc_suzu','狐の行動予定は、いくつか嘘だよ','fox'],
+            2:['npc_suzu','スキルは、使いたいターンに選ぶんだよ','skill'],
+            kg:['npc_suzu','覚悟が満ちたね。切り札、使っちゃいな','ultform']}},
     main:{map:'shotengai',size:17,weather:'kitsune',turns:10,boss:'kai_tamamo',
       teams:{pc:'PC',kai:['kai_tamamo','kai_kitsune'],tai:['tai_washio','tai_in1'],cult:['cult_agent','cult_m']},
       names:{pc:'あなたとすず',kai:'嫁入り行列',tai:'特異事案対策室',cult:'黒百合の結社'},
       zones:{pc:[.35,.74,.65,.92],kai:[.3,0,.7,.2],tai:[0,.35,.18,.7],cult:[.82,.35,1,.7],def:[0,0,1,1]},
-      tips:{1:['npc_suzu','真ん中の灯籠、結社の奴らが狙ってる。こっちが誰か隣にいれば、削られないよ']},
+      tips:{1:['npc_suzu','真ん中の灯籠、結社の奴らが狙ってる','lantern']},
       lantern:{at:[.5,.5],by:'cult',hitLine:'……あと少しだ。栓を抜け',breakLine:'栓は抜けた。――あの方に、良い報せができる'},
       barks:{start:[['npc_suzu','玉藻……！'],['kai_tamamo','邪魔をするなら、まとめて燃やしてあげる'],['tai_washio','対策室だ。行列ごと処理する']],
         bossPhase:[['kai_tamamo','――よくも。わたくしの婚礼を！']],
@@ -4368,14 +4376,14 @@ SCENARIOS.push({
     pre:{map:'apart',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_shirasagi','久遠さんは戦えません。……そばにいて、影を近づけないで']]},
-      tips:{1:['npc_shirasagi','「守」の印が久遠さんです。動かせないけど、倒れたら終わり。影は、久遠さんを狙ってきます'],
+      tips:{1:['npc_shirasagi','「守」の印が久遠さんです。倒れたら終わり','protect'],
             2:['npc_shirasagi','影を久遠さんに近づけないで。間に立つだけでも、違います'],
             kg:['npc_shirasagi','覚悟が満ちました。切り札を――']}},
     main:{map:'hospital',size:17,weather:'storm',turns:8,boss:'kai_saegusa',protect:'npc_kuon',
       teams:{pc:'PC+',kai:['kai_saegusa','kai_kage','kai_kage'],tai:[]},
       names:{pc:'あなたたち',kai:'帰り人',tai:'特異事案対策室'},
       zones:{pc:[.35,.72,.65,.95],kai:[.3,.02,.7,.25],tai:[.02,.4,.2,.7],def:[0,0,1,1]},
-      tips:{1:['npc_shirasagi','対策室の人たちは、自分で動きます。……わたしたちは、久遠さんを']},
+      tips:{1:['npc_shirasagi','対策室の人たちは、自分で動きます','ally']},
       barks:{start:[['npc_shirasagi','――久遠さんを、守って！'],['tai_souma','各員、配置につけ']],
         bossPhase:[['kai_saegusa','カエリタイ……カエリタクナイ……ドッチダッタッケ……']],
         bossDown:[['npc_shirasagi','……終わった。久遠さんは？'],['npc_kuon','……大丈夫です。生きてます']],
@@ -4535,7 +4543,7 @@ SCENARIOS.push({
       names:{pc:'宵宮調査事務所',cult:'黒百合の結社'},
       zones:{pc:[.36,.42,.64,.66],cult:[0,0,1,.16],def:[0,0,1,1]},
       lantern:{at:[.5,.55],by:'cult',hp:4,hitLine:'……灯籠を、いただきます',breakLine:'――栓が抜けた。先生、迎えに来ました'},
-      tips:{1:['npc_yoimiya','夜明け――最後のターンまで、灯籠を守れば私たちの勝ちだ。親玉を倒しても、構わない']},
+      tips:{1:['npc_yoimiya','夜明けまで、灯籠を守りなさい','hold']},
       barks:{start:[['npc_yoimiya','――夜明けまで、持ちこたえるぞ'],['kai_shuten','灯籠はどこだ。黒百合が欲しがっている']],
         bossPhase:[['kai_shuten','面白い。……ならば、酔いを覚まして相手をしてやろう！']],
         bossDown:[['npc_yoimiya','……鬼の王が、退いたか']],
@@ -4671,7 +4679,7 @@ SCENARIOS.push({
     pre:{map:'bank',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},
       zones:{pc:[.3,.55,.7,.8],kai:[.3,0,.7,.18]},tutorial:1,
       barks:{start:[['npc_suzu','白い影……十年前に帰れなかった人たちだよ。……せめて、楽にしてあげよう']]},
-      tips:{1:['npc_suzu','橋は一本だけ。渡ってくるところを、待ち構えて撃とう']}},
+      tips:{1:['npc_suzu','橋は一本だけ。渡ってくるところを、待ち構えて撃とう','record']}},
     main:{map:'kawara',size:17,weather:'storm',turns:9,boss:'kai_lily',lanternFail:1,
       teams:{pc:'PC',cult:['kai_lily','cult_agent']},
       names:{pc:'あなたたち',cult:'黒百合'},
@@ -5168,14 +5176,14 @@ function startScnBattle(key,next){
   ui.sel=null;ui.touched={};$('#log').innerHTML='';show('battle');try{musScene('battle');}catch(e){}enterPlan();
 }
 // 作戦開始のたびに：開戦の掛け合い・チュートリアルの助言（相棒が教えてくれる）・裏切り
-function showNotices(M){fxLoop();const list=[];const B=M.barks||{};
-  const say=(l,sub)=>{if(l&&M.units.some(u=>u.mid===l[0]&&u.alive))list.push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P'});};
+function showNotices(M){fxLoop();const list=[],pages=[];const B=M.barks||{};
+  const say=(l,sub)=>{if(l&&M.units.some(u=>u.mid===l[0]&&u.alive)){list.push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P'});if(l[2])pages.push(...[].concat(l[2]));}};
   if(G.scn&&!M.startBark&&M.bkey==='main'&&G.scn.req)list.push({mid:G.scn.pcMid,name:'土地神の声',sub:'神の頼み（務め）',main:REQ[G.scn.req].n,side:'P'});
   if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(M.units.some(u=>u.mid===l[0]))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
     const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&ultReady(pc)&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
   for(const n of(M.notices||[]))list.push({mid:n.mid,name:n.name,sub:n.sub||'刃をこちらに向けた',main:n.text,side:n.side||'G',big:n.big??1,snd:n.snd||'roar'});
-  M.notices=[];playCuts(list);}
+  M.notices=[];playCuts(list,()=>showTutPages(pages));}
 // 戦闘の結果：成功・失敗・ロスト、経験点
 function scnOutcome(M,R){
   const pc=M.units.find(u=>u.mid===R.pcMid),boss=M.boss?M.units.find(u=>u.mid===M.boss):null;
@@ -5539,6 +5547,31 @@ function hoTry(h,c,n){
 }
 
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
+const TUT={
+  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','指示が終わったら「行動開始」。全員が同時に、少しずつ動く。迷ったら「全員おまかせで開始」。']},
+  plan:{t:'敵の動きを読む',b:['点線＝敵の通り道、輪＝行き先、矢印＝狙っている相手。「狙」の印は、狙われている味方。','敵はこの予定どおりに動く。カードの「当たる見込み」には、移動先から届く相手と、当たる確率が出る。']},
+  ap:{t:'行動力',b:['1ターンに使える力。移動は1マス2、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
+  stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上＝待ち構え（当たりやすく、前と横からの攻撃を減らす）。残り3以下＝無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
+  forecast:{t:'予測',b:['カードのいちばん上の「予測」は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','「何進み目に誰とぶつかるか」「誰が予定の場所まで行けないか（止の印）」が分かる。すれ違うなら、道をふさぐか、待ち構えよう。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
+  ult:{t:'覚悟と切り札',b:['戦うと覚悟が溜まる。満ちたら、カードの「切り札」を押して構えると、そのターンに放つ。','使うと覚悟は0に戻り、また溜まれば使える。']},
+  terrain:{t:'地形',b:['盾の印の箱＝遮蔽。隣に立てば、その向こうからのダメージが半分。','暗いマス＝暗がり。3マスより遠くからは当たりにくい。','高い場所＝射撃の射程+1。']},
+  armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
+  fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','3マスまで近づけば、本当の動きが見える。']},
+  skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。1戦闘に使える回数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
+  ultform:{t:'切り札を作る',b:['切り札は名簿で作り変えられる。形（一撃・掃射・遠当て・再起・守護）を選び、強みを付けるなら弱みも1つ付ける。','名前も自由に付けられる。戦闘では、その名前をカットインで叫ぶ。','契約者は、契約の相手を呼ぶ「顕現」も選べる。']},
+  lantern:{t:'灯籠を守る',b:['灯籠の隣に相手がいて、こちらが誰もいないと、ターンごとに削れる。数字はあと何回で壊れるか。','相手の行動予定を見て、灯籠へ向かう者の前に立とう。']},
+  protect:{t:'守る相手',b:['「守」の印の味方は動かせない。倒れたら失敗。','相手は守る相手を狙ってくる。間に立つだけでも違う。']},
+  ally:{t:'CPUが動かす味方',b:['「味」の印の味方は、自分で判断して動く。指示は出せない。','チップをタップすると、行動予定や持っているものが見られる。']},
+  hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンに下の端から現れる。']},
+  record:{t:'これまでの物語',b:['キャラごとに、遊んだ話の結末が記録されている。名簿の「これまでの物語」で、相棒との関係や「この世界の人々」の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
+};
+const TUTKEY='yakyo-tut-v1';
+const tutSeen=()=>{try{return JSON.parse(localStorage.getItem(TUTKEY)||'{}');}catch(e){return{};}};
+function showTutPages(keys,done){const seen=tutSeen(),q=(keys||[]).filter(k=>TUT[k]&&!seen[k]);if(!q.length){done&&done();return;}
+  let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
+  const k=q[0],T=TUT[k];seen[k]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}
+  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3>${T.b.map(x=>`<p>${x}</p>`).join('')}<button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから用語集の「灯籠編で教わること」で読み返せる</p></div>`;
+  el.hidden=false;sfx('ui');$('#tutOk').onclick=()=>{el.hidden=true;showTutPages(q.slice(1),done);};}
 const GLOSS=[
   ['戦闘の進み方',[
     ['ターン','戦闘は「ターン」の繰り返し。「行動開始」を押すと、全員が同時に少しずつ動き、画面の「進み」が15になるとそのターンが終わる。'],
@@ -5573,6 +5606,7 @@ const GLOSS=[
     ['系統（民俗学研究会）','怪異の種類（鬼・獣・神・魔・噂）。研究会のスキルは、系統を選んで覚える。'],
   ]],
 ];
+GLOSS.push(['灯籠編で教わること',Object.values(TUT).map(x=>[x.t,x.b.join('')])]);
 function renderGloss(){const h=GLOSS.map(([t,list])=>`<p class="rl">${t}</p><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
 
 /* ================= 起動 ================= */
