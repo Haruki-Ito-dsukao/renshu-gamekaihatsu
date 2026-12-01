@@ -2862,7 +2862,7 @@ function renderCard(){
   if(!u||!u.alive){el.innerHTML='<p class="hint">マップ上の味方（朱）をタップして指示を出します。</p>';return;}
   const cost=pathCost(M,u),pAP=planAP(u),left=pAP-cost;
   const mC=sideChoices(u,'M'),sC=sideChoices(u,'S');
-  const chip=(slot,t)=>`<button type="button" class="tchip" data-slot="${slot}" data-t="${t}" aria-pressed="${u[slot]===t||(!u[slot]&&t==='')}">${t?(REFN[t]||TRIG[t].n)+(u.uses&&u.uses[t]!=null?`<small>残り${u.uses[t]}回</small>`:''):'使わない'}</button>`;
+  const chip=(slot,t)=>`<button type="button" class="tchip" data-slot="${slot}" data-t="${t}" aria-pressed="${u[slot]===t||(!u[slot]&&t==='')}">${t?(REFN[t]||TRIG[t].n)+(u.uses&&u.uses[t]!=null?`<small>残り${u.uses[t]}${useUnit(t)}</small>`:''):'使わない'}</button>`;
   const W=TRIG[u.slots.M[0]];
   const ATK=['blade','shoot','gun'],ANY=['blade','shoot','gun','snipe'];
   const aM=bestOnSide(u,'M',ATK)||bestOnSide(u,'M',ANY),aS=bestOnSide(u,'S',ATK)||bestOnSide(u,'S',ANY);
@@ -2909,7 +2909,7 @@ function renderCard(){
   <details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
-  <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘ごとの回数制（使ったターンに1減る）':''}</p>
+  <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘に使えるターン数が決まっている（攻撃のスキルは、選んだターンなら何度でも撃てる）':''}</p>
   ${u.ultT==='kengen'&&u.kpMid?`<p class="note">契約の相手：${esc(u.kpName||MEM[u.kpMid][0])}（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）</p>`:''}${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ultDesc(u)}</p>`:''}
   ${mode}
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
@@ -3772,7 +3772,8 @@ function charWarn(c){const w=[];
   if(c.ult&&c.ult.s&&!c.ult.w)w.push('切り札：強みを付けたら、弱みも1つ選んでください');
   if(c.sk.length>slotsOf(c))w.push(`スキルは${slotsOf(c)}つまでです`);
   return w;}
-const skTag=k=>{const s=SKILL[k];return s.type==='P'?'常時':(s.type==='X'?'攻撃':'発動')+`・${s.uses}回`+(s.jutsu?'・術':'');};
+const useUnit=t=>TRIG[t]&&TRIG[t].k==='act'?'回':'ターン';// 選んだターンのあいだ続くもの（攻撃・結界など）は「ターン」
+const skTag=k=>{const s=SKILL[k];return s.type==='P'?'常時':(s.type==='X'?'攻撃':'発動')+`・${s.uses}${useUnit(s.trig)}`+(s.jutsu?'・術':'');};
 
 /* ---- ホーム ---- */
 function initHub(){
@@ -3866,7 +3867,7 @@ function renderOffice(){
   // スキル
   const pool=skillPool(c);
   const grp=(cat,title)=>{const ks=pool.filter(k=>SKILL[k].cat===cat);return `<p class="sl">${title}</p><div class="tchips">${ks.map(k=>{const s=SKILL[k],has=c.sk.includes(k),uses=skillUses(k,c.p.sp,skillMods(c));
-    const tag=s.type==='P'?'常時':`${s.type==='X'?'攻撃':'発動'}・${uses}回${s.jutsu?'・術':''}`;
+    const tag=s.type==='P'?'常時':`${s.type==='X'?'攻撃':'発動'}・${uses}${useUnit(s.trig)}${s.jutsu?'・術':''}`;
     // タップは「効果を見る」だけ。覚える・忘れるは下の説明のボタンで
     const cant=!isNew&&!has&&(c.exp<skillCost(k)||c.sk.length>=slots);
     return `<button type="button" class="tchip sk${s.type}${has?' on':''}${OF.skSel===k?' cur':''}${cant?' cant':''}" data-skv="${k}" aria-pressed="${has}">${s.n}<small>${isNew||has?tag:skillCost(k)+'点・'+tag}</small></button>`;}).join('')}</div>`;};
@@ -3876,7 +3877,7 @@ function renderOffice(){
     else btn=has?`<button type="button" class="btn" id="skAct">忘れる（経験点は戻らない）</button>`:`<button type="button" class="btn pri" id="skAct"${c.exp<cost||c.sk.length>=slots?' disabled':''}>覚える（${cost}点）</button>${c.sk.length>=slots?'<span class="note warnt">枠がいっぱい（昇格で増える）</span>':c.exp<cost?`<span class="note warnt">経験点が足りない（あと${cost-c.exp}点）</span>`:''}`;
     return `<div class="skpanel"><p><b>${s.n}</b>（${skTag(k)}${isNew?'':`・${cost}点`}）${has?'<span class="tag">覚えている</span>':''}</p><p class="note">${s.d}</p><div class="row">${btn}</div></div>`;})();
   h+=`<div class="card"><div class="row"><b class="grow">スキル</b><span class="num">${c.sk.length}／${slots}枠（${rankName(c)}）</span></div>
-    <p class="note">${isNew?`作成時は${slots}つまで選べる。`:`汎用は${skillCost('ganken')}点・流派は${skillCost('seiatsu')}点・下位流派は${skillCost('iai')}点で覚えられる（枠は階級で増える）。`}スキルをタップすると効果が見られる。「発動」「攻撃」は1戦闘ごとの回数制。「攻撃」は武器と同時に撃つ。</p>
+    <p class="note">${isNew?`作成時は${slots}つまで選べる。`:`汎用は${skillCost('ganken')}点・流派は${skillCost('seiatsu')}点・下位流派は${skillCost('iai')}点で覚えられる（枠は階級で増える）。`}スキルをタップすると効果が見られる。「発動」「攻撃」は1戦闘に使える数が決まっている（「回」はその場で1回効く、「ターン」は選んだターンのあいだ何度でも使える）。「攻撃」は武器と同時に撃つ。</p>
     ${grp('gen','汎用')}${grp('aff','流派：'+a.n)}${grp('sub','下位流派：'+(a.subs[c.sub]?a.subs[c.sub].n:''))}
     ${skPanel}
     <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SKILL[k].n}</b>（${skTag(k)}）：${SKILL[k].d}</p>${SKILL[k].kei?keiPick(c,k):''}`).join('')}</div></div>`;
@@ -5572,7 +5573,7 @@ const TUT={
   terrain:{t:'地形',b:['盾の印の箱＝遮蔽。隣に立てば、その向こうからのダメージが半分。','暗いマス＝暗がり。3マスより遠くからは当たりにくい。','高い場所＝射撃の射程+1。']},
   armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
   fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','3マスまで近づけば、本当の動きが見える。']},
-  skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。1戦闘に使える回数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
+  skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。攻撃のスキルは、選んだターンなら何度でも撃てる。1戦闘に使えるターン数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
   ultform:{t:'切り札を作る',b:['切り札は名簿で作り変えられる。形（一撃・掃射・遠当て・再起・守護）を選び、強みを付けるなら弱みも1つ付ける。','名前も自由に付けられる。戦闘では、その名前をカットインで叫ぶ。','契約者は、契約の相手を呼ぶ「顕現」も選べる。']},
   lantern:{t:'灯籠を守る',b:['灯籠の隣に相手がいて、こちらが誰もいないと、ターンごとに削れる。数字はあと何回で壊れるか。','相手の行動予定を見て、灯籠へ向かう者の前に立とう。']},
   protect:{t:'守る相手',b:['「守」の印の味方は動かせない。倒れたら失敗。','相手は守る相手を狙ってくる。間に立つだけでも違う。']},
@@ -5595,7 +5596,7 @@ const GLOSS=[
     ['地形','盤面の模様で効果が分かる。遮蔽（盾の印の箱）＝入れない。隣にいると、その向こうからの攻撃のダメージが半分。暗がり（暗いマス）＝3マスより遠くからの攻撃が当たりにくい。高所（高さ2以上）＝射撃の射程+1・命中+。境の薄い場所（紫）＝そこに立つ怪異は威力が上がり、鎧が戻る。'],
     ['行動予定','作戦中、敵がこれからどう動くかが見える。点線＝移動の道すじ、輪＝移動先、矢印＝狙っている相手。「狙」の印は、狙われている味方。敵はこの予定どおりに動く。'],
     ['構え','移動したあとの行動力の残りで自動で決まる。残り9以上＝待ち構え（命中+10・前と横からの攻撃を減らす）。残り3以下＝無防備（当たりやすく、守りが半分）。それ以外はふつう。行動力の多いキャラは、動いても構えていられる。'],
-    ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える回数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。'],
+    ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。「回」はその場で1回効く。「ターン」は選んだターンのあいだ続く（攻撃のスキルは何度でも撃てる）。'],
     ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
     ['式神・召喚','式神札を持つ人と祀りの家は、戦闘中に「召喚」で式神（祀りの家は神の使い）を1体、隣のマスに呼び出せる（1戦闘に1回）。名前と型（獣・鳥・盾）は名簿で決める。呼び出した式神は、あなたが動かす。'],
     ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を使える（使うと0に戻り、また溜まれば使える）。切り札は名簿で、形（一撃・掃射・遠当て・再起・守護）と、強み・弱み（強みを付けたら弱みも1つ）と、名前を決める。'],
