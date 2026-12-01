@@ -356,7 +356,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <p class="rl">ゲームの流れ</p>
     <ol>
       <li><b>名簿</b>でキャラクターを作る</li>
-      <li><b>シナリオ</b>を選んで出発する（どの話から遊んでもよい）</li>
+      <li><b>シナリオ</b>を選んで出発する（同じ話はキャラ1人につき1回。編の話は第1話から順に）</li>
       <li><b>会話</b>：物語が進む</li>
       <li><b>調査</b>：戦いの前に、手がかりを集める</li>
       <li><b>戦闘</b>：ターンを繰り返して戦う</li>
@@ -4619,7 +4619,7 @@ SCENARIOS.push({
         {if:R=>R.yoiSealed,then:[NR('宵宮は、灯籠の前に座りこんだまま、目を開けなかった。息は、ある。'),NR('――自分の身を、封にしたのだ。')],else:[SL('yoimiya','closed','……夜が、明けたね')]},
         NR('割れた窓の向こうに、黒い服の少女が立っていた。'),
         SL('kuroyuri','closed','……今日は、引きます。先生'),
-        {if:R=>R.lilyName,then:[SL('kuroyuri','down','……名前を、呼んでくれる人がいました。十年ぶりに')]},
+        {if:R=>R.lilyName,then:[SL('kuroyuri','closed','……名前を、呼んでくれる人がいました。十年ぶりに')]},
         SL('kuroyuri','n','でも、灯籠はあと一つ。――送り火の河原で、待っています'),
         NR('少女は、雨の名残の中へ消えた。'),
         {if:R=>R.yoiSealed,then:[NR('宵宮の机の上で、古い地図が、送り火の河原を指していた。')],else:[SL('yoimiya','n','……送り火の河原。十年前の、あの夜の場所だ'),SL('yoimiya','firm','今度こそ、迎えに行こう。……あの子を')]}],
@@ -4722,12 +4722,12 @@ SCENARIOS.push({
       SL('kuroyuri','n','来てくれたんですね'),
       SL('kuroyuri','closed','十年前の今夜、この河原で、十七人が呑まれました。父と母も'),
       SL('kuroyuri','open','最後の灯籠を開けば、みんな帰ってこられる。……わたしは、それだけなんです'),
-      {if:R=>yoiState(R)==='taken',then:[NR('少女の後ろに、宵宮が立っていた。目に、光がない。'),SL('kuroyuri','down','先生も、こっちへ来てくれました')]},
+      {if:R=>yoiState(R)==='taken',then:[NR('少女の後ろに、宵宮が立っていた。目に、光がない。'),SL('kuroyuri','closed','先生も、こっちへ来てくれました')]},
       SL('suzu','trouble','……開いたら、向こうのものが街にあふれる。帰ってくるのは、人の形をした別のものだよ'),
       SL('kuroyuri','shadow','それでも、いい'),
       {choice:[
         {t:'「それでも、止める」',bond:1,then:[SL('kuroyuri','closed','……そうですか')]},
-        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','down','……三枝さんのこと、ですね'),SL('kuroyuri','closed','……分かっています。分かって、いるんです')]},
+        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','closed','……三枝さんのこと、ですね'),SL('kuroyuri','closed','……分かっています。分かって、いるんです')]},
         {t:'黙って、灯籠を見る',bond:0,then:[NR('黒い炎が、川面に揺れている。')]},
       ]},
       {go:'inv'}],
@@ -4747,7 +4747,7 @@ SCENARIOS.push({
     end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('送り火の河原で、あなたは倒れた。'),NR('川面の火が、ひとつずつ消えていった。'),{result:1}],
       else:[{if:R=>R.out.win&&R.out.saved,then:[{bg:'dawn'},
         NR('少女は、杭を取り落とした。'),
-        SL('kuroyuri','down','……お父さんと、お母さんの手紙。読んだんです、ずっと前に'),
+        SL('kuroyuri','closed','……お父さんと、お母さんの手紙。読んだんです、ずっと前に'),
         SL('kuroyuri','closed','「百合は、こっちで生きて」って。……分かってたのに'),
         NR('川面の送り火が、ふいに十七の光になった。光は少女のまわりを一度だけめぐり、川下へ流れていった。'),
         {if:R=>yoiState(R)!=='sealed',then:[SL('yoimiya','down','……百合。迎えに来るのが、十年遅れた'),SL('kuroyuri','open','……遅いです。先生'),NR('少女は、子どものように泣いた。')],
