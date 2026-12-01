@@ -207,6 +207,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .stch .btn small{font-weight:400;color:var(--muted);margin-left:4px}
 .dice{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}
 .dice.ok{border-color:var(--warn)}.dice.ng{border-color:var(--line)}
+.dd.ddw{width:auto;min-width:40px;padding:0 6px}
 .dd{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;background:var(--text);color:var(--ink);font-family:var(--font-num);font-weight:700;font-size:17px}
 .outcome{margin:0;font-size:14px;line-height:1.7}
 .brief p{margin:0 0 8px;font-size:14px}
@@ -5547,10 +5548,12 @@ function showHoHub(it){musPlay('hub');
 function hoPick(h,c){const R=G.scn;R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;R.hoLeft--;hoTry(h,c,0);}
 function hoTry(h,c,n){
   const R=G.scn,pc=hoChance(c,h,R),eff=hoEff(c,h,R),[a,b,avg]=hoRoll(),ok=avg<=pc;sfx(ok?'block':'miss');
+  // 見せる出目：2つの平均を、表示している成功率と同じものさし（1〜100）に直す。出目が成功率以下なら成功（判定は avg<=pc と同じ）
+  let dd=Math.max(1,Math.min(100,Math.round(twoRN(avg)*100)));dd=ok?Math.min(dd,eff):Math.max(dd,eff+1);
   R.log.push(['',`▶ 調査：${h.n}（${n?'無理をして、':''}${ok?'成功':'失敗'}）`]);
   const left=HOPX.max-(R.push||0),kei=isKeiyaku(c);
   const fin=()=>{if(ok)R.hoOk[h.id]=1;$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
-  $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${eff}%</span><span class="dd">${a}</span><span class="dd">${b}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':avg-pc<=10?'あと一歩、届かなかった':'届かなかった'}（2つのサイコロの平均で判定）</span></div>`+
+  $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${eff}%</span><span class="dd ddw">${dd}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':dd-eff<=8?'あと一歩、届かなかった':'届かなかった'}（出目が${eff}以下なら成功）</span></div>`+
     (ok?`<button type="button" class="btn pri" id="hoNext">続ける</button>`:
       `${left>0?`<button type="button" class="btn pri" id="hoPush">無理をして、もう一度（本戦のHP-${HOPX.hp}）</button>${kei?`<button type="button" class="btn" id="hoKari">借りを作って、もう一度（借り+${HOPX.kari}）</button>`:''}<p class="note">無理できるのは、このシナリオであと${left}回</p>`:'<p class="note">もう無理はきかない</p>'}<button type="button" class="btn" id="hoNext">あきらめる（断片だけ手に入る）</button>`);
   $('#hoNext').onclick=fin;
@@ -5605,7 +5608,7 @@ const GLOSS=[
     ['相棒','シナリオで一緒に戦う仲間（鳴海・すず・白鷺・鷲尾など）。戦闘では、あなたが指示を出して動かす。'],
     ['絆','相棒との信頼。会話での態度と調査で深まる。深いと相棒がかばってくれ、浅いと……相棒が離れていくこともある。'],
     ['調査・手がかり','戦いの前に、決まった回数だけ手がかりを調べられる。全部は調べられないので、何を優先するかを選ぶ。調べた手がかりで、戦闘や物語が変わる。'],
-    ['調査の判定','成功率は能力で決まり、戦闘の命中と同じ計算（2つのサイコロの平均）。高いほど確実で、低いほどめったに成功しない。失敗したら「無理をする」で振り直せる（1シナリオ2回まで。1回ごとに本戦をHP-3で始める。契約者は借り+1でもよい）。'],
+    ['調査の判定','成功率は能力で決まり、戦闘の命中と同じ計算（2つのサイコロの平均）。出目が成功率以下なら成功。高いほど確実で、低いほどめったに成功しない。失敗したら「無理をする」で振り直せる（1シナリオ2回まで。1回ごとに本戦をHP-3で始める。契約者は借り+1でもよい）。'],
     ['勢力','同じ戦場にいる組織。あなたたちのほかに、怪異・特異事案対策室・黒百合の結社などがいて、たがいに争う。'],
   ]],
   ['キャラクターの成長',[
