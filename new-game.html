@@ -368,7 +368,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     </ol>
     <p class="rl">あなたがやること</p>
     <ul>
-      <li><b>名簿</b>：名前・立ち絵・所属・能力・武器・スキル・切り札を決める。経験点がたまったら、能力を上げたり、スキルを覚えたり、昇格したりする。</li>
+      <li><b>名簿</b>：名前・立ち絵・所属・能力・武器・スキル・切り札を決める。経験点がたまったら、昇格する（能力点がもらえ、能力を上げられる）・スキルを覚える・背景を取る。</li>
       <li><b>会話</b>：画面をタップして読み進める。ときどき出る選択肢で、相手への態度を選ぶ（相棒との絆が変わる）。</li>
       <li><b>調査</b>：決まった回数だけ、調べたい手がかりを選ぶ。成功率は能力で決まる。</li>
       <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・スキルを決め、「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
@@ -834,7 +834,7 @@ function applyCharMods(M,R){
     {const T=tiersOf({p:Object.assign({},c.p,{sp:c.p.sp+(m.sp||0)})});u.pk={};for(const t of T)u.pk[t]=1;if(u.pk.hayate){u.ap+=1;u.cur+=1;}}
     {u.bg={};for(const k of c.bg||[])u.bg[k]=1;
       if(u.bg.bakazu)u.kg=Math.max(u.kg||0,25+(bgSyn(c,'bakazu')?10:0));
-      u.firstAp=(u.firstAp||0)+(u.bg.sente?2+(bgSyn(c,'sente')?1:0):0)-(u.bg.furukizu?3:0);}
+      u.firstAp=(u.firstAp||0)+(u.bg.sente?2+(bgSyn(c,'sente')?1:0):0);}
     if(m.eva)u.eva+=m.eva;
     u.senseB=m.sense||0;u.kgMul=m.kgMul||1;u.healMul=m.healMul||1;u.jutsuPw=m.jutsuPw||0;u.jutsuAcc=m.jutsuAcc||0;u.kaiMul=m.kaiMul||1;u.gunDef=m.gunDef||0;u.kaiAcc=m.kaiAcc||0;u.backMul=m.backMul||0;u.doll=m.doll?1:0;u.firstAp=m.firstAp||0;
     u.kariOn=isKeiyaku(c);u.fumi=(u.kariOn&&!R.fumiUsed)?1:0;u.taboo=u.kariOn?c.taboo||null:null;
@@ -1510,7 +1510,7 @@ function canHit(M,u,p,e,v){
 }
 // 対策室は怪異を優先して撃つ（それが仕事）
 const TAIX={kaiPref:5};
-function scoreAtk(u,p,e){if(p.esc)return 1+(e.engaged?.5:0)-pCost(u,p)*.3;const pw=p.pw*DMG;return (e.bg&&((e.bg.nerawa&&!isKai(u))||(e.bg.kaiyose&&isKai(u)))?4:0)+(String(u.mid).startsWith('tai_')&&isKai(e)?TAIX.kaiPref:0)+Math.min(pw,e.hp)/Math.max(1,e.hp)*10+(aware(e,u)?0:4)+(e.help?1:0)-pCost(u,p)*.3+(p.lead?(e.cur>=6?2.5:.3):0)+(p.fa?1:0);}
+function scoreAtk(u,p,e){if(p.esc)return 1+(e.engaged?.5:0)-pCost(u,p)*.3;const pw=p.pw*DMG;return (String(u.mid).startsWith('tai_')&&isKai(e)?TAIX.kaiPref:0)+Math.min(pw,e.hp)/Math.max(1,e.hp)*10+(aware(e,u)?0:4)+(e.help?1:0)-pCost(u,p)*.3+(p.lead?(e.cur>=6?2.5:.3):0)+(p.fa?1:0);}
 function combine(u,a,b){
   const both=pre=>a.t.startsWith(pre)&&b.t.startsWith(pre),mix=has(u,'mixFA')&&((a.k==='blade')!==(b.k==='blade'));
   const mul=((has(u,'wshot')&&both('sg_'))||(has(u,'dpistol')&&both('hg_'))||(has(u,'twinSnipe')&&both('egret'))||(has(u,'nitoryu')&&isKog(a.t)&&isKog(b.t))||mix)?1:FA_PW;
@@ -1596,10 +1596,6 @@ function planStance(M,u){if(u.forceRun)return'run';return stanceOf(planAP(u)-pat
 const STN2={wait:'待ち構え',norm:'ふつう',run:'無防備'};
 function autoStance(u){if(u.forceRun)return'run';return stanceOf((u.apT||0)-Math.max(u.mvPlan||0,u.mvSpent||0),u);}
 const STN={atk:'攻め',grd:'受け',eva:'避け'};
-// 気力：技を使うと減る。ターンごとに少しだけ戻る
-const KIX={base:4,trDiv:4,regen:1};
-const kiMax=u=>KIX.base+Math.floor(u.tr/KIX.trDiv);
-const KI={};// 気力はなくした（使用回数制へ）
 const REFN={};for(const k in SKILL)if(SKILL[k].trig)REFN[SKILL[k].trig]=SKILL[k].n;
 // 霊感：気配（◇）が分かる距離
 const SNX={base:5,kai:3,loud:3,trDiv:6};
@@ -1618,7 +1614,7 @@ function aiStance(M,side,onlyUid){
 // 切り札：覚悟ゲージ（0〜100）が満ちると撃てる（撃つと0に戻る）
 const KGX={deal:3,take:4,allyDown:40,low:30,foeMul:.5};// 自分の陣営以外は覚悟が溜まりにくい
 const kgAdd=(u,v)=>{u.kg=Math.min(typeof ultNeed==='function'?ultNeed(u):100,(u.kg||0)+v*(u.side==='P'?1:KGX.foeMul)*(u.kgMul||1)*(1+(String(u.mid).startsWith('c_')?(u.sup||0)*JINX.kg:0)));};
-const ULT={pw:2.2,acc:40,ammoK:.3,snipeR:3,bladeR:.6,splashR:2};
+const ULT={acc:40,ammoK:.3,snipeR:3,bladeR:.6};// 切り札の共通の数値（形ごとの数値は ULTT）
 // 切り札の種類：効果を選び、名前は自由に付ける（シノビガミの奥義のように）
 const ULTT={
   ichigeki:{n:'一撃',kind:'atk',pw:2.6,sure:1,d:'高火力・近距離・単体。威力2.6倍、必中・守り無視'},
@@ -1659,9 +1655,9 @@ for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[s
 const kpDef=c=>{const L=(KPS[c.sub]||KPS.k_akuma).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
 const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80,heavy:30,tegenPw:.85};
 const ultNeed=u=>(u.ultS==='hayauchi'?ULTX.needFast:ULTX.need)+(u.ultW==='omoi'?ULTX.heavy:0);
-const ultReady=u=>(u.kg||0)>=ultNeed(u)&&(u.ultLeft==null||u.ultLeft>0);
+const ultReady=u=>(u.kg||0)>=ultNeed(u);
 // 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
-function ultSpent(M,u,ev){if(u.pk&&u.pk.kobu)for(const o of M.units)if(o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=2.5)kgAdd(o,25);u.kg=u.ultS==='nidome'?50:0;u.ultOn=false;if(u.ultLeft!=null)u.ultLeft--;kariAdd(u,KRX.ult,ev,'切り札');
+function ultSpent(M,u,ev){if(u.pk&&u.pk.kobu)for(const o of M.units)if(o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=2.5)kgAdd(o,25);u.kg=u.ultS==='nidome'?50:0;u.ultOn=false;kariAdd(u,KRX.ult,ev,'切り札');
   if(u.ultW==='daisho'){u.hp=Math.max(1,u.hp-Math.round(u.maxhp*ULTX.daisho));ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 切り札の代償（HP-${Math.round(u.maxhp*ULTX.daisho)}）`});}
   if(u.ultW==='handou')u.recoilT=M.turn+1;}
 const ultType=u=>ULTT[u.ultT]?u.ultT:'ichigeki';
@@ -1796,7 +1792,6 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(d>0&&d<99&&String(a.mid).startsWith('c_')){const cr=(CRX.base+a.tec*CRX.per+(a.neraiT===M.turn?15:0)+(a.pk&&a.pk.seimyo?10:0))*((P.k==='gun'||P.k==='snipe')?CRX.gun:1);if(rnd()*100<cr){d=Math.round(d*CRX.mul);r.crit=1;tg('a','会心','×'+CRX.mul);}}
   if(d>0&&d<99&&(P.k==='gun'||P.k==='snipe')&&e.gunDef){d=Math.max(0,d-e.gunDef);tg('e',(e.skN&&e.skN.gunDef)||'防弾装備','ダメージ-'+e.gunDef);}
   if(d>0&&d<99&&M.units.some(g=>g.kagoT===M.turn&&g.alive&&g.side===e.side&&dist(g,e)<=2.5)){d=Math.round(d*.5);tg('e','加護','ダメージ半分');}
-  if(e.invT===M.turn&&d>0){d=0;tg('e','不死身','ダメージ0');}
   if(d>0&&d<99&&coverHit(M,e,a)){d=Math.max(1,Math.round(d*TERX.coverMul));r.terCover=1;}
   if(d>0&&d<99&&e.kaiTaken&&isKai(a))d+=e.kaiTaken;
   if(d>1&&d<99&&e.pk&&e.pk.teppeki)d-=1;
@@ -2064,7 +2059,7 @@ function startTurn(M){
   // プレイヤーの駒：スキルは毎ターン選び直す（選ばなければ使わない）。切り札も同じ
   for(const u of M.units){if(!u.alive||u.side!=='P'||M.sim)continue;if(u.uses&&u.sub&&u.uses[u.sub]!=null)u.sub=null;u.ultOn=false;}
   for(const u of M.units){if(!u.alive)continue;if(u.broken){u.broken=0;u.stunNow=1;}else if(u.stunNow){u.stunNow=0;u.armor=Math.round(u.armorMax*BRX.regen);}if(u.stunNow)u.cur=0;}
-  for(const u of M.units){if(!u.alive)continue;u.mvSpent=0;u.mvPlan=0;u.apT=u.ap;if(M.pve)u.stance='wait';if(!u.stance)u.stance='grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='atk';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
+  for(const u of M.units){if(!u.alive)continue;u.mvSpent=0;u.mvPlan=0;u.apT=u.ap;if(M.pve)u.stance='wait';if(!u.stance)u.stance='grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='atk';
     const W=TRIG[u.slots.M[0]];u.reloading=0;if(W&&W.ammo){if(u.ammo==null)u.ammo=W.ammo;if(u.ammo<=0){u.ammo=W.ammo;u.cur=Math.max(0,u.cur-AMX.reload);u.reloading=1;}}}
   for(const u of M.units){if(!u.alive)continue;if(u.stunNow)u.cur=0;}
   for(const u of M.units){if(!u.alive)continue;if(u.saikiBoost){u.cur+=ULTX.saikiAp;u.saikiBoost=0;}u.forceRun=u.recoilT===M.turn?1:0;if(u.forceRun)u.cur=Math.floor(u.cur/2);}
@@ -3134,7 +3129,7 @@ function impactFX(an){
       else if(e.r==='block'){fxAdd({t:'ward',x:ex,y:ey,ang:ang+Math.PI,life:280});fxAdd({t:'pop',x:ex,y:ey-cs*.5,txt:'防いだ',col:'#9fd8ff',size:.34,life:620});snd.push([5,'block']);}
       else if(e.r==='lead'||e.r==='esc'){fxAdd({t:'pop',x:ex,y:ey-cs*.5,txt:e.r==='lead'?'重圧':'石壁',col:'#f0c04a',size:.36,life:700});snd.push([5,'block']);}
       if(hit&&e.terCover)fxAdd({t:'pop',x:ex,y:ey-cs*.95,txt:'遮蔽',col:'#e8dcc0',size:.3,life:700});
-      if(e.tags&&e.tags.length){const na={a:0,e:0},TP=['急所狙い','会心','弱点','暗殺','不死身','加護','囮人形'],pr=t=>{const i=TP.indexOf(t[1]);return i<0?99:i;};for(const t of e.tags.slice().sort((x,y)=>pr(x)-pr(y))){const at=t[0]==='a',i=na[t[0]]++;if(i>=3)continue;
+      if(e.tags&&e.tags.length){const na={a:0,e:0},TP=['急所狙い','会心','弱点','暗殺','加護','囮人形'],pr=t=>{const i=TP.indexOf(t[1]);return i<0?99:i;};for(const t of e.tags.slice().sort((x,y)=>pr(x)-pr(y))){const at=t[0]==='a',i=na[t[0]]++;if(i>=3)continue;
         fxAdd({t:'tag',x:at?ax:ex,y:(at?ay-cs*1.05:ey-cs*1.5)-i*cs*.62,txt:t[1],sub:t[2],col:at?'255,206,90':'120,210,255',life:1150,delay:i*90});
         if(i===0)fxAdd({t:'ring',x:at?ax:ex,y:at?ay:ey,r0:cs*.35,r1:cs*1.05,col:at?'255,206,90':'120,210,255',w:2.5,life:420});}
         snd.push([4,'skill']);}
@@ -3747,10 +3742,10 @@ function showLeague(){
 
 /* ================= 夜境奇譚：事務所・シナリオ ================= */
 // 経験点と判定の数値
-const XP={param:5,tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
+const XP={tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
   reward:{clear:12,fail:4,kill:2,survive:4}};
 const PCX={hp:14};// 作ったキャラクターのHP上乗せ
-const DICE={target:8,div:3};// 2D6＋(能力÷3) が目標値以上で成功。6ゾロは大成功、1ゾロは失敗
+
 const PN=Object.fromEntries(MK_P.map(x=>[x[0],x[1]]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const portSrc=k=>'images/'+k+'.png';
@@ -3765,7 +3760,7 @@ function putChar(c){const st=loadCustomStore();const i=st.chars.findIndex(x=>x.i
 const FULLMSG=`名簿がいっぱいです（生きているキャラクターは${CHX.max}人まで）。名簿で誰かを引退させると、空きができます`;
 const wPool=c=>[...new Set([...AFF[c.aff].w,...(c.unlW||[])])];
 const allW=()=>[...new Set(Object.values(AFF).flatMap(a=>a.w))];
-const pCostXP=k=>XP.param;
+
 /* ---- 背景（来歴）：長所は経験点で買う。短所は取ると経験点が戻る（外すには戻った点の2倍）。
    スキルと効果が重なるものは、両方持つとさらに強くなる（syn） */
 const BG={
@@ -3777,7 +3772,7 @@ const BG={
   kimo:{n:'肝が据わっている',good:1,cost:5,d:'危険な手がかりの成功率+15%',syn:['kimodameshi','肝試しと合わせて、さらに+5%']},
   sente:{n:'先手必勝',good:1,cost:5,d:'最初のターンの行動力+2',syn:['harikomi','張り込みと合わせて、さらに+1']},
 };
-const BGX={base:3,perRank:1,bad:2,removeMul:2};// 背景の枠：最初は3つ、昇格のたびに+1（最高の階級で7つ＝全部）
+const BGX={base:3,perRank:1};// 背景の枠：最初は3つ、昇格のたびに+1（最高の階級で7つ＝全部）
 const bgSlots=c=>BGX.base+(c.rank|0)*BGX.perRank;
 const hasBg=(c,k)=>(c.bg||[]).includes(k);
 const bgSyn=(c,k)=>hasBg(c,k)&&BG[k].syn&&(c.sk||[]).includes(BG[k].syn[0]);
@@ -3933,7 +3928,7 @@ function renderOffice(){
   // 背景（来歴）：長所は経験点で買う、短所は取ると経験点が戻る
   {const nG=(c.bg||[]).filter(k=>BG[k]&&BG[k].good).length,nB=(c.bg||[]).filter(k=>BG[k]&&!BG[k].good).length;
     const row=k=>{const b=BG[k],has=hasBg(c,k),syn=b.syn?`<span class="note">${(c.sk||[]).includes(b.syn[0])?'<b class="tierok">組み合わせ中</b> ':''}${b.syn[1]}</span>`:'';
-      const btn=has?`<button type="button" class="btn sm" data-bgx="${k}">${b.good?'外す':'外す（'+b.cost*BGX.removeMul+'点）'}</button>`:`<button type="button" class="btn sm" data-bgo="${k}">${b.good?'取る（'+b.cost+'点）':'取る（+'+b.cost+'点）'}</button>`;
+      const btn=has?`<button type="button" class="btn sm" data-bgx="${k}">外す</button>`:`<button type="button" class="btn sm" data-bgo="${k}">取る（${b.cost}点）</button>`;
       return `<div class="bgrow${has?' on':''}"><div class="grow"><b>${b.n}</b>　<span class="note">${b.d}</span>${syn?'<br>'+syn:''}</div>${btn}</div>`;};
     h+=`<div class="card"><div class="row"><b class="grow">背景</b><span class="note">${nG}／${bgSlots(c)}</span></div>
       <p class="note">キャラの過去や得意なこと。経験点で買う（いまは${bgSlots(c)}つまで。昇格するたびに1つ増える）。似たスキルと合わせると、さらに強くなるものもある。</p>
@@ -3982,12 +3977,10 @@ function renderOffice(){
   for(const b of B.querySelectorAll('[data-kp]'))b.onclick=()=>{c.kp={p:b.dataset.kp,n:c.kp?c.kp.n:''};sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
   if($('#oKpN'))$('#oKpN').oninput=e=>{c.kp.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-bgo]'))b.onclick=()=>{const k=b.dataset.bgo,x=BG[k];c.bg=c.bg||[];const y=window.scrollY;
-    if(x.good){if(c.bg.filter(q=>BG[q].good).length>=bgSlots(c)){oMsg(`背景は、いまは${bgSlots(c)}つまで（昇格で増える）`);return;}if(c.exp<x.cost){oMsg(`経験点が足りない（あと${x.cost-c.exp}点）`);return;}c.exp-=x.cost;}
-    else{if(c.bg.filter(q=>!BG[q].good).length>=BGX.bad){oMsg(`短所は${BGX.bad}つまで`);return;}if(!confirm(`短所「${x.n}」を取ります（経験点+${x.cost}）。外すには経験点${x.cost*BGX.removeMul}がいります`))return;c.exp+=x.cost;}
+    {if(c.bg.filter(q=>BG[q]).length>=bgSlots(c)){oMsg(`背景は、いまは${bgSlots(c)}つまで（昇格で増える）`);return;}if(c.exp<x.cost){oMsg(`経験点が足りない（あと${x.cost-c.exp}点）`);return;}c.exp-=x.cost;}
     c.bg.push(k);sfx('ui');renderOffice();window.scrollTo(0,y);};
   for(const b of B.querySelectorAll('[data-bgx]'))b.onclick=()=>{const k=b.dataset.bgx,x=BG[k];const y=window.scrollY;
-    if(x.good){if(!confirm(`長所「${x.n}」を外します（経験点は戻りません）`))return;}
-    else{const need=x.cost*BGX.removeMul;if(c.exp<need){oMsg(`外すには経験点${need}がいる（あと${need-c.exp}点）`);return;}if(!confirm(`短所「${x.n}」を外します（経験点-${need}）`))return;c.exp-=need;}
+    if(!confirm(`背景「${x.n}」を外します（経験点は戻りません）`))return;
     c.bg=c.bg.filter(q=>q!==k);sfx('ui');renderOffice();window.scrollTo(0,y);};
   for(const b of B.querySelectorAll('[data-ult]'))b.onclick=()=>{c.ult.t=b.dataset.ult;if(c.ult.s&&!ultFits(ULTS[c.ult.s],c.ult.t))c.ult.s='';if(c.ult.w&&!ultFits(ULTW[c.ult.w],c.ult.t))c.ult.w='';sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
   for(const b of B.querySelectorAll('[data-ults]'))b.onclick=()=>{c.ult.s=b.dataset.ults;sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
@@ -5384,7 +5377,6 @@ function scnResult(){
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
     if(o.pcAlive&&c.sub==='matsuri'&&R.req){const lv=c.tsutome||0;c.tsutome=clamp(lv+(o.reqOk?1:-1),0,TSX.max);R.tsu=[o.reqOk,lv,c.tsutome];}
-    if(o.pcAlive&&hasBg(c,'shakkin'))o.exp=Math.max(0,o.exp-2);
     if(o.pcAlive){c.exp+=o.exp;c.total=(c.total||0)+o.exp;if(o.win)c.clears=(c.clears||0)+1;const nc=nextRankCost(c);if(nc!=null&&c.exp>=nc)R.rankUp=[AFF[c.aff].ranks[rankOf(c)+1],nc,RANKX.slots[rankOf(c)+1]];}
     else{c.lost=true;c.lostIn=scnTitle(S)+(o.nomare?'（借りに呑まれた）':'');c.lostAt=Date.now();}
     saveCustomStore(st);registerCustom();}
