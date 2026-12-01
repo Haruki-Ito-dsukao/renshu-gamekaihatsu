@@ -4759,9 +4759,9 @@ const yoiState=R=>{const l=lastOf(R,'ep4');if(!played(R,'ep4'))return'ally';if(!
 // 救える条件：手紙と送り火の記録の両方を知り、呼びかける人（宵宮か、名前を知っている自分）がいる
 const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4').lilyName||R.lilyNameNow));
 const ARRIVE5=[
-  ['npc_narumi',3,'……灯を返してくれた礼だ。最後まで付き合う',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
-  ['npc_shirasagi',4,'湊のことは……もう、いいんです。あの子を止めましょう',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'……俺の番号は、まだ有効だ',R=>worldOf(R).washio==='trust'],
+  ['npc_narumi',3,'灯を返してくれた礼だ。最後まで付き合う',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
+  ['npc_shirasagi',4,'湊のことは、もういいんです。あの子を止めましょう',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
+  ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='trust'],
 ];
 SCENARIOS.push({
   id:'ep5',arc:'灯籠編',n:'第5話　送り火',type:'最終話',diff:'★★★',
@@ -4781,7 +4781,7 @@ SCENARIOS.push({
   setup(M,R,key,ids,B,pc){if(key!=='main')return;
     const ey=M.units.find(u=>u.mid==='npc_yoimiya'&&u.side!=='P');if(ey){ey.name='宵宮 蒼一郎（呑まれた）';ey.atk=Math.max(1,ey.atk-3);ey.tr=Math.max(1,ey.tr-4);
       // 呑まれた宵宮は、HPが半分を切ると我に返り、こちらの味方に戻る
-      M.onTurnStart=M=>{if(ey.alive&&ey.side!=='P'&&ey.hp<=ey.maxhp*.5){ey.side='P';ey.aiAlly=1;ey.goalU=null;ey.goal=0;ey.name='宵宮 蒼一郎';(M.notices=M.notices||[]).push({mid:'npc_yoimiya',name:'宵宮 蒼一郎',sub:'我に返った',text:'……百合。もう、やめなさい。迎えに来たのは、私の方だ',side:'P',big:1,snd:'fu'});}};}
+      M.onTurnStart=M=>{if(ey.alive&&ey.side!=='P'&&ey.hp<=ey.maxhp*.5){ey.side='P';ey.aiAlly=1;ey.goalU=null;ey.goal=0;ey.name='宵宮 蒼一郎';(M.notices=M.notices||[]).push({mid:'npc_yoimiya',name:'宵宮 蒼一郎',sub:'我に返った',text:'百合。もう、やめなさい。迎えに来たのは、私の方だ',side:'P',big:1,snd:'fu'});}};}
     const en=M.units.find(u=>u.mid==='npc_narumi'&&u.side!=='P');if(en){en.name='鳴海 衛（結社）';en.atk=Math.max(1,en.atk-2);}
     const partner=M.units.find(u=>(u.mid==='npc_yoimiya'||u.mid==='npc_suzu')&&u.side==='P');if(partner&&pc&&R.bond>=2){partner.guardFor=pc.uid;partner.kg=BOND.startKg;}
     // 本性の代わりに：救える条件がそろっていれば、黒百合は手を止める（白い影も消える）
@@ -4789,12 +4789,12 @@ SCENARIOS.push({
       if(canSave5(R)){u.atk-=PHX.atk;u.alive=false;u.gone=1;M.saved=1;
         for(const e of M.units)if(e.alive&&e.side===u.side&&(e.mid==='kai_kage'||String(e.mid).startsWith('cult')))e.alive=false;
         for(const e of M.units)if(e.alive&&e.side===u.side&&(e.mid==='npc_yoimiya'||e.mid==='npc_narumi')){e.side='P';e.aiAlly=1;}
-        (M.notices=M.notices||[]).push({mid:'kai_lily',name:'黒百合',sub:'手を止めた',text:'……お父さん、お母さん。……もう、いいの？',side:'P',big:1,snd:'fu'});}
+        (M.notices=M.notices||[]).push({mid:'kai_lily',name:'黒百合',sub:'手を止めた',text:'お父さん、お母さん。……もう、いいの？',side:'P',big:1,snd:'fu'});}
       else{u.portMid='kai_lily2';u.name='黒百合（契約の姿）';}};},
   after(M,R,key){if(key!=='main')return;const L=M.lantern;
     // 駆けつける仲間は下の端から、白い影は最後の灯籠のそばから現れる
     const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveX=Math.round(W/2);u.arriveY=H-1;u.arriveLine=line;}
-    const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:8;u.arriveY=L?L.y-1:2;u.arriveSub='境から現れた';u.arriveLine='……カエリタイ……';});
+    const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:8;u.arriveY=L?L.y-1:2;u.arriveSub='境から現れた';u.arriveLine='カエリタイ……';});
     if(L&&R.lanternGuard){L.hp+=2;L.max+=2;}
     if(R.weakFail)for(const u of M.units)if(u.mid==='kai_lily')u.cur+=3;},
   result(R,o){const cx=[];if(o.win&&o.saved)cx.push('kuroyuri_saved');else if(o.win)cx.push('kuroyuri_gone');
@@ -4804,82 +4804,86 @@ SCENARIOS.push({
   battles:{
     pre:{map:'bank',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},
       zones:{pc:[.3,.55,.7,.8],kai:[.3,0,.7,.18]},tutorial:1,
-      barks:{start:[['npc_suzu','白い影……十年前に帰れなかった人たちだよ。……せめて、楽にしてあげよう']]},
+      barks:{start:[['npc_suzu','白い影。十年前に帰れなかった人たちだよ。せめて、楽にしてあげよう']]},
       tips:{1:['npc_suzu','橋は一本だけ。渡ってくるところを、待ち構えて撃とう','record']}},
     main:{map:'kawara',size:17,weather:'storm',turns:9,boss:'kai_lily',lanternFail:1,
       teams:{pc:'PC',cult:['kai_lily','cult_agent']},
       names:{pc:'あなたたち',cult:'黒百合'},
       zones:{pc:[.25,.6,.75,.78],cult:[.2,0,.8,.3],def:[0,0,1,1]},
-      lantern:{at:[.5,.18],by:'cult',hp:7,hitLine:'……あと少し。もうすぐ、会える',breakLine:'――開いた。お父さん、お母さん……！'},
-      tips:{1:['npc_suzu','川は橋か中洲でしか渡れないよ。最後の灯籠は向こう岸。……白い影が、裂け目から出てくるからね']},
-      barks:{start:[['kai_lily','来てくれたんですね。……でも、止めないで'],['npc_suzu','――行くよ。最後の夜だ']],
+      lantern:{at:[.5,.18],by:'cult',hp:7,hitLine:'あと少し。もうすぐ、会える',breakLine:'開いた。お父さん、お母さん……！'},
+      tips:{1:['npc_suzu','川は橋か中洲でしか渡れないよ。最後の灯籠は向こう岸。白い影が、裂け目から出てくるからね']},
+      barks:{start:[['kai_lily','来てくれたんですね。でも、止めないで'],['npc_suzu','行くよ。最後の夜だ']],
         bossPhase:[['kai_lily','どうして……どうして、みんな邪魔をするの！']],
-        bossDown:[['npc_suzu','……終わった。送り火が、消える前に']],
-        pcDown:[['npc_suzu','ちょっと、ここで寝てる場合じゃないって！ ……運ぶよ！']],
-        allyDown:{npc_yoimiya:'……百合……すまない……',npc_suzu:'……ごめん、あとは……'}}},
+        bossDown:[['npc_suzu','終わった。送り火が、消える前に']],
+        pcDown:[['npc_suzu','ちょっと、ここで寝てる場合じゃないって！　運ぶよ！']],
+        allyDown:{npc_yoimiya:'百合……すまない……',npc_suzu:'ごめん、あとは……'}}},
   },
   script:{
     // 1. 送り火の夜
     s1:[{bg:'night'},
       NR('盆の終わり。送り火の夜。'),
-      NR('十年前と同じように、河原には灯籠が並び、川面に火が揺れている。'),
-      {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','closed','――さて。迎えに行こうか'),SL('suzu','n','……うん。今度こそ、ね')],
-        else:[{if:R=>yoiState(R)==='taken',then:[NR('宵宮は、もういない。十年前と同じように、黒い服の少女に連れて行かれた。'),SL('suzu','angry','……所長を、取り返しに行くよ')],
+      NR('河原には、十年前と同じように灯籠が並んでいた。流された火が、黒い川面をゆっくりと下っていく。'),
+      NR('土手の上に、手を合わせる人たちの影がぽつりぽつりと見える。十年前の話をする者は、いない。'),
+      {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','closed','さて。迎えに行こうか'),SL('suzu','n','うん。今度こそ、ね')],
+        else:[{if:R=>yoiState(R)==='taken',then:[NR('宵宮は、もういない。十年前と同じように、黒い服の少女に連れて行かれた。'),SL('suzu','angry','所長を、取り返しに行くよ')],
           else:[NR('宵宮は、事務所で眠り続けている。自分の身を、灯籠の封にしたまま。'),SL('suzu','closed','所長の分まで、あたしが行く')]}]},
-      NR('川の向こう岸で、最後の灯籠が、黒く燃えはじめた。土手の暗がりから、白い影が這い出してくる。'),
+      NR('川の向こう岸で、最後の灯籠が黒く燃えはじめた。'),
+      NR('土手の暗がりから、白い影が這い出してくる。顔のない、人の形をしたものたちだった。'),
       {battle:'pre',next:'s2'}],
     // 2. 黒百合
     s2:[{bg:'night'},
-      NR('橋の向こうに、黒い服の少女が立っていた。'),
+      NR('影が消えると、橋の上に、黒い服の少女が立っていた。'),
+      NR('足もとを流れる送り火の明かりが、少女の顔を下から照らしている。'),
       SL('kuroyuri','n','来てくれたんですね'),
       SL('kuroyuri','closed','十年前の今夜、この河原で、十七人が呑まれました。父と母も'),
-      SL('kuroyuri','open','最後の灯籠を開けば、みんな帰ってこられる。……わたしは、それだけなんです'),
-      {if:R=>yoiState(R)==='taken',then:[NR('少女の後ろに、宵宮が立っていた。目に、光がない。'),SL('kuroyuri','closed','先生も、こっちへ来てくれました')]},
-      SL('suzu','trouble','……開いたら、向こうのものが街にあふれる。帰ってくるのは、人の形をした別のものだよ'),
+      SL('kuroyuri','open','最後の灯籠を開けば、みんな帰ってこられる。わたしがしたいのは、それだけなんです'),
+      {if:R=>yoiState(R)==='taken',then:[NR('少女の後ろに、宵宮が立っていた。その目に、光がない。'),SL('kuroyuri','closed','先生も、こっちへ来てくれました')]},
+      SL('suzu','trouble','開いたら、向こうのものが街にあふれる。帰ってくるのは、人の形をした別のものだよ'),
       SL('kuroyuri','shadow','それでも、いい'),
       {choice:[
         {t:'「それでも、止める」',bond:1,then:[SL('kuroyuri','closed','……そうですか')]},
-        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','closed','……三枝さんのこと、ですね'),SL('kuroyuri','closed','……分かっています。分かって、いるんです')]},
-        {t:'黙って、灯籠を見る',bond:0,then:[NR('黒い炎が、川面に揺れている。')]},
+        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','closed','三枝さんのこと、ですね'),SL('kuroyuri','closed','……分かっています。分かって、いるんです')]},
+        {t:'黙って、灯籠を見る',bond:0,then:[NR('黒い炎が、川面に揺れている。少女も、同じ炎を見ていた。')]},
       ]},
       {go:'inv'}],
-    // 2.5 調査パート：手番3つ
+    // 2.5 調査パート
     inv:[{bg:'night'},
       NR('灯籠が開くまで、まだ少し時間がある。'),
+      {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','n','送り火が流れきる前に、できることをしておこう')],else:[SL('suzu','n','送り火が流れきるまでが勝負だね。急ごう')]},
       {ho:'hub',turns:4,next:'s4'}],
     // 3. 最後の夜
     s4:[{bg:'night'},
       NR('送り火が、ひとつ、またひとつと川を流れていく。'),
-      {if:R=>canSave5(R),then:[NR('――手紙と、十年前の記録。あの子に届く言葉は、もう手の中にある。'),SL('suzu','n','……届くよ。たぶん、まだ間に合う')],
-        else:[{if:R=>R.letter||R.parents,then:[NR('あの子に届く言葉は、まだ足りない気がした。')]}]},
-      NR('最後の灯籠の黒い炎が、ひときわ大きく燃え上がった。'),
-      SL('kuroyuri','shadow','――始めます'),
+      {if:R=>canSave5(R),then:[NR('手紙と、十年前の記録。上着のポケットの中で、古い札がかすかに温かい。'),SL('suzu','n','届くよ。たぶん、まだ間に合う')],
+        else:[{if:R=>R.letter||R.parents,then:[NR('ポケットの札を握りしめる。これだけでは、まだ足りない気がした。')]}]},
+      NR('最後の灯籠の黒い炎が、ひときわ大きく燃え上がった。川面の送り火が、一斉に揺れる。'),
+      SL('kuroyuri','shadow','始めます'),
       {battle:'main',next:'end'}],
     // 4. 結末
     end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('送り火の河原で、あなたは倒れた。'),NR('川面の火が、ひとつずつ消えていった。'),{result:1}],
       else:[{if:R=>R.out.win&&R.out.saved,then:[{bg:'dawn'},
-        NR('少女は、杭を取り落とした。'),
-        SL('kuroyuri','closed','……お父さんと、お母さんの手紙。読んだんです、ずっと前に'),
+        NR('少女の手から、杭が落ちた。河原の石に当たって、乾いた音がした。'),
+        SL('kuroyuri','closed','お父さんと、お母さんの手紙。読んだんです、ずっと前に'),
         SL('kuroyuri','closed','「百合は、こっちで生きて」って。……分かってたのに'),
-        NR('川面の送り火が、ふいに十七の光になった。光は少女のまわりを一度だけめぐり、川下へ流れていった。'),
-        {if:R=>yoiState(R)!=='sealed',then:[SL('yoimiya','down','……百合。迎えに来るのが、十年遅れた'),SL('kuroyuri','open','……遅いです。先生'),NR('少女は、子どものように泣いた。')],
-          else:[SL('suzu','n','……所長、起きたら喜ぶよ'),NR('少女は、子どものように泣いた。')]},
+        NR('川面の送り火が、ふいに十七の光になった。光は少女のまわりを一度だけめぐって、川下へ流れていった。'),
+        {if:R=>yoiState(R)!=='sealed',then:[SL('yoimiya','down','百合。迎えに来るのが、十年遅れた'),SL('kuroyuri','open','遅いです。先生'),NR('少女は、子どものように声をあげて泣いた。')],
+          else:[SL('suzu','n','所長、起きたら喜ぶよ'),NR('少女は、子どものように声をあげて泣いた。')]},
         NR('最後の灯籠の火が、青く戻った。境は、閉じた。')],
       else:[{if:R=>R.out.win,then:[{bg:'dawn'},
         NR('黒い炎が消えると、少女の体が、送り火と同じ色にほどけはじめた。'),
-        SL('kuroyuri','closed','……契約の代償、ですね。……向こうで、父と母に会えるかな'),
-        {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','down','……百合'),SL('kuroyuri','n','先生。……ごめんなさい。ありがとう')]},
+        SL('kuroyuri','closed','契約の代償、ですね。向こうで、父と母に会えるかな'),
+        {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','down','……百合'),SL('kuroyuri','n','先生。ごめんなさい。ありがとう')]},
         NR('少女は、光になって川を下っていった。'),
         NR('最後の灯籠の火が、青く戻った。境は、閉じた。')],
       else:[{bg:'night'},
         {if:R=>R.out.lanternBroken,then:[NR('最後の灯籠が、音もなく砕けた。')]},
         NR('川の向こうから、霧があふれてきた。霧の中に、人の形をした影がいくつも立っている。'),
-        SL('kuroyuri','open','……おかえりなさい'),
+        SL('kuroyuri','open','おかえりなさい'),
         NR('少女は、霧の中へ歩いていった。街の灯りが、ひとつずつ消えていく。')]}]},
       {go:'last'}]}],
     last:[{bg:'office'},
-      {if:R=>R.out.win,then:[NR('数日後。宵宮調査事務所。'),SL('suzu','smug','にゃは。……で、次の依頼は？'),NR('窓の外で、雨が上がった。――灯籠編、了。')],
-        else:[NR('灯守市の夜は、まだ明けない。'),NR('――灯籠編、了。だが、物語は終わっていない。')]},
+      {if:R=>R.out.win,then:[NR('数日後。宵宮調査事務所。'),NR('扇風機は片づけられて、窓から入る風が、少しだけ涼しくなっていた。'),SL('suzu','smug','にゃは。で、次の依頼は？'),NR('窓の外で、雨が上がった。'),NR('灯籠編、了。')],
+        else:[NR('灯守市の夜は、まだ明けない。'),NR('灯籠編、了。けれど、物語は終わっていない。')]},
       {result:1}],
   },
 });
@@ -5621,23 +5625,23 @@ Object.assign(PROFILE.kuroyuri,{notes:[...PROFILE.kuroyuri.notes,
   {id:'kuroyuri_gone',t:'契約の代償として、送り火と同じ色にほどけて、川を下っていった。'}]});
 HOS.ep5=[
   {id:'partner',n:'最後の夜の前に',who:'suzu',stat:'jin',hint:'相棒と話す。絆が深まる',
-    ok:[{if:R=>yoiState(R)==='ally',then:[SL('yoimiya','closed','……十年前、灯籠を守りきれなかった私が、今さら何を言えるのか。ずっと考えていた'),SL('yoimiya','n','でも、君がいてくれる。……それで、十分だ')],else:[SL('suzu','closed','……あたし、三百年生きてて、こんなに怖い夜は初めてだよ'),SL('suzu','smug','でも、あんたがいるなら、まあ平気。にゃは')]},{set:R=>{R.bond++;}}],
-    ng:[SL('suzu','exasp','……話はあと。今は、目の前のこと'),NR('相棒は、川の向こうを見ていた。')]},
+    ok:[{if:R=>yoiState(R)==='ally',then:[SL('yoimiya','closed','十年前、灯籠を守りきれなかった私が、今さら何を言えるのか。ずっと考えていた'),SL('yoimiya','n','でも、君がいてくれる。それで、十分だ')],else:[SL('suzu','closed','あたし、三百年生きてて、こんなに怖い夜は初めてだよ'),SL('suzu','smug','でも、あんたがいるなら、まあ平気。にゃは')]},{set:R=>{R.bond++;}}],
+    ng:[SL('suzu','exasp','話はあと。今は、目の前のこと'),NR('相棒は、川の向こうを見ていた。')]},
   {id:'letter',n:'百合の手紙',who:'kuroyuri',stat:'jin',hint:'黒百合の両親が残したものを探す（救うための鍵のひとつ）',
-    ok:[NR('河原の古い祠に、十年前の灯籠流しの札が残っていた。'),NR('札の裏に、走り書き。「百合は、こっちで生きて」'),{set:R=>{R.letter=1;R.lilyNameNow=1;}},NR('――これは、あの子に届く言葉だ。')],
+    ok:[NR('河原の古い祠に、十年前の灯籠流しの札が残っていた。'),NR('札の裏に、走り書きがある。「百合は、こっちで生きて」'),{set:R=>{R.letter=1;R.lilyNameNow=1;}},NR('札を、そっと上着のポケットにしまった。')],
     ng:[NR('祠の札は、雨に流されて読めなかった。')]},
   {id:'parents',n:'送り火の記録',who:'kuroyuri',stat:'tec',req:['letter'],hint:'十年前、呑まれた人たちが最後に何を願ったかを知る（救うための鍵のひとつ）',
-    ok:[NR('研究会の古い記録に、十年前の送り火の夜のことが書かれていた。'),NR('呑まれた人たちの多くが、最後に「残された者が、こっちで生きること」を願った、と。'),{set:R=>{R.parents=1;}},NR('――あの子の父と母も、きっと。')],
-    ng:[NR('記録は、肝心の頁が破られていた。')]},
+    ok:[NR('研究会の古い記録に、十年前の送り火の夜のことが書かれていた。'),NR('呑まれた人たちの多くが、最後に「残された者が、こっちで生きること」を願った、と。'),{set:R=>{R.parents=1;}},NR('その名簿の中に、百合の両親の名前もあった。')],
+    ng:[NR('記録は、肝心の頁が破り取られていた。')]},
   {id:'rift',n:'裂け目を縫う',who:'kage',stat:'sp',hint:'境の裂け目を、少しだけ縫い止める。白い影が1体だけになる',
-    ok:[NR('河原の境の薄いところに、札を縫い付けるように貼っていく。'),{set:R=>{R.riftSealed=1;}},NR('――裂け目が、少しだけ細くなった。')],
+    ok:[NR('河原の境の薄いところに、札を縫いつけるように貼っていく。'),{set:R=>{R.riftSealed=1;}},NR('裂け目が、少しだけ細くなった。')],
     ng:[NR('札は、境に触れた途端に燃え落ちた。')]},
   {id:'lantern',n:'最後の灯籠',who:'yoimiya',stat:'tec',hint:'最後の灯籠の封を固める。灯籠が壊れにくくなる',
-    ok:[NR('灯守の古い作法で、灯籠の台座に結び目を作った。'),{set:R=>{R.lanternGuard=1;}},NR('――最後の栓は、少しだけ固くなった。')],
+    ok:[NR('灯守の古い作法で、灯籠の台座に結び目を作った。'),{set:R=>{R.lanternGuard=1;}},NR('黒い炎が、ほんの少しだけ小さくなった。')],
     ng:[NR('結び目は、黒い炎に焼き切られた。')]},
   {id:'weak',n:'契約の綻び',who:'kuroyuri',stat:'sp',risk:'気づかれ、先に動かれる',hint:'黒百合の契約の弱いところを探る。戦闘で鎧が崩れやすくなる',
-    ok:[NR('黒百合の影に、霊力の糸を伸ばした。契約の結び目に、ほつれがある。'),{set:R=>{R.weakKnown=1;}},{say:R=>`契約の鎧は、${R.weak.label}に弱い。――戦闘で、${R.weak.label}による攻撃が鎧を大きく削る。`}],
-    ng:[NR('糸を伸ばした瞬間、黒百合がこちらを見た。'),SL('kuroyuri','closed','……覗き見は、よくないですよ'),{set:R=>{R.weakFail=1;}}]},
+    ok:[NR('黒百合の影に、霊力の糸を伸ばした。契約の結び目に、ほつれがある。'),{set:R=>{R.weakKnown=1;}},{say:R=>`契約の鎧は、${R.weak.label}に弱い。${R.weak.label}で攻めれば、あの子の鎧は崩れやすいはずだ。`}],
+    ng:[NR('糸を伸ばした瞬間、黒百合がこちらを見た。'),SL('kuroyuri','closed','覗き見は、よくないですよ'),{set:R=>{R.weakFail=1;}}]},
 ];
 HOS.ep2=[
   {id:'suzu1',n:'すず①　昔なじみ',who:'suzu',stat:'jin',hint:'すずと話す。次の手がかりが開く',
