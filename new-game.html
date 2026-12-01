@@ -247,6 +247,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .bg-dusk{background:linear-gradient(180deg,#2a1f3d 0%,#a3563a 55%,#2b1a14 100%)}
 .bg-ward{background:linear-gradient(180deg,#06120f 0%,#16302a 50%,#0a1412 100%)}
 .bg-night{background:linear-gradient(180deg,#05060c 0%,#141826 60%,#0b0b10 100%)}
+.bg-station{background:linear-gradient(180deg,#06080c 0%,#16232a 50%,#2c3226 100%)}
 .bg-dawn{background:linear-gradient(180deg,#2c3a5a 0%,#7d6c84 55%,#d7a985 100%)}
 .bg-rain::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(104deg,rgba(170,200,235,.13) 0 1px,transparent 1px 13px);animation:rainfall .45s linear infinite;pointer-events:none;z-index:1}
 .vnbox{z-index:2}
@@ -1141,6 +1142,10 @@ const SCN_MAPS={
   bank:[',,,,,:::,,,,,',',,=.......=,,','.............','~~~~~.~~~~~~~','~~~~~.~~~~~~~','.............','.=....=....=.',',,,.......,,,',',,,,.....,,,,','::,,.....,,::','::,,.....,,::',':::,.....,:::',':::,.....,:::'],
   // 単発「雪の降る銭湯」：銭湯「月の湯」。北と南に入口、湯船が四つ、番台は境が薄い。北の路地に物見の高台
   sento:[':::.....=.....:::','.=.............=.','...###.....###...','...###..=..###...','...###.^^^.###...','........H........','..#####...#####..','..#~~~=...=~~~#..','..#~~~.....~~~#..','..#....=*=....#..','..#~~~.....~~~#..','..#~~~=...=~~~#..','..####..^..####..','.................','.=...=.....=...=.','::.............::',':::...,,,,,...:::'],
+  // 単発「午前二時の改札」：灯守駅0番線。上下に線路（T）、真ん中に島式ホーム（高さ1）、跨線橋（H）。ホームの端は暗がり（D）、境の薄い場所（E・*）
+  zero:['::...=.....HH.:::','.=.........HH..=.','TTTTTTTTTTTHHTTTT','TTTTTTTTTTTHHTTTT','D^^^=^^^^^^^^^^^D','D^^^^^^=^^^^^=^^D','^^=^^^^^^^^^^^^=^','^^^^^^=^E^=^^^^^^','^^^^^^^^^^^^^^^^^','^^^^^^=^E^=^^^^^^','^=^^^^^^^^^^^^=^^','D^^=^^^^^=^^^^^^D','D^^^^^^^^^^^=^^^D','TTTTHHTTTTTTTTTTT','TTTTHHTTTTTTTTTTT','.=..HH..***..=.::',':::..=.......=:::'],
+  // 前哨戦：終電後の地下通路。上の端が出口
+  chika:['####.....####','####.....####','::..=...=..::','.............','##.###.###.##','##.###.###.##','..=.......=..','::.........::','##.###.###.##','##.###.###.##','..=...*...=..','.............','::...,,,...::'],
   office:[':.....:...:.....:','.................','..=...=...=...=..','.................','..,,..^^^^^..,,..','....####.####....','....#.......#....','....#.=...=.#....','::..#.......#..::','::...............','::..#...*...#..::','....#.=...=.#....','....####.####....','.................','..=.....=.....=..','.................',',,,,,,.....,,,,,,'],
 };
 const RW_MAPS={
@@ -1150,6 +1155,8 @@ const RW_MAPS={
   office:{n:'宵宮調査事務所',d:'入口が4つの籠城戦',gen(){return asciiMap(SCN_MAPS.office);}},
   alley:{n:'雨の路地',d:'塀の陰と暗がり',gen(){return asciiMap(SCN_MAPS.alley);}},
   sento:{n:'銭湯「月の湯」',d:'湯船と番台、北の高台',gen(){return asciiMap(SCN_MAPS.sento);}},
+  zero:{n:'灯守駅 0番線',d:'線路と島式ホーム、跨線橋',gen(){return asciiMap(SCN_MAPS.zero);}},
+  chika:{n:'終電後の地下通路',d:'上の端が出口',gen(){return asciiMap(SCN_MAPS.chika);}},
   arcade:{n:'商店街の端',d:'屋台と路地',gen(){return asciiMap(SCN_MAPS.arcade);}},
   apart:{n:'アパートの廊下',d:'廊下と部屋',gen(){return asciiMap(SCN_MAPS.apart);}},
   stair:{n:'事務所の階段室',d:'狭い入口が2つ',gen(){return asciiMap(SCN_MAPS.stair);}},
@@ -1193,8 +1200,9 @@ const RW_MAPS={
 };
 /* ---- 手作りの地図：1文字＝1マス。地形の印（f）：c＝遮蔽（入れない・射線は通る）、d＝暗がり、r＝境の薄い場所
    . 道（高さ0）  , 空き地（高さ0）  : 暗がり（高さ0）  # 建物（高さ3・射線を遮る）  ^ 石段・段差（高さ1）
-   H 高所（高さ2）  R 高所の境（高さ2）  = 遮蔽（塀・車・屋台など）  * 境の薄い場所（高さ0）  ~ 水 */
-const ATILE={'.':[0,'road',''],',':[0,'lot',''],':':[0,'lot','d'],'#':[3,'bldg',''],'^':[1,'slope',''],'H':[2,'house',''],'R':[2,'house','r'],'=':[0,'road','c'],'*':[0,'road','r'],'~':[0,'water','']};
+   H 高所（高さ2）  R 高所の境（高さ2）  = 遮蔽（塀・車・屋台など）  * 境の薄い場所（高さ0）  ~ 水
+   T 線路（高さ0・回送列車が通る）  D ホームの端の暗がり（高さ1）  E ホームの境の薄い場所（高さ1） */
+const ATILE={'.':[0,'road',''],',':[0,'lot',''],':':[0,'lot','d'],'#':[3,'bldg',''],'^':[1,'slope',''],'H':[2,'house',''],'R':[2,'house','r'],'=':[0,'road','c'],'*':[0,'road','r'],'~':[0,'water',''],'T':[0,'lot','t'],'D':[1,'slope','d'],'E':[1,'slope','r']};
 function asciiMap(rows){const H=rows.length,W=rows[0].length,m={W,H,dz:0,h:[],t:[],f:[]};
   for(const r of rows){if(r.length!==W)throw new Error('地図の幅がそろっていない：'+r);for(const ch of r){const a=ATILE[ch]||ATILE['.'];m.h.push(a[0]);m.t.push(a[1]);m.f.push(a[2]);}}return m;}
 // 地形の効果（シナリオ）
@@ -1871,6 +1879,7 @@ function stepTick(M){
       if(String(u.mid).startsWith('c_'))u.down=true;
       if(u.kpOf){u.unsummoned=1;u.kpUntil=null;}// 契約の相手は、倒されても次の顕現でまた呼べる
       for(const o of U)if(o.alive&&o.side===u.side)kgAdd(o,KGX.allyDown);}}};
+  if(M.train&&M.train.lane&&M.train.at===M.turn&&M.tick===TICKS-1)trainSweep(M,dmg,ev);
   if(M.pve)for(const u of U)if(u.alive)u.stance=autoStance(u);
   const atkers=U.filter(u=>{const p0=plans.get(u.uid);return p0&&p0.k==='atk'&&!u.ward;}).sort((a,b)=>(isQuick(b)?1:0)-(isQuick(a)?1:0));
   let quickDone=!atkers.some(u=>isQuick(u));
@@ -1918,6 +1927,7 @@ function stepTick(M){
   return ev;
 }
 function anyAction(M){
+  if(M.train&&M.train.lane&&M.train.at===M.turn)return true;
   const v=visAll(M);
   for(const u of M.units){if(!u.alive)continue;
     if(u.path.length){const[nx,ny]=u.path[0];if(u.cur>=stepCost(M,u,u.x,u.y,nx,ny))return true;}
@@ -1942,6 +1952,21 @@ function leaveBattle(M,u,sub,text){if(!u||!u.alive)return;u.alive=false;u.gone=1
 // 灯籠（守るもの）と狐の幻
 const LTX={hp:3};// 灯籠の耐久：狙う陣営が隣にいて、こちらが誰も隣にいないターンごとに1削れる
 const FOXX={n:3,safe:4,rate:.6,see:3};// 天気雨：幻の割合（嘘の行動予定）・この距離なら見破れる// 天気雨：毎ターンの幻の数、こちらの駒からこれ以内には出ない
+// 回送列車（M.train）：at のターンの初めに、通る線路（lane＝行の一覧）を予告し、そのターンの終わりに走り抜ける。怪異の側（side）は無事
+const TRAINX={first:2,every:3,everyPh:2,dmg:.45};
+function trainTick(M){const T=M.train;if(!T||T.at!==M.turn||T.lane)return;
+  const sc=T.rows.map(rs=>M.units.filter(u=>u.alive&&u.side!==T.side&&rs.some(r=>Math.abs(u.y-r)<=1)).length);
+  const i=sc[0]===sc[1]?M.turn%2:sc[0]>sc[1]?0:1;T.lane=T.rows[i];
+  const b=M.units.find(u=>u.alive&&u.mid===M.boss);
+  (M.notices=M.notices||[]).push({mid:b?b.mid:'',name:b?b.name.replace('（親玉）',''):'',sub:'回送列車の予告（赤い線路）',text:'まもなく、回送列車が通過いたします。白線の内側まで、お下がりください',side:'E',big:0,snd:'roar'});}
+function trainSweep(M,dmg,ev){const T=M.train,hits=[];
+  for(const u of M.units){if(!u.alive||u.side===T.side||!T.lane.includes(u.y)||cellFlag(M,u.x,u.y)!=='t')continue;
+    const d=Math.max(1,Math.round(u.maxhp*TRAINX.dmg));dmg.set(u.uid,(dmg.get(u.uid)||0)+d);u.lastHit=T.side;hits.push([u.uid,d,u.x,u.y]);}
+  ev.push({k:'train',rows:T.lane.slice(),hits,side:T.side});T.lane=null;T.at=M.turn+(T.every||TRAINX.every);}
+// 逃がす（M.escape）：escaper の駒は上の端の出口へ自分で逃げる（1ターンに ESCX.step マス）。出口に着いたら戦場を去る
+const ESCX={step:3};
+function escapeCheck(M){if(!M.escape)return;for(const u of M.units)if(u.alive&&u.escaper&&u.y===0){u.alive=false;u.gone=1;u.escaped=1;u.path=[];
+  (M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'出口へ逃げた',text:'た、助かった',side:'P',big:0,snd:'fu'});}}
 function lanternTick(M){const L=M.lantern;if(!L||L.hp<=0||M.turn<=1)return;
   const near=f=>M.units.some(u=>u.alive&&f(u)&&Math.hypot(u.x-L.x,u.y-L.y)<=1.5);
   if(near(u=>u.side===L.by)&&!near(u=>u.side==='P'&&!u.familiar)){L.hp--;const a=M.units.find(u=>u.alive&&u.side===L.by);
@@ -1957,7 +1982,7 @@ function foxIllusion(M){if(M.pve||!M.foxFake||!M.foxSide)return;const{W,H}=M.map
     if(M.units.some(u=>u.alive&&u.side==='P'&&Math.hypot(u.x-x,u.y-y)<FOXX.safe))continue;M.dmSeq=(M.dmSeq||0)+1;M.dummies.push({id:M.dmSeq,side:M.foxSide,x,y,by:'fox'});n++;}}
 // CPU：地形を使う（シナリオ）。動ける範囲のマスを点数で比べ、一番いいマスへ向かう
 //   攻撃が届く＋、狙う相手に近い＋、遮蔽の陰・暗がり・高所（射撃の駒）＋、その場に留まる（待ち構え）＋、大きく動きすぎ－
-const AITX={attack:5,tgt:1,approach:.35,cover:2.2,dark:1.2,high:1,stay:2.5,run:1.5,far:9,guardL:3,guardW:1.5};
+const AITX={attack:5,tgt:1,approach:.35,cover:2.2,dark:1.2,high:1,stay:2.5,run:1.5,far:9,guardL:3,guardW:1.5,train:14,mark:6};
 function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=>e.alive&&e.side!==side);if(!foes.length)return;const{W,H}=M.map;
   for(const u of M.units){if(!u.alive||u.side!==side||u.ward||(onlyUid&&u.uid!==onlyUid))continue;if(u.goal&&M.lantern&&M.lantern.hp>0)continue;
     const ps=profiles(u).filter(p=>p.r&&p.k!=='act');if(!ps.length)continue;
@@ -1976,6 +2001,8 @@ function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=
       if(side==='P'&&M.lantern&&M.lantern.hp>0&&Math.hypot(M.lantern.x-x,M.lantern.y-y)<=1.5)sc+=AITX.guardL;
       if(side==='P'&&M.protect){const w=byId(M,M.protect);if(w&&w.alive&&w!==u&&Math.hypot(w.x-x,w.y-y)<=2.2)sc+=AITX.guardW;}
       if(AP-d<=STK.run)sc-=AITX.run;
+      if(side==='P'&&M.mark&&!M.mark.done&&String(u.mid).startsWith('c_')&&Math.hypot(M.mark.x-x,M.mark.y-y)<=1.5)sc+=AITX.mark;// 名前を呼ぶ相手の隣へ（主人公だけ）
+      if(M.train&&M.train.lane&&M.train.at===M.turn&&side!==M.train.side&&M.train.lane.includes(y)&&cellFlag(M,x,y)==='t')sc-=AITX.train;
       if(sc>bs){bs=sc;best=[x,y];}}
     if(!best)continue;u.path=(best[0]===u.x&&best[1]===u.y)?[]:pathTo(M,dj,best[0],best[1]);u.chase=null;
     const near=foes.filter(e=>los(M.map,best[0],best[1],e.x,e.y)).sort((a,b)=>Math.hypot(a.x-best[0],a.y-best[1])-Math.hypot(b.x-best[0],b.y-best[1]))[0]||tgt;
@@ -1983,6 +2010,9 @@ function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=
 // CPU：灯籠を狙う駒は、灯籠の隣へ向かう（攻撃の選び方はそのまま）
 function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
   for(const u of M.units)if(u.alive&&u.side===side&&u.ward&&(!onlyUid||u.uid===onlyUid)){u.path=[];u.main=null;u.sub=null;u.chase=null;}
+  for(const u of M.units)if(u.alive&&u.side===side&&u.escaper&&(!onlyUid||u.uid===onlyUid)){const dj=dijkstra(M,u);let best=null,bd=Infinity;
+    for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
+    if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,ESCX.step);}
   for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
     const t=u.goalU?byId(M,u.goalU):null,L=t&&t.alive&&t.side!==u.side?t:(u.goal&&M.lantern&&M.lantern.hp>0?M.lantern:null);if(!L)continue;
     if(Math.hypot(u.x-L.x,u.y-L.y)<=1.5){u.path=[];u.chase=null;continue;}
@@ -1997,7 +2027,7 @@ function arrivals(M){for(const u of M.units){if(!u.pending||u.arriveT!==M.turn)c
   u.alive=true;u.pending=0;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:u.arriveSub||'駆けつけた',text:u.arriveLine||'……待たせたな',side:u.side==='P'?'P':'G',big:1,snd:u.side==='P'?'fu':'roar'});}}
 function startTurn(M){
   M.tick=0;M.phase='plan';arrivals(M);if(M.onTurnStart)M.onTurnStart(M);
-  lanternTick(M);foxIllusion(M);
+  lanternTick(M);foxIllusion(M);trainTick(M);
   if(M.map.f)for(const u of M.units)if(u.alive&&isKai(u)&&u.armorMax&&!u.stunNow&&cellFlag(M,u.x,u.y)==='r')u.armor=Math.min(u.armorMax,u.armor+TERX.riftArmor);
   if(M.turn===1)for(const u of M.units)if(u.alive&&u.firstAp)u.cur+=u.firstAp;
   for(const u of M.units){if(u.f%2)u.f=(u.f+1)%8;if(u.f2!=null&&u.f2%2)u.f2=(u.f2+1)%8;}
@@ -2021,8 +2051,9 @@ function startTurn(M){
   for(const sd of sidesOf(M))remember(M,sd,sideVision(M,sd));
 }
 function endTurn(M){
+  escapeCheck(M);
   const live=sidesOf(M).filter(sd=>aliveN(M,sd)>0);
-  const done=M.rw?(M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
+  const done=M.rw?((M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
   if(done){M.over=true;M.phase='end';if(M.rw)rwFinish(M);return true;}
   M.turn++;startTurn(M);return false;
 }
@@ -2517,7 +2548,7 @@ function tickTimer(){const M=G.M;if(!M||M.phase!=='plan'||!M.deadline){stopTimer
   if(left<=0){stopTimer();execute();}}
 function rwHud(M,pts,alive){
   $('#hP').textContent=pts.P||0;$('#hE').textContent=Math.max(0,...sidesOf(M).filter(s=>s!=='P').map(s=>pts[s]||0));
-  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(M.holdWin?`目標：灯籠を守り、${maxT(M)}ターン持ちこたえる`:pw?`目標：${pw.name.split(' ')[0]}を守り、親玉を倒す`:'目標：親玉を倒す'):'撃破1点・生存点2';}
+  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(M.goalText||(M.holdWin?`目標：灯籠を守り、${maxT(M)}ターン持ちこたえる`:pw?`目標：${pw.name.split(' ')[0]}を守り、親玉を倒す`:'目標：親玉を倒す'))+(M.mark&&!M.mark.done?`　／　「${M.mark.label}」の隣でターンを終えると、名前が届く`:'')+(M.train&&M.train.lane&&M.train.at===M.turn?'　／　赤い線路に、このターンの終わりに回送列車':''):'撃破1点・生存点2';}
   if(G.scn){$('#hP').textContent=alive('P');$('#hE').textContent=sidesOf(M).filter(s=>s!=='P').reduce((a,s)=>a+alive(s),0);}
   $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
@@ -2749,6 +2780,7 @@ function evLines(M,ev,vis,all){
     if(e.k==='atk'){const res={hit:`${e.d}ダメージ`,miss:'回避',block:'防いだ',break:`守りを破って ${e.d}`,lead:'重圧で行動力-4',esc:'足元に石壁（行動力-3）'}[e.r];
       li=[e.as==='P'?'o':'e',`${name(e.a)} → ${name(e.e)}　${e.n}${e.star?'〔マーク〕':''}${e.stealth?'〔暗殺〕':''}${e.learn?'〔見切りで軽減〕':''}${e.splash?'（爆風）':''}${e.link?'〔'+e.link+'〕':''}${e.cover?'〔'+name(e.cover)+'がかばった〕':''}${e.terCover?'〔遮蔽で半分〕':''}${e.pin?'〔足止め〕':''}${e.harass?'〔牽制〕':''}${e.blind&&e.r!=='miss'?'〔死角〕':''}${e.warn?'〔死角を味方がカバー〕':''}${e.sup?'〔援護'+(e.sup>1?'×'+e.sup:'')+'〕':''}${e.foc?'〔集中攻撃〕':''}${e.web?'〔糸を'+e.web+'マス断った〕':''}：${res}${e.vital?'〔急所〕':''}${(e.tags||[]).map(t=>`〔${t[1]}：${t[2]}〕`).join('')}`];}
     else if(e.k==='bail'){li=['x',`${name(e.uid)} 戦闘不能`];}
+    else if(e.k==='train'){li=['x',`回送列車が走り抜けた${e.hits.length?'：'+e.hits.map(h=>name(h[0])+' '+h[1]).join('・'):'（誰もいなかった）'}`];}
     else if(e.k==='ult'){li=[e.side==='P'?'o':'e',`${name(e.uid)} 切り札「${e.n}」！`];}
     else if(e.k==='break'){li=['x',`${name(e.uid)} の妖気の鎧が崩れた！`];}
     else if(e.k==='phase'){li=['x',`${name(e.uid)} が本性を現した`];}
@@ -2819,6 +2851,9 @@ function impactFX(an){
         const crit=e.vital||e.stealth||e.ult||e.crit,sz=Math.min(.75,.4+e.d/40);
         fxAdd({t:'pop',x:ex,y:ey-cs*.55,txt:String(e.d)+(crit?'!':''),col:e.d>=10||crit?'#ffd24a':'#ff5470',size:sz,life:820,bounce:1});
         snd.push([1,crit?'crit':'hit']);const sz2=e.d>=12||crit?'l':e.d>=6?'m':'s';if(!big||'sml'.indexOf(sz2)>'sml'.indexOf(big))big=sz2;if(crit)fxFlash(true);}}
+    else if(e.k==='train'){const W=M.map.W;for(const r of e.rows){const yy=r*cs+cs/2;fxAdd({t:'tracer',x1:-cs,y1:yy,x2:(W+1)*cs,y2:yy,col:'255,90,60',w:cs*.7,life:420,glow:1});}
+      for(const[uid,d,hx,hy]of e.hits){const x=ctr(hx),y=ctr(hy);FX.ushake[uid]={t0:fxNow(),dx:1,dy:0,m:2.2};fxAdd({t:'pop',x,y:y-cs*.55,txt:String(d)+'!',col:'#ffd24a',size:.7,life:900,bounce:1});}
+      big='l';snd.push([0,'roar']);if(e.hits.length)fxFlash(true);}
     else if(e.k==='bail'){if(!an.seenBail[e.uid])continue;an.killT=fxNow();const u=byId(M,e.uid),x=ctr(e.x),y=ctr(e.y);
       for(let i=0;i<7;i++){const a=Math.random()*Math.PI*2;fxAdd({t:'shard',x,y,vx:Math.cos(a)*cs*4,vy:Math.sin(a)*cs*4-cs*2,col:u.side==='P'?'255,150,110':'190,220,255',life:520});}
       fxAdd({t:'pop',x,y:y-cs*.9,txt:u.side==='P'?'戦闘不能':'撃破',col:u.side==='P'?'#ff5470':'#ffd24a',size:.6,life:1100,bounce:1});
@@ -3182,9 +3217,18 @@ function drawUnitAt(ctx,u,px,py,cs,o){
 function drawTerrainFlags(ctx,M,cs){const f=M.map.f;if(!f)return;const W=M.map.W;ctx.save();
   for(let i=0;i<f.length;i++){const k=f[i];if(!k)continue;const x=(i%W)*cs,y=((i/W)|0)*cs;
     if(k==='d'){ctx.fillStyle='rgba(0,0,10,.42)';ctx.fillRect(x,y,cs,cs);ctx.fillStyle='rgba(140,150,190,.25)';for(let j=0;j<3;j++)ctx.fillRect(x+cs*(.2+j*.3),y+cs*(.25+(j%2)*.4),1.5,1.5);}
+    else if(k==='t'){ctx.strokeStyle='rgba(170,175,190,.45)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y+cs*.3);ctx.lineTo(x+cs,y+cs*.3);ctx.moveTo(x,y+cs*.7);ctx.lineTo(x+cs,y+cs*.7);ctx.stroke();
+      ctx.strokeStyle='rgba(120,100,80,.5)';ctx.lineWidth=2;ctx.beginPath();for(const sx of[.25,.75]){ctx.moveTo(x+cs*sx,y+cs*.2);ctx.lineTo(x+cs*sx,y+cs*.8);}ctx.stroke();}
     else if(k==='r'){ctx.fillStyle='rgba(160,90,220,.22)';ctx.fillRect(x,y,cs,cs);ctx.strokeStyle='rgba(190,130,255,.45)';ctx.lineWidth=1;ctx.strokeRect(x+2,y+2,cs-4,cs-4);}
     else if(k==='c'){ctx.fillStyle='rgba(120,110,95,.95)';ctx.fillRect(x+cs*.12,y+cs*.2,cs*.76,cs*.6);ctx.strokeStyle='rgba(230,220,200,.7)';ctx.lineWidth=1;ctx.strokeRect(x+cs*.12,y+cs*.2,cs*.76,cs*.6);
       ctx.fillStyle='rgba(240,232,210,.85)';ctx.beginPath();const cx=x+cs/2,cy=y+cs/2,r=cs*.17;ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r,cy-r*.5);ctx.lineTo(cx+r*.8,cy+r*.6);ctx.lineTo(cx,cy+r);ctx.lineTo(cx-r*.8,cy+r*.6);ctx.lineTo(cx-r,cy-r*.5);ctx.closePath();ctx.fill();}}
+  // 回送列車の予告：このターンの終わりに通る線路を赤く
+  const T=M.train;if(T&&T.lane&&T.at===M.turn){const pu=.26+.12*Math.sin(Date.now()/180);ctx.fillStyle=`rgba(255,60,50,${pu})`;
+    for(let i=0;i<f.length;i++)if(f[i]==='t'&&T.lane.includes((i/W)|0))ctx.fillRect((i%W)*cs,((i/W)|0)*cs,cs,cs);
+    ctx.font=`700 ${Math.round(cs*.5)}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,220,210,.95)';ctx.fillText('回送 ▶',2,(T.lane[0]+(T.lane.length>1?1:.5))*cs);}
+  // 名前を呼ぶ相手（M.mark）：隣に立てば届く
+  const mk=M.mark;if(mk&&!mk.done){const cx=mk.x*cs+cs/2,cy=mk.y*cs+cs/2;ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(240,240,255,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,cs*.42,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='rgba(220,230,255,.25)';ctx.fill();ctx.font=`700 ${Math.round(cs*.5)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(240,240,255,.95)';ctx.fillText(mk.label,cx,cy);}
   ctx.restore();}
 function draw(){
   const M=G.M;if(!M)return;const c=$('#cv'),ctx=c.getContext('2d'),cs=ui.cs;
@@ -3278,7 +3322,7 @@ function animate(ev,dur,done){
     if(e.k==='bail'&&seenBail[e.uid])hs=Math.max(hs,H.kill);
     if(e.k==='break')hs=Math.max(hs,H.brk);}
   if(ui.speed>1)hs*=.55;
-  const hasAtk=ev.some(e=>e.k==='atk'||e.k==='bail'||(e.k==='note'&&e.sk));
+  const hasAtk=ev.some(e=>e.k==='atk'||e.k==='bail'||e.k==='train'||(e.k==='note'&&e.sk));
   ui.anim={ev,mv,seenBail,dur,clock:0,last:fxNow(),hs,hsUntil:0,fired:!hasAtk};
   const fr=()=>{const an=ui.anim;if(!G.M||!an)return;const now=fxNow(),dt=Math.min(250,now-an.last);an.last=now;// 遅い端末でもスローにならないよう、実時間で進める
     if(now>=an.hsUntil)an.clock+=dt;
@@ -3297,7 +3341,7 @@ function recInit(M){
 function recFrame(M,ev,start){const R=M.rec;if(!R||R.done)return;
   const f={t:M.turn,k:M.tick,s:start?1:0,
     u:M.units.map(u=>[u.x,u.y,u.f,u.f2,u.hp,u.alive?1:0,u.main||'',u.sub||'',u.ghNow||'',u.chamOff?1:0,u.cur,u.point?[u.point.x,u.point.y]:0,u.escort||'',u.chase||'']),
-    ev:(ev||[]).filter(e=>e.k==='atk'||e.k==='bail'||e.k==='wire'||e.k==='note')};
+    ev:(ev||[]).filter(e=>e.k==='atk'||e.k==='bail'||e.k==='wire'||e.k==='note'||e.k==='train')};
   if(M.rw)f.pts=Object.assign({},M.pts);
   if(M.dummies&&M.dummies.length)f.dm=M.dummies.map(d=>Object.assign({},d));
   if((M.webV||0)!==R.wv){R.wv=M.webV||0;f.w=JSON.parse(JSON.stringify(M.webs||{}));}
@@ -3485,6 +3529,7 @@ const HTX={
   ep4:{p:'宵宮',f:L=>[L.yoiSealed&&'宵宮が、自分の身を灯籠の封にした',L.lilyName&&'黒百合の本当の名前――百合を知った',L.lanternBroken&&'地下の灯籠が壊され、宵宮が連れて行かれた']},
   ep5:{p:'',f:L=>[L.saved?'黒百合――百合を、救った':L.win?'黒百合は、契約の代償で光になって消えた':'',L.lanternBroken&&'最後の灯籠が壊された']},
   ex1:{p:'鷲尾',f:L=>[(L.washioBond||0)>=BONDW.guard&&'鷲尾に背中を預けられ、個人の番号をもらった']},
+  ex3:{p:'日下部',f:L=>[L.kusaLeft?'日下部は、0番線の電車に乗っていった':'日下部は、最後まで一緒にいた',L.kusaConf&&'日下部から、最初の記事を書いたのは自分だと打ち明けられた',L.nanaseAlly&&'七瀬に本部の命令を見せ、味方になってもらった',L.memWiped&&'七瀬に記憶を消された',L.sakuBack&&'朔の名前を呼んで、連れ帰った',L.article==='raw'?'記事は、そのまま出した':L.article==='none'?'記事は、出さなかった':L.article==='rewrite'?'記事を「帰りの電車も来る」と書き換えて出した':'']},
   ex2:{p:'雪乃',f:L=>[L.saved?'六花を、雪のまま送った':L.win?'六花の氷を砕いた':'',L.yukiStay&&'雪乃は、月の湯の二階で暮らすことになった',L.yukiGo&&'雪乃に「困ったら呼んでくれ」と言った',L.deal&&'鷲尾と話をつけ、対策室と手を組んだ',L.washioRikka&&'七年前、鷲尾の班が雪乃の姉を処理したことを知った']},
 };
 function histCard(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
@@ -4745,6 +4790,194 @@ SCENARIOS.push({
   },
 });
 
+/* ================= 単発「午前二時の改札」　対立型（対策室と調査事務所） =================
+   人物枠：調査事務所の相棒＝日下部、対策室のヒロイン＝七瀬。相馬は戦場に出ない（印象で出方が変わる）。
+   三つ巴：あなたと日下部／0番線（駅員と乗客の影）／対策室（七瀬）。仕様は docs/プロット/03_午前二時の改札.md
+   - 回送列車（M.train）：予告された線路を、そのターンの終わりに走り抜ける。駅員が本性を現すと間隔が短くなる。
+   - 七瀬：本部の命令（「育てよ」）と七瀬の手帳を知っていれば、2ターン目に味方になる。敵のまま生き残ると、あなたの記憶を消す。
+   - 日下部：打ち明けて絆が深いとかばう。打ち明けず絆が浅いと、3ターン目に自分から0番線の電車に乗ってしまう。
+   - 朔：本当の名前を知っていれば、隣に立って名前を呼べる（M.mark）。 */
+Object.assign(CAST,{kusakabe:{n:'日下部 遼',img:()=>'images/npc_police.png'},nanase:{n:'七瀬 澪',img:()=>'images/npc_aizawa.png'},saku:{n:'真柴 朔',img:()=>'images/npc_hattori.png'},
+  ekiin:{n:'0番線の駅員',img:f=>f==='shadow'?'images/yk_kaiso.png':'images/yk_ekiin.png'}});
+Object.assign(MEM,{
+  npc_kusakabe:['日下部 遼','日',[15,6,8,7,8,7,9],['hg_ast'],['shield'],['precise'],3,3],
+  tai_nanase:['七瀬 澪','七',[15,10,6,6,8,7,9],['hound'],['shield'],['shootLink'],3,3],
+  npc_saku:['真柴 朔','朔',[14,5,5,5,6,5,6],['hg_ast'],[],[],3,3],
+  npc_youth1:['若者','若',[13,3,3,4,5,4,4],['hg_ast'],[],[],3,3],
+  npc_youth2:['若者','若',[13,3,3,4,5,4,4],['hg_ast'],[],[],3,3],
+  kai_ekiin:['0番線の駅員（親玉）','駅',[15,28,12,12,8,6,9],['claw','wind'],['youki'],['learning'],3,3],
+  kai_jokyaku:['乗客の影','客',[15,8,6,5,9,5,7],['claw'],['youki'],['legs'],3,3],
+  kai_jokyaku_s:['乗客の影','客',[15,5,5,4,8,4,6],['claw'],['youki'],['legs'],3,3],
+});
+Object.assign(PORT,{npc_kusakabe:'images/npc_police.png',tai_nanase:'images/npc_aizawa.png',npc_saku:'images/npc_hattori.png',npc_youth1:'images/youth1.png',npc_youth2:'images/youth2.png',
+  kai_ekiin:'images/yk_ekiin.png',kai_kaiso:'images/yk_kaiso.png',kai_jokyaku:'images/yk_kage.png',kai_jokyaku_s:'images/yk_kage.png'});
+Object.assign(FACE,{kai_ekiin:{cx:.45,cy:.12,s:.2},kai_kaiso:{cx:.5,cy:.2,s:.3}});
+Object.assign(ARMOR,{kai_ekiin:40,kai_jokyaku:8,kai_jokyaku_s:6});
+Object.assign(KAI_KEI,{kai_ekiin:'uwasa',kai_jokyaku:'uwasa',kai_jokyaku_s:'uwasa'});
+const BONDK={guard:2,leave:1};// 打ち明けて絆がこれ以上ならかばう／打ち明けず絆がこれ以下なら0番線へ
+SCENARIOS.push({
+  id:'ex3',arc:'単発',n:'午前二時の改札',type:'対立型（単発）',diff:'★★☆',amb:'city',
+  d:'秋の霧雨の夜。灯守駅には存在しない「0番線」に、終電のあとで電車が来るという。記者の日下部から、噂を確かめに行って消えた後輩を探してほしいと頼まれる。駅には、対策室の車が止まっていた。',
+  goal:'0番線の駅員を鎮める',
+  hubText:'午前二時までに',
+  party:{PC:['npc_kusakabe'],'PC+':['npc_kusakabe','npc_youth1','npc_youth2']},
+  weakMids:['kai_ekiin','kai_jokyaku'],
+  preTeams(R,key,T){if(key==='main'&&R.hqAlert&&T.tai)T.tai.m.push('tai_in1');},
+  setup(M,R,key,ids,B,pc){if(key!=='main')return;
+    const kaiSd=RW_SIDES[ids.indexOf('kai')],taiSd=RW_SIDES[ids.indexOf('tai')];
+    M.train={rows:[[2,3],[13,14]],at:TRAINX.first,lane:null,side:kaiSd,every:TRAINX.every};
+    const ku=M.units.find(u=>u.mid==='npc_kusakabe'),tai=M.units.filter(u=>u.side===taiSd);
+    // 七瀬に本部の命令を見せていれば、2ターン目に手を貸す
+    if(R.order&&R.nanaseConf)M.betray=tai.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'手帳を閉じた',msg:'記憶処理は中止します。先に、この駅を止めます',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;R.nanaseAlly=1;}}));
+    if(ku&&pc&&R.confessed&&R.bond>=BONDK.guard){ku.guardFor=pc.uid;ku.kg=BOND.startKg;}
+    const leave=!!(ku&&!R.confessed&&R.bond<=BONDK.leave);
+    if(R.sakuName)M.mark={x:3,y:5,label:'朔'};
+    M.onTurnStart=M=>{
+      if(leave&&M.turn===3&&ku.alive&&ku.side==='P'){leaveBattle(M,ku,'0番線の電車に乗った','朔。今、迎えに行く');R.kusaLeft=1;}
+      const mk=M.mark;if(mk&&!mk.done&&pc&&pc.alive&&Math.hypot(pc.x-mk.x,pc.y-mk.y)<=1.5){mk.done=1;R.sakuBack=1;
+        (M.notices=M.notices||[]).push({mid:'npc_saku',name:'真柴 朔',sub:'名前が届いた',text:'先輩の声だ。帰らなきゃ',side:'P',big:1,snd:'fu'});}};
+    M.onPhase=(M,u)=>{if(u.mid!=='kai_ekiin')return;u.portMid='kai_kaiso';u.name='回送列車（本性）';if(M.train)M.train.every=TRAINX.everyPh;};},
+  after(M,R,key){if(key!=='main')return;const b=M.units.find(u=>u.mid==='kai_ekiin');if(b&&R.chobo&&b.armorMax){b.armorMax=Math.round(b.armorMax*.7);b.armor=b.armorMax;}},
+  result(R,o){const cx=[];if(R.confessed)cx.push('kusakabe_secret');if(R.kusaLeft)cx.push('kusakabe_gone');if(R.nanaseAlly)cx.push('nanase_after');if(R.sakuBack)cx.push('saku_back');
+    return{cx,bond:R.kusaLeft?'日下部は、0番線の電車に乗っていった':R.bond>=BONDK.guard?'日下部は、あなたの隣で裏を取りきった':R.bond>=1?'日下部は、少しだけ本音を話した':'日下部は、最後まで軽口しか言わなかった'};},
+  histFlags(R,o){return{kusaConf:!!R.confessed,kusaLeft:!!R.kusaLeft,nanaseAlly:!!R.nanaseAlly,memWiped:!!R.memWiped,sakuBack:!!R.sakuBack,article:R.article||'',hqKnows:!!R.hqKnows,soumaGave:!!R.soumaGave};},
+  simHo(i,R){const k=i%5;if(k===0){R.confessed=1;R.bond+=2;}if(k===1){R.order=1;R.nanaseConf=1;}if(k===2)R.weakKnown=1;if(k===3)R.sakuName=1;if(k===4){R.order=1;R.nanaseConf=1;R.hqAlert=1;}},
+  battles:{
+    pre:{map:'chika',size:13,weather:'sunny',turns:6,escape:['npc_youth1','npc_youth2'],
+      teams:{pc:'PC+',kai:['kai_jokyaku_s','kai_jokyaku_s']},names:{pc:'あなたたち',kai:'乗客の影'},
+      zones:{pc:[.3,.85,.7,1],kai:[0,.45,1,.62]},tutorial:1,
+      barks:{start:[['npc_kusakabe','若いのは出口へ走らせろ。俺たちで影を止める']]},
+      tips:{1:['npc_kusakabe','「守」の印が逃げる若者だ。放っておいても、上の出口へ向かう','escape'],
+            2:['npc_kusakabe','影の通り道に立て。壁になるだけでいい'],
+            kg:['npc_kusakabe','覚悟が満ちたな。切り札、使っちまえ']}},
+    main:{map:'zero',size:17,weather:'storm',turns:9,boss:'kai_ekiin',bossEnd:1,
+      teams:{pc:'PC',kai:['kai_ekiin','kai_jokyaku','kai_jokyaku','kai_jokyaku'],tai:['tai_nanase','tai_in1','tai_in2']},
+      names:{pc:'あなたと日下部',kai:'0番線',tai:'特異事案対策室'},
+      zones:{pc:[.2,.9,.8,1],kai:[.3,.25,.7,.45],tai:[.2,0,.8,.1]},
+      tips:{2:['npc_kusakabe','赤い線路に、このターンの終わりに回送が来る。そこで足を止めるな','train'],
+            kg:['npc_kusakabe','覚悟が満ちたな。締め切り前の一発だ']},
+      barks:{start:[['kai_ekiin','白線の内側まで、お下がりください'],['tai_nanase','鎮静を優先します。記憶処理は、そのあとで']],
+        bossPhase:[['kai_ekiin','回送。回送。この電車は、どなたもお乗せできません']],
+        bossDown:[['npc_kusakabe','終点だ。降りてもらうぜ']],
+        pcDown:[['npc_kusakabe','おい、寝るな！　まだ締め切り前だ']],
+        allyDown:{npc_kusakabe:'悪い。裏、取りきれなかった',tai_nanase:'報告を、お願いします',tai_in1:'すみません……',tai_in2:'あとは、頼みます'}}},
+  },
+  script:{
+    // 1. 喫茶店：日下部の頼み
+    s1:[{bg:'street rain'},{set:R=>{R.nt=impOf(R,'souma')==='bad'?-1:0;}},
+      NR('十月の終わり。細かい雨が、街灯の光の中でだけ見えていた。'),
+      {if:R=>R.aff==='taisaku',then:[NR('本部からの命令は短かった。「記者・日下部遼を監視せよ。必要なら、記憶処理班の七瀬を護衛せよ」。')]},
+      {if:R=>R.aff==='tantei',then:[NR('日下部とは、夜市で何度か顔を合わせた仲だ。ネタを売る側と、買う側として。')]},
+      {if:R=>R.aff==='kyuka',then:[NR('家の古い記録に、こうある。「灯守駅の下は、昔の寺の参道。午前二時に鐘を鳴らすな」。')]},
+      {if:R=>R.aff==='gojo',then:[NR('網の仲間から、妙な話を聞いていた。「駅で、人じゃないものが切符を配っている」。')]},
+      {if:R=>R.aff==='minzoku',then:[NR('0番線の噂は、ゼミで「現代の神隠し譚」として集めていた。その一つが、今夜、向こうから歩いてきた。')]},
+      {if:R=>R.aff==='keiyaku',then:[NR('駅に近づくにつれて、胸の奥の借りが、じくじくとうずいた。')]},
+      NR('約束の喫茶店は、看板の灯りを半分落としていた。窓際の席で、トレンチコートの男が煙草の箱をいじっている。'),
+      SL('kusakabe',null,'よう。雨の中、悪いな。灰皿のない店しか空いてなくてね'),
+      SL('kusakabe',null,'記者をやってる。新聞じゃない、フリーのほうの'),
+      NR('日下部は、一枚の写真をテーブルに滑らせた。駅の改札だ。隅の時刻表示が、2:00を指している。'),
+      SL('kusakabe',null,'後輩のカメラマンが、三日前から帰ってこない。真柴朔。これが、あいつのカメラに残ってた最後の一枚だ'),
+      {choice:[
+        {t:'「警察には？」',then:[SL('kusakabe',null,'行ったさ。翌日には「家出」で片付いてた。母親まで、そう言うんだ'),NR('日下部は、写真の端を指で押さえた。爪の先が白くなっている。')]},
+        {t:'「手伝おう」',bond:1,then:[SL('kusakabe',null,'話が早くて助かる。早い人間は好きだ。締め切りに強いから'),NR('日下部は笑ったが、目は写真から離れなかった。')]},
+        {t:'「どうして、自分に」',then:[SL('kusakabe',null,'この手の話を笑わずに聞く人間を、ほかに知らなくてね'),SL('kusakabe',null,'灯守市の夜には、裏がある。あんたは、その裏側の人だろう')]},
+      ]},
+      SL('kusakabe',null,'噂は知ってるか。「午前二時、東口の改札が一つだけ開く。くぐると0番線。乗ったら、帰れない」'),
+      {choice:[
+        {t:'「灯守駅に、0番線はない」',then:[SL('kusakabe',null,'そう。一番線から始まる、ふつうの駅だ。だから噂になる')]},
+        {t:'「乗ったら、帰れない？」',then:[SL('kusakabe',null,'噂の決まり文句さ。怖い話には、必ず出口がない')]},
+      ]},
+      NR('日下部は、写真を胸ポケットにしまった。'),
+      {go:'s2'}],
+    // 2. 牛丼屋で作戦会議、東口で対策室と出会う
+    s2:[{bg:'night'},
+      NR('零時を回った。駅前の牛丼屋だけが、雨の中で白く光っていた。'),
+      NR('カウンターの端で、日下部は紅しょうがを山のように載せた。'),
+      SL('kusakabe',null,'張り込みの前は、これと決めてる。験担ぎってやつだ。外れた日のほうが多いけどな'),
+      SL('kusakabe',null,'朔の写真はな、人の顔がいいんだ。泣いてる顔も、笑ってる顔も。あいつが撮ると、嘘がつけなくなる'),
+      {choice:[
+        {t:'「いい後輩なんだな」',bond:1,then:[SL('kusakabe',null,'俺より、ずっとな。だから連れて帰る'),NR('日下部は、空になった丼をしばらく見つめていた。')]},
+        {t:'黙って聞く',then:[NR('日下部は、それ以上は話さなかった。湯呑みの湯気が、窓の曇りに溶けていった。')]},
+      ]},
+      NR('店を出ると、雨はまだ細かいままだった。東口の前に、黒い車が一台止まっている。エンジンは切られていない。'),
+      {if:R=>impOf(R,'souma')==='good',then:[SL('souma',null,'また、あなたですか'),SL('souma',null,'今夜の駅は、うちの管轄です。と言っても、あなたは帰らないのでしょうね')],
+        else:[{if:R=>impOf(R,'souma')==='bad',then:[SL('souma',null,'あなたでしたか。今日は、手帳は鞄の奥です'),SL('souma',null,'部下には、あなたに近づかないよう言ってあります。悪く思わないでください')],
+          else:[SL('souma',null,'特異事案対策室の相馬です。こんな夜更けに、駅に何か御用ですか'),SL('souma',null,'今夜は点検です。お引き取りを')]}]},
+      NR('車の後ろから、若い女が一人歩み出た。濃い色のコートの胸に、手帳を一冊抱えている。'),
+      SL('nanase',null,'本日、この駅は点検です。お帰りください'),
+      SL('nanase',null,'そちらの方は、記者の日下部さんですね。0番線のことを調べている、と記録にあります'),
+      SL('kusakabe',null,'有名人になった覚えはないんだけどな'),
+      SL('nanase',null,'記録に残っている方は、有名人ではなく「対象者」と呼びます'),
+      NR('日下部の肩が、ほんの少しだけ固くなった。'),
+      {if:R=>R.aff==='taisaku',then:[SL('nanase',null,'護衛の方ですね。本部から伺っています。よろしくお願いします'),NR('七瀬は、あなたにだけ小さく頭を下げた。日下部は、それを横目で見ていた。')]},
+      SL('souma',null,'七瀬。行きましょう'),
+      NR('二人は改札の奥へ消えた。終電の終わった構内に、蛍光灯だけが白く灯っている。'),
+      {go:'inv'}],
+    // 2.5 調査
+    inv:[{bg:'station'},
+      NR('午前一時。改札の上の電光掲示板は、もう何も映していない。'),
+      SL('kusakabe',null,'二時まで一時間。カップ麺が二十個できる。食う暇はないけどな'),
+      {ho:'hub',turns:4,next:'pre0'}],
+    // 3. 前哨戦：地下通路
+    pre0:[{bg:'station'},
+      NR('地下通路へ降りる階段の途中で、笑い声が聞こえた。'),
+      NR('若い男女が二人、スマートフォンのライトを振りながら、通路の奥へ歩いていく。噂を確かめに来たのだろう。'),
+      NR('その背後の暗がりで、影が立ち上がった。人の形をしている。切符を握った手だけが、白い。'),
+      SL('kusakabe',null,'まずい。あの二人を出口へ走らせろ'),
+      {battle:'pre',next:'s3'}],
+    s3:[{bg:'station'},
+      {if:R=>R.lastWin===false,then:[NR('若者の一人が、影に腕をつかまれた。振りほどいたとき、袖は霜が降りたように白く変わっていた。'),NR('二人は泣きながら、階段を這い上がっていった。')],
+        else:[NR('二人は階段を駆け上がって、雨の中へ転がり出た。')]},
+      NR('階段の上で、七瀬が待っていた。息を切らした若者たちの額に、そっと指先を当てていく。'),
+      SL('nanase',null,'明日には、ただの夜遊びの記憶です'),
+      NR('若者たちはきょとんとした顔で、駅前の通りへ歩いていった。七瀬は手帳を開いて、何かを書きこんでいる。'),
+      {if:R=>R.hoOk&&R.hoOk.techo,then:[NR('名前を書いている。消した人の名前を、一人ずつ。')]},
+      {choice:[
+        {t:'「今、何を書いた？」',then:[SL('nanase',null,'業務記録です。お気になさらず')]},
+        {t:'黙って見送る',then:[NR('七瀬は手帳を閉じると、地下通路の奥を一度だけ振り返った。')]},
+      ]},
+      {go:'s4'}],
+    // 4. 午前二時：0番線
+    s4:[{bg:'station rain'},
+      NR('午前二時。'),
+      NR('東口の改札の、いちばん端。閉じていたはずのゲートが、音もなく開いていた。'),
+      NR('くぐった先に、ホームがあった。駅名標の文字は、雨に滲んで読めない。番線の表示だけが「0」と白く光っている。'),
+      NR('ホームの端に、制帽の駅員が立っていた。白い手袋。帽子の下に、顔がない。'),
+      SL('ekiin',null,'ご乗車、ありがとうございます。本日も、0番線をご利用ください'),
+      SL('ekiin',null,'お客様が増えるほど、この駅は確かになります。語ってくださる方は、皆さま大切なお客様です'),
+      {if:R=>R.sakuName,then:[NR('ホームの反対の端に、カメラを提げた青年が立っていた。シャッターを切る手だけが、まだ動いている。'),SL('kusakabe',null,'朔！'),NR('青年は振り向かない。名前が、まだ届いていない。もっと近くで呼ばなければ。')]},
+      NR('跨線橋の上から、懐中電灯の光が降りてきた。七瀬と、隊員が二人。'),
+      {if:R=>R.hqAlert,then:[NR('光の数が多い。本部から、応援が回されている。')]},
+      SL('nanase',null,'ここにいる全員が、記憶処理の対象です。怪異の鎮静のあとで、順に'),
+      {if:R=>R.order&&R.nanaseConf,then:[NR('あなたは、命令書の写しを七瀬に差し出した。「観測対象。消すな、育てよ」。'),SL('nanase',null,'……これは、本部の書式です'),SL('nanase',null,'わたしは「消せ」と命じられています。同じ本部から'),NR('七瀬の指が、命令書の端を折った。手帳を抱える腕に、力が入っている。'),SL('nanase',null,'少しだけ、考えさせてください')]},
+      {if:R=>R.confessed,then:[SL('kusakabe',null,'俺が書いた記事のせいで、朔はここにいる。だから今度は、俺が裏を取る番だ')],
+        else:[{if:R=>R.bond<=BONDK.leave,then:[NR('日下部は、ホームの向こうの暗闇ばかり見ている。煙草の箱を、手の中で握りつぶしていた。')],else:[SL('kusakabe',null,'裏は取る。それが俺の唯一の取り柄だ')]}]},
+      SL('ekiin',null,'まもなく、電車がまいります'),
+      {battle:'main',next:'end'}],
+    // 5. 結末
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'station'},NR('冷たいホームに、あなたは倒れた。'),NR('遠くで、発車のベルが鳴っていた。'),{result:1}],
+      else:[{set:R=>{const M=R.battleM,n=M&&M.units.find(u=>u.mid==='tai_nanase');R.memWiped=!R.nanaseAlly&&!!(n&&n.alive&&n.side!=='P');}},
+        {if:R=>R.out.win,then:[{bg:'dawn'},NR('駅員の姿が、線路の向こうへ引きずられるように崩れていった。'),NR('0番線の表示が、端からひとつずつ消えていく。気がつくと、あなたは東口の、ふつうの改札の前に立っていた。')],
+          else:[{bg:'station'},NR('回送列車は、あなたのすぐ脇を走り抜けて、闇の奥へ消えた。'),NR('0番線の表示は、まだ白く光っている。今夜は、ここまでだ。')]},
+        {if:R=>R.sakuBack,then:[NR('改札の脇に、カメラを抱えた青年が座りこんでいた。'),SL('saku',null,'先輩、ひどい顔してますよ。撮っていいですか'),
+          {if:R=>!R.kusaLeft,then:[SL('kusakabe',null,'撮るな。いや、撮れ。あとで見返して笑ってやる'),NR('日下部は、朔の頭を乱暴にかき回した。その手が、少し震えていた。')]}]},
+        {if:R=>R.kusaLeft,then:[NR('日下部の姿は、どこにもなかった。'),NR('ホームのベンチに、書きかけの原稿が一束だけ残っていた。一枚目に、走り書きがある。「裏は取った。あとは頼む」。')],
+          else:[{bg:'dawn'},NR('始発前のホームに、薄い朝の光が差しこんでいた。'),SL('kusakabe',null,'記事、どうするかは、あんたが決めてくれ'),SL('kusakabe',null,'俺が書くと、また誰かが確かめに来る。それだけは分かった')]},
+        {choice:[
+          {t:'そのまま出す',then:[{set:R=>{R.article='raw';}},NR('記事は、三日後のネットニュースに載った。'),NR('0番線の噂は、前よりもはっきりと、街に残った。')]},
+          {t:'出さない',then:[{set:R=>{R.article='none';}},NR('原稿は、引き出しの奥にしまった。'),NR('噂は、少しずつ薄れていった。'),{if:R=>!R.sakuBack,then:[NR('真柴朔の失踪は、「家出」のまま記録に残った。')]}]},
+          {t:'書き換えて出す',if:R=>R.sakuName,then:[{set:R=>{R.article='rewrite';}},NR('記事の最後の一行だけを、書き換えた。「0番線には、帰りの電車も来る」。'),NR('噂は残った。けれど、もう怖い話としては語られなくなった。')]},
+        ]},
+        {if:R=>R.nanaseAlly,then:[NR('改札の外で、七瀬が甘い缶コーヒーを両手で包んでいた。'),SL('nanase',null,'手帳の名前に、一人ずつ会いに行きます。覚えていなくても'),SL('nanase',null,'最初は、真柴朔さんのお母さまです')],
+          else:[{if:R=>R.memWiped,then:[NR('始発のベルで、あなたは目を覚ました。'),NR('改札の前のベンチに座っていた。いつからそこにいたのか、思い出せない。'),NR('コートのポケットに、見覚えのない紙の切れ端が入っていた。自分の字で、名前が一つだけ書いてある。「七瀬 澪」。')]}]},
+        {if:R=>impOf(R,'souma')!=='none',then:[SL('souma',null,'命令は、また上から来ます。理由は、また書いていない'),NR('相馬はそれだけ言って、黒い車へ戻っていった。')]},
+        {bg:'night'},NR('同じ朝。窓のない部屋で、誰かが報告書をめくっていた。'),
+        {if:R=>R.article==='raw',then:[NR('「観測対象は、順調に育っています」')],else:[{if:R=>R.article==='none',then:[NR('「観測対象の語りが、途絶えました」')],else:[NR('「観測対象の語りが、変わりました」')]}]},
+        NR('「そうか。次へ移る」'),
+        {result:1}]}],
+  },
+});
+
 /* ---- シナリオの選択 ---- */
 // 編：つながった物語の流れ。別の流れを足すときは、新しい名前の編にする（「単発」は1話で完結する話）
 const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
@@ -4794,6 +5027,8 @@ const WORLD={
   kuroyuri:{n:'黒百合',f:R=>!['ep3','ep4','ep5'].some(x=>played(R,x))?'none':!played(R,'ep5')?'active':lastOf(R,'ep5').saved?'saved':lastOf(R,'ep5').win?'gone':'free',t:{active:'灯籠を壊して回っている',saved:'百合として救われた',gone:'光になって消えた',free:'境を開いたまま、どこかにいる'}},
   tamamo:{n:'玉藻前',f:R=>!played(R,'ep2')?'none':lastOf(R,'ep2').win?'gone':'free',t:{gone:'異界へ帰った',free:'まだ灯守市のどこかにいる'}},
   washio:{n:'鷲尾 剛',f:R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard?'number':'none',t:{number:'個人の番号を知っている'}},
+  kusakabe:{n:'日下部 遼',f:R=>{if(!played(R,'ex3'))return'none';const l=lastOf(R,'ex3');return l.kusaLeft?'gone':l.article==='raw'?'raw':l.article==='rewrite'?'rewrite':'kept';},t:{raw:'0番線の記事を、そのまま出した',kept:'記事を出さず、引き出しにしまった',rewrite:'「帰りの電車も来る」と書き換えて、記事を出した',gone:'0番線の電車に乗って、消えた'}},
+  nanase:{n:'七瀬 澪',f:R=>{if(!played(R,'ex3'))return'none';const l=lastOf(R,'ex3');return l.nanaseAlly?'ally':l.memWiped?'wiped':'duty';},t:{ally:'味方。手帳の名前に、一人ずつ会いに行っている',wiped:'あなたの記憶を消した。あなたは、彼女を覚えていない',duty:'いまも、記憶を消す係を続けている'}},
   yukino:{n:'卯月 雪乃',f:R=>{if(!played(R,'ex2'))return'none';const l=lastOf(R,'ex2');return l.yukiGo?'friend':l.yukiStay||l.win?'sento':'gone';},t:{sento:'月の湯の二階で暮らしている',friend:'「雪が降ったら、それが合図」――あなたを頼りにしている',gone:'姉と一緒に、氷の霧の向こうへ消えた'}},
 };
 const anyPlayedAll=R=>SCENARIOS.some(S=>played(R,S.id));
@@ -4804,6 +5039,7 @@ const fallenSave=a=>{try{localStorage.setItem(FKEY,JSON.stringify(a));}catch(e){
 const kariBar=n=>'●'.repeat(n)+'○'.repeat(Math.max(0,KRX.max-n))+`（${n}／${KRX.max}）`;
 function startScenario(sid,cid){
   const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c||scnLock(S,c))return;
+  closeModal();// 前の結果カードが残っていたら閉じる
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
   G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));G.scn.imp=JSON.parse(JSON.stringify(c.imp||{}));G.scn.tc=[];
@@ -4874,7 +5110,7 @@ function showLine(it){
 function storyTap(){const R=G.scn;if(!R||R.inBattle||G.scr!=='story'||$('#stCh').children.length||!$('#intro').hidden)return;if(R.typing){R.full();return;}clearTimeout(R.am);storyRun();}
 function showChoice(it){
   const R=G.scn;clearTimeout(R.am);
-  $('#stCh').innerHTML=it.choice.map((c,i)=>`<button type="button" class="btn" data-i="${i}">${c.t}</button>`).join('');
+  $('#stCh').innerHTML=it.choice.map((c,i)=>c.if&&!c.if(R)?'':`<button type="button" class="btn" data-i="${i}">${c.t}</button>`).join('');
   for(const b of $('#stCh').querySelectorAll('button'))b.onclick=()=>{const c=it.choice[+b.dataset.i];sfx('ui');
     R.bond+=c.bond||0;R.log.push(['','▶ '+c.t]);$('#stCh').innerHTML='';R.q.unshift(...(c.then||[]));storyRun();};
 }
@@ -4898,7 +5134,7 @@ function buildScnMatch(R,key,o){
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
-  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
+  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.bossEnd=!!B.bossEnd;M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
   if(G.scn===R)for(const u of M.units)if(isKai(u)&&MEM[u.mid])tcAdd('k:'+u.mid);
@@ -4908,6 +5144,8 @@ function buildScnMatch(R,key,o){
   M.pve=1;for(const u of M.units){u.slots.S=u.slots.S.filter(t=>!HIDE_T.includes(t));if(HIDE_T.includes(u.sub))u.sub=null;if(u.side!=='P'){u.atk+=SCNX.foe;u.tr+=SCNX.foe;}}
   const pc=M.units.find(u=>u.mid===R.pcMid);
   if(B.weather==='kitsune'){M.foxSide=ids.includes('kai')?RW_SIDES[ids.indexOf('kai')]:null;M.foxFake=true;M.foxSeed=o.seed||7;}
+  if(B.escape){M.escape=1;M.goalText='目標：若者たちを、上の出口まで逃がす';const es=M.units.filter(u=>B.escape.includes(u.mid)),foes=M.units.filter(u=>u.side!=='P');
+    for(const u of es){u.ward=1;u.escaper=1;}foes.forEach((u,i)=>{if(es.length)u.goalU=es[i%es.length].uid;});}
   if(B.protect){const w=M.units.find(u=>u.mid===B.protect);if(w){w.ward=1;M.protect=w.uid;for(const u of M.units)if(u.side!=='P')u.goalU=w.uid;}}
   if(S.setup)S.setup(M,R,key,ids,B,pc);
   placeZones(M,B.zones,ids,o.seed);
@@ -4989,6 +5227,7 @@ function scnOutcome(M,R){
   const rescued=!!rescuer,pcAlive=!!(pc&&(pc.alive||rescued));
   let win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const pw=M.protect?byId(M,M.protect):null,protectLost=!!(M.protect&&!(pw&&pw.alive));if(protectLost)win=false;
+  if(M.escape)win=M.units.filter(u=>u.escaper).every(u=>u.alive||u.escaped);
   // 籠城：灯籠を守ったまま、最後のターンまで持ちこたえるか親玉を倒せば達成。灯籠が壊れたら失敗
   if(M.holdWin){const held=!!(M.lantern&&M.lantern.hp>0);win=held&&(win||M.turn>=maxT(M));}
   if(M.lanternFail&&M.lantern&&M.lantern.hp<=0)win=false;// 灯籠が壊れたら、親玉を倒しても失敗
@@ -5017,7 +5256,7 @@ function scnResult(){
   const cxGot=R.done?[]:codexUnlock(cx);let tcGot=0;
   if(c&&!R.done){R.undo=JSON.parse(JSON.stringify(c));R.done=1;c.runs=(c.runs||0)+1;
     {c.hist=c.hist||{};const h=c.hist[R.sid]=c.hist[R.sid]||{runs:0,clears:0};h.runs++;if(o.win)h.clears++;h.last=Object.assign({win:!!o.win,bond:R.bond,ho:Object.keys(R.hoOk||{}),rescued:!!o.rescued,at:Date.now()},S.histFlags?S.histFlags(R,o):{});}
-    tcGot=tcCommit(c,R,S,o);c.imp=impApply(c.imp||{},R.sid,c.hist[R.sid].last,worldOf({hist:c.hist}));
+    tcGot=tcCommit(c,R,S,o);c.imp=impApply(c.imp||{},R.sid,c.hist[R.sid].last,worldOf({hist:c.hist}),R.met);
     if(o.fallenBeat&&M&&M.fallen){fallenSave(fallenList().filter(f=>f.id!==M.fallen));R.fallenBeat=1;}
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
@@ -5100,7 +5339,7 @@ function codexUnlock(ids){for(const id of ids)tcAdd(id);const o=codexLoad();cons
 /* ---- 人物の印象（docs/プロット/04）：人物ごとに 初対面／悪／好。最後に会った話の結果で上書き。キャラごと（c.imp）----
    相棒は話の終わりの絆（2以上＝好、0以下＝悪、1＝前のまま・初めてなら好）。相棒以外は IMPR の決まり、決まりがなければ初めて会ったら好・会ったことがあれば前のまま */
 const IMPN={good:'好印象',bad:'悪印象'};
-const IMPPK={ep1:'narumi',ep2:'suzu',ep3:'shirasagi',ep4:'yoimiya',ep5:'yoimiya',ex1:'washio',ex2:'yukino'};// 話ごとの相棒（絆で印象が決まる人）
+const IMPPK={ep1:'narumi',ep2:'suzu',ep3:'shirasagi',ep4:'yoimiya',ep5:'yoimiya',ex1:'washio',ex2:'yukino',ex3:'kusakabe'};// 話ごとの相棒（絆で印象が決まる人）
 // 相棒以外の決まり（L＝その回の記録 c.hist[sid].last、W＝その時点の世界の状態）
 const IMPR={
   ep1:L=>({yoimiya:'good',suzu:'good',washio:'bad'}),
@@ -5109,14 +5348,16 @@ const IMPR={
   ep4:(L,W)=>({suzu:'good',narumi:W.narumi==='ally'?'good':W.narumi==='cult'?'bad':null,shirasagi:W.shirasagi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
   ep5:(L,W)=>({kuroyuri:L.saved?'good':'bad',narumi:W.narumi==='ally'?'good':null,shirasagi:W.shirasagi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
   ex2:L=>({genzo:'good',washio:L.deal?'good':'bad'}),
+  ex3:L=>({nanase:L.nanaseAlly?'good':'bad',souma:L.soumaGave?'good':null}),
 };
 // 話ごとに台詞のある人物（台本から集める）
 let SCNWHO=null;
 function scnWho(){if(SCNWHO)return SCNWHO;SCNWHO={};const add=(sid,w)=>{if(w&&PROFILE[w])(SCNWHO[sid]=SCNWHO[sid]||new Set()).add(w);};
   const walk=(sid,arr)=>{for(const it of arr||[]){if(!it||typeof it!=='object')continue;add(sid,it.w);if(it.choice)for(const c of it.choice)walk(sid,c.then);if(it.if){walk(sid,it.then);walk(sid,it.else);}}};
   for(const S of SCENARIOS){for(const k in S.script)walk(S.id,S.script[k]);for(const h of HOS[S.id]||[]){walk(S.id,h.ok);walk(S.id,h.ng);}}return SCNWHO;}
-const IMPSKIP=['oni','shuten','rikka'];// 怪異には印象を付けない
-function impApply(imp,sid,L,W){const who=new Set([...(scnWho()[sid]||[])].filter(w=>!IMPSKIP.includes(w))),pk=IMPPK[sid],rule=IMPR[sid]?IMPR[sid](L||{},W||{}):{};
+const IMPSKIP=['oni','shuten','rikka','ekiin'];// 怪異には印象を付けない
+// met：その回で実際に会った人物（台詞の場面に出た）。渡されたら、会っていない人物の印象は変えない
+function impApply(imp,sid,L,W,met){const who=new Set([...(scnWho()[sid]||[])].filter(w=>!IMPSKIP.includes(w)&&(!met||met[w]))),pk=IMPPK[sid],rule=IMPR[sid]?IMPR[sid](L||{},W||{}):{};
   for(const w of who){if(w===pk)continue;const r=rule[w];if(r)imp[w]=r;else if(!imp[w])imp[w]='good';}
   for(const w in rule)if(rule[w]&&!who.has(w))imp[w]=rule[w];
   if(pk){const b=L&&L.bond!=null?L.bond:(sid==='ex1'?L&&L.washioBond:sid==='ex2'?L&&L.yukiBond:null);
@@ -5133,17 +5374,24 @@ const IMPG={
   shirasagi:{none:'民俗学研究会の白鷺です',bad:'……あ。あなたですか',good:'あ、よかった。あなたなら安心です'},
   yukino:{none:'……だれ？',bad:'……また来たの',good:'あ。……来てくれたんだ'},
   genzo:{none:'互助会の世話役、月岡源三だ',bad:'……あんたか。まあ、上がっていけ',good:'おう、よう来たな。湯は沸いとるぞ'},
+  kusakabe:{none:'日下部だ。記者をやってる',bad:'ああ、あんたか。灰皿のない店で悪いね',good:'よう。また会えたな。今度は奢るよ'},
+  nanase:{none:'対策室、情報・秘匿班の七瀬です',bad:'あなたとは、業務以外でお話しすることはありません',good:'お疲れさまです。……あの、缶コーヒー、甘いのでよければ'},
 };
 const greet=(R,w)=>(IMPG[w]||{})[impOf(R,w)]||'';
 
 /* ---- 手帳（docs/プロット/02）：キャラごとの辞典（c.tc＝知っている項目IDの一覧）。章は 人物・勢力・怪異・場所・裏 ----
    ID：p:人物（出会い）／人物録の項目ID（narumi_past など）／h:話:手がかり（:ng は断片）／k:怪異のmid／l:話（場所）／a:所属（常識）／u:裏 */
-const PLACE={ep1:{n:'雨宮町',d:'神隠しの夜。高台の神社に、壊れた灯籠があった'},ep2:{n:'狐坂商店街',d:'天気雨の夜、狐の嫁入りの行列が通った'},ep3:{n:'市立病院の旧館',d:'十年前の生還者が狙われた夜'},ep4:{n:'宵宮調査事務所',d:'地下の灯籠を守って、籠城した夜'},ep5:{n:'送り火の河原',d:'最後の灯籠。送り火が川を流れた'},ex1:{n:'港の倉庫街',d:'三年前に第二班が潰された場所'},ex2:{n:'銭湯「月の湯」',d:'八月に雪が降った銭湯'}};
+const PLACE={ex3:{n:'灯守駅',d:'存在しない0番線に、終電のあとで電車が来る'},ep1:{n:'雨宮町',d:'神隠しの夜。高台の神社に、壊れた灯籠があった'},ep2:{n:'狐坂商店街',d:'天気雨の夜、狐の嫁入りの行列が通った'},ep3:{n:'市立病院の旧館',d:'十年前の生還者が狙われた夜'},ep4:{n:'宵宮調査事務所',d:'地下の灯籠を守って、籠城した夜'},ep5:{n:'送り火の河原',d:'最後の灯籠。送り火が川を流れた'},ex1:{n:'港の倉庫街',d:'三年前に第二班が潰された場所'},ex2:{n:'銭湯「月の湯」',d:'八月に雪が降った銭湯'}};
 const URA=[
   {id:'u:taisaku1',f:'taisaku',src:'ep3',t:'第3話の「生還者を処分せよ」という命令には、出どころが書かれていなかった'},
   {id:'u:kyuka1',f:'kyuka',src:'ep4',t:'宵宮は、自分の身を灯籠の封にした。……灯守の家は、昔から誰かを封にしてきたのだろうか'},
   {id:'u:gojo1',f:'gojo',src:'ex2',t:'雪乃の姉が去った氷の霧の向こう。互助会には「出口」があるらしい'},
   {id:'u:keiyaku1',f:'keiyaku',src:'aff',t:'借りは消えない。どこかで、誰かが数えている'},
+  {id:'u:taisaku2',f:'taisaku',src:'ex3',cond:1,t:'本部は、0番線の噂を育てていた。命令書には「観測対象。消すな、育てよ」'},
+  {id:'u:taisaku3',f:'taisaku',src:'ex3',cond:1,aff:'taisaku',t:'本部の命令書を閲覧した。閲覧者の欄に、自分の名前が残った。本部は、あなたを見ている'},
+  {id:'u:tantei1',f:'tantei',src:'ex3',cond:1,aff:'tantei',t:'夜市で0番線のネタを売ったのは、「官」の符丁を持つ売り手だった'},
+  {id:'u:link1',f:'tantei',src:'ex3',cond:1,t:'夜市に噂を流したのは、本部なのか。「育てよ」と「官」の符丁が、一本の線でつながる'},
+  {id:'u:keiyaku2',f:'keiyaku',src:'ex3',cond:1,aff:'keiyaku',t:'0番線の駅員からは、自分と同じ帳簿の匂いがした。乗った客を数えて、誰かに納めている'},
 ];
 const tcHas=(c,id)=>(c.tc||[]).includes(id);
 function tcAdd(id){const R=G.scn;if(!R)return;R.tc=R.tc||[];if(!R.tc.includes(id))R.tc.push(id);}
@@ -5159,7 +5407,8 @@ function noteSrc(){if(NOTESRC)return NOTESRC;NOTESRC={};const txt=document.scrip
 function tcCommit(c,R,S,o){c.tc=c.tc||[];const add=id=>{if(!c.tc.includes(id)){c.tc.push(id);return 1;}return 0;};let n=0;
   for(const id of R.tc||[])n+=add(id);
   for(const w in R.met||{})n+=add('p:'+w);
-  n+=add('l:'+S.id);for(const u of URA)if(u.src===S.id)n+=add(u.id);
+  n+=add('l:'+S.id);for(const u of URA)if(u.src===S.id&&!u.cond)n+=add(u.id);
+  if(c.tc.includes('u:taisaku2')&&c.tc.includes('u:tantei1'))n+=add('u:link1');// 二つの裏がつながる
   return n;}
 // 古いキャラ：記録（c.hist）から手帳と印象を作り直す（日時の新しい順に当てはめる＝古い順に上書き）
 function tcMigrate(c){if(c.tcMig)return;c.tc=c.tc||[];c.imp=c.imp||{};const cx=codexLoad(),H=c.hist||{},add=id=>{if(!c.tc.includes(id))c.tc.push(id);};
@@ -5171,7 +5420,7 @@ function tcMigrate(c){if(c.tcMig)return;c.tc=c.tc||[];c.imp=c.imp||{};const cx=c
       // 開けた手がかりで手に入る項目と、結末で手に入る項目（記録から結果を作り直す）
       for(const h of HOS[S.id]||[])if((L.ho||[]).includes(h.id)){add('h:'+S.id+':'+h.id);for(const it of h.ok||[])if(it&&it.set)for(const mm of String(it.set).matchAll(/codexUnlock\(\[([^\]]*)\]/g))for(const id of mm[1].match(/[\w]+/g)||[])add(id);}
       if(S.result){try{const Rf=Object.assign({bond:L.bond!=null?L.bond:1,hoOk:Object.fromEntries((L.ho||[]).map(x=>[x,1])),hist:H},L),of=Object.assign({pcAlive:true},L);for(const id of (S.result(Rf,of).cx||[]))add(id);}catch(e){}}
-      add('l:'+S.id);for(const u of URA)if(u.src===S.id)add(u.id);
+      add('l:'+S.id);for(const u of URA)if(u.src===S.id&&!u.cond)add(u.id);
       for(const m of scnKai(S))add('k:'+m);
       impApply(c.imp,S.id,L,worldOf({hist:H}));}}catch(e){}
   c.tcMig=1;}
@@ -5193,6 +5442,7 @@ function renderTecho(c){const H=c.hist||{},W=worldOf({hist:H}),I=c.imp||{},src=n
   const miss=sid=>sid&&H[sid]?'<span class="note">このキャラは、もう知ることはない</span>':`？？？<span class="note">${sid?'（'+tt(sid)+'で手に入る）':''}</span>`;
   // 人物
   const ppl=Object.keys(PROFILE).map(k=>{const P=PROFILE[k],C=CAST[k],met=tcHas(c,'p:'+k);
+    if(met&&k==='nanase'&&W.nanase==='wiped')return `<div class="card codex"><b>（覚えていない人）</b><p class="cxnote">手帳の中に、自分の字で「七瀬 澪」とだけ書いてある。誰なのか、思い出せない。</p></div>`;
     if(!met){const S=firstIn(k);return `<div class="card codex"><b>？？？</b><p class="note">${S&&H[S.id]?'このキャラは、もう会うことはない':S?tt(S.id)+'で会える':'まだ出会っていない'}</p></div>`;}
     const ns=P.notes.map(n=>tcHas(c,n.id)?`<p class="cxnote">${n.t}</p>`:`<p class="cxnote dim">${miss(src[n.id])}</p>`).join('');
     return `<div class="card codex"><div class="cxhead"><img src="${C.img(P.face)}" alt=""><div><b>${C.n}</b>${I[k]?`<span class="imp ${I[k]}">${IMPN[I[k]]}</span>`:''}<span class="note">${P.ruby}</span><span class="note">${P.aff}</span><span class="cxcatch">「${P.catch}」</span>${WORLD[k]&&WORLD[k].t[W[k]]?`<span class="note">いま：${WORLD[k].t[W[k]]}</span>`:''}</div></div>${ns}</div>`;}).join('');
@@ -5207,7 +5457,7 @@ function renderTecho(c){const H=c.hist||{},W=worldOf({hist:H}),I=c.imp||{},src=n
   const plc=SCENARIOS.filter(S=>PLACE[S.id]).map(S=>tcHas(c,'l:'+S.id)?`<div class="cxrow"><b>${PLACE[S.id].n}</b>　<span class="note">${PLACE[S.id].d}</span></div>`:`<div class="cxrow">${miss(S.id)}</div>`).join('');
   // 裏
   const ura=Object.entries(AFF).map(([k,a])=>{const us=URA.filter(u=>u.f===k);if(!us.length)return'';
-    return `<div class="card"><b style="color:${a.c}">${a.n}の裏　${us.filter(u=>tcHas(c,u.id)).length}／${us.length}</b>${us.map(u=>tcHas(c,u.id)?`<p class="cxnote">${u.t}</p>`:`<p class="cxnote dim">${u.src==='aff'?'？？？<span class="note">（'+a.n+'の者だけが知る）</span>':miss(u.src)}</p>`).join('')}</div>`;}).join('');
+    return `<div class="card"><b style="color:${a.c}">${a.n}の裏　${us.filter(u=>tcHas(c,u.id)).length}／${us.length}</b>${us.map(u=>tcHas(c,u.id)?`<p class="cxnote">${u.t}</p>`:`<p class="cxnote dim">${u.src==='aff'?'？？？<span class="note">（'+a.n+'の者だけが知る）</span>':u.aff&&!H[u.src]?'？？？<span class="note">（'+tt(u.src)+'で、'+AFF[u.aff].n+'の者だけが知る）</span>':miss(u.src)}</p>`).join('')}</div>`;}).join('');
   // 手がかり
   const hos=SCENARIOS.filter(S=>H[S.id]&&HOS[S.id]).map(S=>`<div class="card"><b>${scnTitle(S)}</b>${HOS[S.id].map(h=>tcHas(c,'h:'+S.id+':'+h.id)?`<p class="cxnote">${h.n}：${h.hint}</p>`:tcHas(c,'h:'+S.id+':'+h.id+':ng')?`<p class="cxnote dim">${h.n}（断片だけ）</p>`:`<p class="cxnote dim">${h.n}<span class="note">（調べなかった。もう知ることはない）</span></p>`).join('')}</div>`).join('');
   const sec=(t,body,open)=>`<details class="techo"${open?' open':''}><summary>${t}</summary>${body||'<p class="note">まだ何もない</p>'}</details>`;
@@ -5230,7 +5480,7 @@ function renderCodex(){
    ・開け方で戦闘が変わる（敵の弱点・鎧・増援・裏切りの有無） */
 const HOX={base:60,mid:7,per:6,min:15,max:95};
 // 成功率：能力＋補正。絆が深いほど打ち明けてもらいやすい（bondK）
-const hoChance=(c,h,R)=>{const m=skillMods(c);return clamp(Math.round((h.stat==='jin'&&hasBg(c,'kaohiro')?15+(bgSyn(c,'kaohiro')?5:0):0)+(h.risk&&hasBg(c,'kimo')?15+(bgSyn(c,'kimo')?5:0):0)+HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.bondK&&R?R.bond*h.bondK:0)+(h.stat==='jin'?(m.invJin||0):0)+(h.risk?(m.invRisk||0):0)+((c.sk||[]).includes('senmon')&&c.kei&&c.kei.senmon&&KAI_KEI['kai_'+h.who]===c.kei.senmon?KEIX.ho:0)),HOX.min,HOX.max);};
+const hoChance=(c,h,R)=>{const m=skillMods(c);return clamp(Math.round((h.stat==='jin'&&hasBg(c,'kaohiro')?15+(bgSyn(c,'kaohiro')?5:0):0)+(h.risk&&hasBg(c,'kimo')?15+(bgSyn(c,'kimo')?5:0):0)+HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.modF&&R?h.modF(R):0)+(h.bondK&&R?R.bond*h.bondK:0)+(h.stat==='jin'?(m.invJin||0):0)+(h.risk?(m.invRisk||0):0)+((c.sk||[]).includes('senmon')&&c.kei&&c.kei.senmon&&KAI_KEI['kai_'+h.who]===c.kei.senmon?KEIX.ho:0)),HOX.min,HOX.max);};
 const WEAKS=[{kinds:['blade'],label:'刃物（近接武器）'},{kinds:['shoot'],label:'術（符）'},{kinds:['gun','snipe'],label:'銃弾'}];
 const HOS={
   ep1:[
@@ -5347,6 +5597,80 @@ Object.assign(PROFILE,{
     notes:[{id:'rikka_met',t:'七年前に死んだ、雪乃の姉。妹の力を頼りに、氷の姿で戻ってきた。'}]},
 });
 PROFILE.washio.notes.push({id:'washio_rikka',t:'七年前、雪を降らせる半妖の娘を処理した班にいた。「命令だった」とは、一度も言わなかった。'});
+HOS.ex3=[
+  {id:'rumor',n:'噂の出どころ',who:'kusakabe',stat:'tec',hint:'0番線の噂を、誰が最初に書いたのか。日下部が隠していることを知る',
+    ok:[NR('ネットの書きこみを、日付の古い順にたどった。いちばん最初の記事の署名は、イニシャルだけだった。「K.R」。'),
+      SL('kusakabe',null,'そこまで行ったか。さすがだ、裏の取り方を知ってる'),
+      SL('kusakabe',null,'最初に書いたのは俺だ。ネタは夜市で買った。面白い話だと思った'),
+      SL('kusakabe',null,'朔は、俺の記事を確かめに行った。「先輩の記事、裏を取ってきます」ってな'),
+      {set:R=>{R.confessed=1;R.bond+=1;codexUnlock(['kusakabe_secret']);}},
+      NR('日下部は、火のついていない煙草を、指のあいだで折った。')],
+    ng:[NR('書きこみは、どれも誰かの引用の引用だった。いちばん古いものは、もう消されている。'),
+      SL('kusakabe',null,'噂ってのは、そういうもんだ。尻尾をつかんだと思ったら、とかげだった')]},
+  {id:'techo',n:'七瀬の手帳',who:'nanase',stat:'mob',modF:R=>(R.nt||0)*12,hint:'七瀬が抱えている手帳の中身を見る。七瀬が隠していることを知る',
+    ok:[NR('構内の自販機の前で、七瀬が缶コーヒーを選んでいる。手帳は、ベンチの上に置かれていた。'),
+      NR('開いたページに、名前が並んでいた。日付と、名前と、「処理済」の判。最後の行は、まだインクが新しい。「真柴 朔の母」。'),
+      SL('nanase',null,'業務記録を勝手に見るのは、規則違反です'),
+      SL('nanase',null,'消した人の名前は、全部書いています。わたしが覚えていないと、その人がいたことを、誰も覚えていないので'),
+      SL('nanase',null,'真柴さんの失踪を「家出」にしたのも、わたしです。お母さまは、もう息子さんを探していません'),
+      {set:R=>{R.nanaseConf=1;codexUnlock(['nanase_techo']);}},
+      NR('七瀬は手帳を取り返すと、胸の前で抱えなおした。缶コーヒーの甘い匂いがした。')],
+    ng:[NR('手帳に手を伸ばしたとき、七瀬が振り返った。'),SL('nanase',null,'何か、御用ですか'),NR('七瀬は手帳をコートの内側にしまった。それきり、あなたから目を離さなかった。'),{set:R=>{R.nt=(R.nt||0)-1;}}]},
+  {id:'kippu',n:'0番線の切符',who:'ekiin',stat:'sp',hint:'改札の前に落ちていた切符を調べる。駅員の正体と弱点を知る',
+    ok:[NR('東口の改札の前に、古い硬券の切符が一枚落ちていた。行き先の欄は空白。改札鋏の跡が、どこにもない。'),
+      NR('指先に、冷たいものが伝わってくる。まだ誰にも使われていない切符だ。'),
+      {set:R=>{R.weakKnown=1;codexUnlock(['ekiin_weak']);}},
+      {say:R=>`切符に残った妖気は、${R.weak.label}を嫌っている。${R.weak.label}で攻めれば、駅員の鎧は崩れやすいはずだ。`}],
+    ng:[NR('切符を拾い上げた瞬間、紙は湿った灰になって崩れた。')]},
+  {id:'order',n:'本部の命令',who:'souma',stat:'jin',req:['techo'],modF:R=>(impOf(R,'souma')==='good'?20:0)+(R.nt||0)*12,risk:'本部に気づかれ、対策室の応援が来る',hint:'七瀬に出ている命令の、本当の中身を知る。七瀬に見せられる',
+    ok:[{if:R=>impOf(R,'souma')==='good',then:[NR('黒い車の窓が、少しだけ下りた。'),SL('souma',null,'あなたが探しているのは、これでしょう'),NR('差し出されたのは、命令書の写しだった。'),
+          SL('souma',null,'わたしが渡したことは、忘れてください。理由の書かれていない命令には、もう慣れましたが'),{set:R=>{R.soumaGave=1;}}],
+        else:[NR('黒い車の後部座席に、ファイルが一冊置き忘れられていた。対策室の書式の命令書だ。')]},
+      NR('「観測対象：灯守駅0番線。消すな、育てよ」。'),
+      NR('七瀬が受けている命令は「消せ」だったはずだ。同じ本部から、逆の命令が出ている。'),
+      {set:R=>{R.order=1;R.hqAlert=1;codexUnlock(['souma_order2']);tcAdd('u:taisaku2');}},
+      NR('ファイルを閉じたとき、車の無線が短く鳴った。誰かが、こちらを見ている。')],
+    ng:[NR('ファイルに手をかけたところで、運転席の隊員と目が合った。'),NR('何も言われなかった。黒い車は、すぐにその場を離れていった。')]},
+  {id:'name',n:'朔の本当の名前',who:'saku',stat:'def',hint:'朔の最後の写真から、向こう側に残っている朔を探す。名前が届けば、連れ帰れるかもしれない',
+    ok:[NR('日下部のカメラに、朔の最後の一枚を映した。改札の向こうの暗がりに、誰かが立っている。'),
+      NR('目を凝らすと、写真の中の人影が、少しずつ薄くなっていくのが分かった。名前が、剥がれていく途中だ。'),
+      SL('kusakabe',null,'あいつの名前は、真柴朔だ。ましば、さく。忘れるわけがない'),
+      {set:R=>{R.sakuName=1;codexUnlock(['saku_name']);}},
+      NR('向こうで名前を呼べば、まだ届く。そういう手応えがあった。')],
+    ng:[NR('写真の暗がりは、いくら見ても暗がりのままだった。'),NR('ただ、隅の人影が、カメラを構えている気がした。朔は、まだ写真を撮っている。')]},
+  // 所属だけの手がかり
+  {id:'copy',n:'命令書の写し',who:'souma',stat:'jin',mod:25,aff:'taisaku',hint:'対策室の者として、本部の命令書を閲覧する。七瀬に見せられる（本部に名前が残る）',
+    ok:[NR('端末に、身分証の番号を打ちこんだ。閲覧の記録は残る。'),NR('「観測対象：灯守駅0番線。消すな、育てよ」。'),NR('七瀬に出ている命令とは、逆だ。'),
+      {set:R=>{R.order=1;R.hqKnows=1;tcAdd('u:taisaku2');tcAdd('u:taisaku3');}},NR('画面を閉じる直前、閲覧者の欄に、自分の名前が表示された。')],
+    ng:[NR('端末は「権限がありません」と返した。'),NR('閲覧を試みた記録だけが、残った。'),{set:R=>{R.hqKnows=1;}}]},
+  {id:'yoichi',n:'夜市の記録',who:'kusakabe',stat:'tec',mod:10,aff:'tantei',hint:'夜市で、0番線のネタが誰から誰へ売られたかを買う',
+    ok:[NR('夜市の帳場は、駅裏の雑居ビルの地下にある。売り買いの記録も、金で買える。'),
+      NR('0番線のネタの買い手は、日下部。売り手の欄には、名前の代わりに符丁が一つ。「官」。'),
+      {set:R=>{R.yoichi=1;tcAdd('u:tantei1');}},NR('夜市で「官」を名乗る売り手の話は、ほかに聞いたことがなかった。')],
+    ng:[NR('帳場の男は、首を横に振った。「その記録は、もう売れちまったよ」')]},
+  {id:'chobo',n:'帳簿の匂い',who:'ekiin',stat:'sp',mod:10,aff:'keiyaku',hint:'0番線の気配を、契約の感覚で探る。駅員の鎧が薄くなる',
+    ok:[NR('改札の前に立つと、胸の奥の借りが、ひとりでに数を数えはじめた。'),NR('この駅にも、帳簿がある。乗った客を数えて、誰かに納めている。'),
+      {set:R=>{R.chobo=1;tcAdd('u:keiyaku2');}},NR('帳簿の綴じ目が、少しほつれているのが分かった。そこから崩せる。')],
+    ng:[NR('借りのうずきが強くなりすぎて、それ以上は近づけなかった。')]},
+];
+Object.assign(PROFILE,{
+  kusakabe:{ruby:'くさかべ りょう',aff:'フリーの記者',meta:'男・29歳・地方紙あがり',catch:'裏は取る。それが俺の唯一の取り柄だ',face:'',
+    notes:[{id:'kusakabe_met',t:'地方紙あがりのフリー記者。軽口で場をつなぐが、記事のことになると目が据わる。煙草をやめられない。'},
+      {id:'kusakabe_secret',t:'0番線の噂を最初に記事にしたのは、日下部だった。ネタは夜市で買った。朔は、その記事を確かめに行って消えた。'},
+      {id:'kusakabe_gone',t:'朔を追って、自分から0番線の電車に乗った。書きかけの原稿だけが残った。'}]},
+  nanase:{ruby:'ななせ みお',aff:'特異事案対策室 情報・秘匿班',meta:'女・23歳・巡査',catch:'本日、この駅は点検です。お帰りください',face:'',
+    notes:[{id:'nanase_met',t:'対策室で、人の記憶を消す係。報告書のような話し方をする。甘い缶コーヒーが好き。'},
+      {id:'nanase_techo',t:'消した人の名前を、全部手帳に書いている。最後の行は「真柴 朔の母」。'},
+      {id:'nanase_after',t:'本部の「育てよ」を知って、記憶処理をやめた。手帳の名前に、一人ずつ会いに行くと決めた。'}]},
+  saku:{ruby:'ましば さく',aff:'フリーのカメラマン（日下部の後輩）',meta:'男・22歳',catch:'先輩の記事、裏を取ってきます',face:'',
+    notes:[{id:'saku_met',t:'日下部の後輩のカメラマン。人の顔を撮るのがうまい。0番線の噂を確かめに行って、消えた。'},
+      {id:'saku_name',t:'0番線の向こうで、自分の名前を失いかけていた。近くで名前を呼べば、まだ届く。'},
+      {id:'saku_back',t:'名前を呼ばれて、0番線から帰ってきた。最初に撮ったのは、日下部のひどい顔だった。'}]},
+  ekiin:{ruby:'れいばんせんのえきいん',aff:'怪異（系統：噂）',meta:'性別・年齢は分からない',catch:'ご乗車、ありがとうございます',face:'',
+    notes:[{id:'ekiin_met',t:'存在しない0番線の駅員。制帽に白手袋、帽子の下に顔がない。語られるほど確かになる、噂の怪異。'},
+      {id:'ekiin_weak',t:'改札鋏の入っていない切符を嫌う。本性は、回送列車。'}]},
+});
+PROFILE.souma.notes.push({id:'souma_order2',t:'「消せ」も「育てよ」も、理由の書かれていない同じ本部から来る。相馬は、その間に立っている。'});
 Object.assign(PROFILE.yoimiya,{notes:[...PROFILE.yoimiya.notes,
   {id:'yoimiya_past',t:'十年前、送り火の夜に両親を呑まれた少女・百合を、引き取る約束をしていた。迎えに行けなかった。'},
   {id:'yoimiya_seal',t:'自分の身を、灯籠の封にした。夜明けのあとも、目を覚まさなかった。'}]});
@@ -5419,7 +5743,7 @@ HOS.ep2=[
 ];
 Object.assign(PROFILE.oni,{notes:[...PROFILE.oni.notes,{id:'oni_core',t:'胸の奥に、さらった子どもたちの命を燃やす「核」がある。核を見抜けば、鎧は脆くなる。'}]});
 Object.assign(PROFILE.washio,{notes:[...PROFILE.washio.notes,{id:'washio_order',t:'第三班への命令は「民間人の排除を優先」。怪異よりも、目撃者を消すことを急いでいる。'}]});
-function hoList(R){return HOS[R.sid]||[];}
+function hoList(R){return (HOS[R.sid]||[]).filter(h=>!h.aff||h.aff===R.aff);}
 function hoAvail(R,h){return !(R.ho&&R.ho[h.id])&&(h.req||[]).every(id=>R.hoOk&&R.hoOk[id]);}
 // 調査の判定：命中と同じく、2つのサイコロ（1〜100）の平均が成功率以下なら成功。画面には実際の成功率を出す
 // 振り直し：失敗したら「無理をする」で、その場でもう一度。1シナリオ HOPX.max 回まで。1回ごとに本戦をHP-HOPX.hpで始める（契約者は代わりに借り+1も選べる）
@@ -5470,6 +5794,8 @@ const TUT={
   protect:{t:'守る相手',b:['「守」の印の味方は動かせない。倒れたら失敗。','相手は守る相手を狙ってくる。間に立つだけでも違う。']},
   ally:{t:'CPUが動かす味方',b:['「味」の印の味方は、自分で判断して動く。指示は出せない。','チップをタップすると、行動予定や持っているものが見られる。']},
   hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンに下の端から現れる。']},
+  train:{t:'回送列車',b:['赤く光る線路には、そのターンの終わりに回送列車が走り抜ける。そこに立っていると大きなダメージ（怪異の側は無事）。','跨線橋の上は線路ではないので安全。','駅員が本性を現すと、列車の間隔が短くなる。']},
+  escape:{t:'逃がす',b:['「守」の印の若者は、自分で上の出口へ逃げていく（1ターンに3マスほど）。','若者が全員逃げ切るか、影を全部倒せば勝ち。若者が倒れたら失敗。','影の行く手に立って、道をふさごう。']},
   record:{t:'これまでの物語',b:['キャラごとに、遊んだ話の結末が記録されている。名簿の「これまでの物語」で、相棒との関係や「この世界の人々」の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
 };
 const TUTKEY='yakyo-tut-v1';
@@ -5477,7 +5803,7 @@ const tutSeen=()=>{try{return JSON.parse(localStorage.getItem(TUTKEY)||'{}');}ca
 function showTutPages(keys,done){const seen=tutSeen(),q=(keys||[]).filter(k=>TUT[k]&&!seen[k]);if(!q.length){done&&done();return;}
   let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
   const k=q[0],T=TUT[k];seen[k]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}
-  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3>${T.b.map(x=>`<p>${x}</p>`).join('')}<button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから用語集の「灯籠編で教わること」で読み返せる</p></div>`;
+  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3>${T.b.map(x=>`<p>${x}</p>`).join('')}<button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから用語集の「遊び方のページ」で読み返せる</p></div>`;
   el.hidden=false;sfx('ui');$('#tutOk').onclick=()=>{el.hidden=true;showTutPages(q.slice(1),done);};}
 const GLOSS=[
   ['戦闘の進み方',[
@@ -5516,7 +5842,7 @@ const GLOSS=[
     ['系統（民俗学研究会）','怪異の種類（鬼・獣・神・魔・噂）。研究会のスキルは、系統を選んで覚える。'],
   ]],
 ];
-GLOSS.push(['灯籠編で教わること',Object.values(TUT).map(x=>[x.t,x.b.join('')])]);
+GLOSS.push(['遊び方のページ',Object.values(TUT).map(x=>[x.t,x.b.join('')])]);
 function renderGloss(){const h=GLOSS.map(([t,list])=>`<p class="rl">${t}</p><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
 
 /* ================= 起動 ================= */
