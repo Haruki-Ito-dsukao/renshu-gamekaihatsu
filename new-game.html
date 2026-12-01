@@ -1589,7 +1589,7 @@ function aiStance(M,side,onlyUid){
       if(ut==='sousha'&&u.ultW==='makikomi')u.ultOn=!M.units.some(o=>o.alive&&o!==u&&o.side===u.side&&dist(o,u)<=6);}}}
 // 切り札：覚悟ゲージ（0〜100）が満ちると撃てる（撃つと0に戻る）
 const KGX={deal:3,take:4,allyDown:40,low:30,foeMul:.5};// 自分の陣営以外は覚悟が溜まりにくい
-const kgAdd=(u,v)=>{u.kg=Math.min(100,(u.kg||0)+v*(u.side==='P'?1:KGX.foeMul)*(u.kgMul||1)*(1+(String(u.mid).startsWith('c_')?(u.sup||0)*JINX.kg:0)));};
+const kgAdd=(u,v)=>{u.kg=Math.min(typeof ultNeed==='function'?ultNeed(u):100,(u.kg||0)+v*(u.side==='P'?1:KGX.foeMul)*(u.kgMul||1)*(1+(String(u.mid).startsWith('c_')?(u.sup||0)*JINX.kg:0)));};
 const ULT={pw:2.2,acc:40,ammoK:.3,snipeR:3,bladeR:.6,splashR:2};
 // 切り札の種類：効果を選び、名前は自由に付ける（シノビガミの奥義のように）
 const ULTT={
@@ -1615,6 +1615,7 @@ const ULTW={
   tame:{n:'溜め',d:'構えたターンは、その場から動けない',for:'all'},
   fuantei:{n:'不確か',d:'必中でなくなる（命中+20だけ）',for:['ichigeki','tooate']},
   makikomi:{n:'巻き込み',d:'範囲の味方にも当たる',for:['sousha']},
+  omoi:{n:'重い覚悟',d:'撃つのに必要な覚悟が+30（130%で撃てる）',for:'all'},
 };
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
 // 契約の相手：下位流派ごとの戦い方と、選べる立ち絵
@@ -1627,8 +1628,8 @@ const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
 for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.png';}
 const kpDef=c=>{const L=(KPS[c.sub]||KPS.k_akuma).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
-const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80};
-const ultNeed=u=>u.ultS==='hayauchi'?ULTX.needFast:ULTX.need;
+const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80,heavy:30};
+const ultNeed=u=>(u.ultS==='hayauchi'?ULTX.needFast:ULTX.need)+(u.ultW==='omoi'?ULTX.heavy:0);
 const ultReady=u=>(u.kg||0)>=ultNeed(u)&&(u.ultLeft==null||u.ultLeft>0);
 // 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
 function ultSpent(M,u,ev){u.kg=u.ultS==='nidome'?50:0;u.ultOn=false;if(u.ultLeft!=null)u.ultLeft--;kariAdd(u,KRX.ult,ev,'切り札');
@@ -1955,7 +1956,7 @@ const SCNX={foe:1};// シナリオの敵の攻撃・霊力の上乗せ（待ち�
 const ctl=u=>u.side==='P'&&u.alive&&!u.ward&&!u.aiAlly;
 // 戦場を去る：倒れたのではない（撃破の演出・味方の覚悟は出ない）
 function leaveBattle(M,u,sub,text){if(!u||!u.alive)return;u.alive=false;u.gone=1;u.path=[];u.chase=null;
-  for(const o of M.units)if(o.alive&&o.side===u.side){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}// 残された側は覚悟が満ちて持ち直す（裏切りと同じ）
+  for(const o of M.units)if(o.alive&&o.side===u.side){o.kg=Math.max(o.kg||0,ultNeed(o));o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}// 残された側は覚悟が満ちて持ち直す（裏切りと同じ）
   (M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub,text,side:'P',big:1,snd:'fu'});}
 // 灯籠（守るもの）と狐の幻
 const LTX={hp:3};// 灯籠の耐久：狙う陣営が隣にいて、こちらが誰も隣にいないターンごとに1削れる
@@ -2026,7 +2027,7 @@ function startTurn(M){
   for(const u of M.units)if(u.alive&&u.saikiT===M.turn){u.atk+=ULTX.saikiAtk;u.tmp=(u.tmp||[]).concat([['atk',ULTX.saikiAtk]]);u.saikiBoost=1;}
   for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){const from=u.side;u.side=b.to;u.f2=u.f;u.atk=Math.max(1,u.atk-BETX.hes);
     // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
-    for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}if(b.fn)b.fn(M,u);if(!b.quiet)(M.notices=M.notices||[]).push({mid:u.portMid||u.mid,name:u.name,sub:b.sub,text:b.msg||'……悪いな'});}}
+    for(const o of M.units)if(o.alive&&o.side===from){o.kg=Math.max(o.kg||0,ultNeed(o));o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}if(b.fn)b.fn(M,u);if(!b.quiet)(M.notices=M.notices||[]).push({mid:u.portMid||u.mid,name:u.name,sub:b.sub,text:b.msg||'……悪いな'});}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
   // プレイヤーの駒：スキルは毎ターン選び直す（選ばなければ使わない）。切り札も同じ
   for(const u of M.units){if(!u.alive||u.side!=='P'||M.sim)continue;if(u.uses&&u.sub&&u.uses[u.sub]!=null)u.sub=null;u.ultOn=false;}
@@ -2900,7 +2901,7 @@ function renderCard(){
     </div>
   </div>
   ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div><p class="note sksel">${u.sub&&sC.includes(u.sub)?`<b>${REFN[u.sub]||TRIG[u.sub].n}</b>（このターンに使う）：${trigDesc(u,u.sub)}`:'スキルは、選んだターンだけ使う。'}</p><details class="skd"><summary>スキルの効果を見る</summary>${sC.map(t=>`<p class="note"><b>${REFN[t]||TRIG[t].n}</b>：${trigDesc(u,t)}</p>`).join('')}</details>`:''}
-  ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)<100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
+  ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)!==100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
   <details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
