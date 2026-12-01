@@ -292,6 +292,18 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .gloss dt{font-weight:700;margin-top:6px}
 .gloss dd{margin:2px 0 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}
 .archead{margin:14px 2px 6px;display:flex;flex-direction:column;gap:2px}
+.arcbox{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0;overflow:hidden}
+.arcbox>summary{list-style:none;cursor:pointer;padding:12px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.arcbox>summary::-webkit-details-marker,.scnrow>summary::-webkit-details-marker{display:none}
+.arcbox>summary b{font-size:18px;color:var(--warn)}.arcbox>summary .note{flex-basis:100%;margin:0;order:3}
+.arcbox>summary::after{content:"▸";order:2;margin-left:auto;color:var(--muted,#8a94a6);transition:transform .15s}.arcbox[open]>summary::after{transform:rotate(90deg)}
+.arclist{padding:0 8px 8px;display:flex;flex-direction:column;gap:6px}
+.scnrow{border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.scnrow>summary{list-style:none;cursor:pointer;padding:10px 12px;display:flex;align-items:center;gap:8px;min-height:44px}
+.scnrow[open]>summary{border-bottom:1px solid var(--line)}
+.epn{min-width:3.2em;color:var(--warn);font-weight:700;font-size:13px}
+.okn{font-size:11px;color:#9ad6a0;white-space:nowrap}.okn.none{color:var(--muted,#8a94a6)}
+.scnbody{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .archead b{font-size:17px;color:var(--warn)}
 .topgo{gap:6px;margin:4px 0}.topgo .btn{min-height:36px}
 .fcbox{border-left:3px solid #8ad;padding:2px 8px;margin:6px 0}
@@ -4840,16 +4852,23 @@ function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
   return'';}
 const scnTitle=S=>`${S.arc||'単発'}　${S.n}`;
 function openScnList(){
-  show('scn');const alive=chars().filter(c=>!c.lost);
+  show('scn');const alive=chars().filter(c=>!c.lost),op=G.scnOpen=G.scnOpen||{arc:{},s:null};
   const arcs=[...new Set(SCENARIOS.map(S=>S.arc||'単発'))];
-  $('#scList').innerHTML=arcs.map(a=>`<div class="archead"><b>${a}</b><span class="note">${ARCS[a]||''}</span></div>`+SCENARIOS.filter(S=>(S.arc||'単発')===a).map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
+  // 編ごとに折りたたむ。開くと話が1行ずつ並び、話をタップすると説明と連れていくキャラが開く
+  const card=S=>{const ok=alive.filter(c=>!scnLock(S,c)),first=ok[0],nm=S.n.split('　'),ep=nm.length>1?nm[0]:'',title=nm.length>1?nm.slice(1).join('　'):S.n;
+    return `<details class="scnrow" data-s="${S.id}"${op.s===S.id?' open':''}><summary><span class="epn">${ep}</span><b class="grow">${title}</b><span class="tag">${S.diff}</span><span class="okn${ok.length?'':' none'}">${alive.length?(ok.length?`${ok.length}人行ける`:'行ける人なし'):''}</span></summary>
+    <div class="scnbody"><div class="row"><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
     <p class="note">${S.d}</p><p class="note">目標：${S.goal}</p>
-    ${alive.length?(()=>{const ok=alive.filter(c=>!scnLock(S,c)),first=ok[0];return `<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map(c=>{const lk=scnLock(S,c);return `<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${c===first}"${lk?' disabled':''}><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${lk?`<b class="lockt">${lk}</b>`:AFF[c.aff].n}${!lk&&isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`;}).join('')}</div></div>
-    ${first?`<button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note">いま連れていけるキャラクターがいない。</p>`}`;})():`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')).join('')+
+    ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.slice().sort((x,y)=>(scnLock(S,x)?1:0)-(scnLock(S,y)?1:0)).map(c=>{const lk=scnLock(S,c);return `<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${c===first}"${lk?' disabled':''}><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${lk?`<b class="lockt">${lk}</b>`:AFF[c.aff].n}${!lk&&isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`;}).join('')}</div></div>
+    ${first?`<button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note">いま連れていけるキャラクターがいない。</p>`}`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn scToOffice">名簿へ</button>`}</div></details>`;};
+  $('#scList').innerHTML=arcs.map(a=>{const L=SCENARIOS.filter(S=>(S.arc||'単発')===a);
+    return `<details class="arcbox" data-arc="${a}"${op.arc[a]?' open':''}><summary><b>${a}</b><span class="tag">${a==='単発'?L.length+'本':'全'+L.length+'話'}</span><span class="note">${ARCS[a]||''}</span></summary><div class="arclist">${L.map(card).join('')}</div></details>`;}).join('')+
     '<p class="note">同じシナリオに行けるのは、キャラクター1人につき1回。編の話は、第1話から順に（失敗しても次へ進める）。</p>';
+  for(const d of document.querySelectorAll('.arcbox'))d.ontoggle=()=>{op.arc[d.dataset.arc]=d.open;};
+  for(const d of document.querySelectorAll('.scnrow'))d.ontoggle=()=>{if(d.open){op.s=d.dataset.s;for(const x of document.querySelectorAll('.scnrow'))if(x!==d&&x.open)x.open=false;}else if(op.s===d.dataset.s)op.s=null;};
   for(const b of document.querySelectorAll('.pcpick'))b.onclick=()=>{if(b.disabled)return;for(const x of document.querySelectorAll(`.pcpick[data-s="${b.dataset.s}"]`))x.setAttribute('aria-pressed',x===b);};
   for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const p=document.querySelector(`.pcpick[data-s="${b.dataset.go}"][aria-pressed="true"]`);if(p)startScenario(b.dataset.go,p.dataset.id);};
-  if($('#scToOffice'))$('#scToOffice').onclick=()=>openOffice();
+  for(const b of document.querySelectorAll('.scToOffice'))b.onclick=()=>openOffice();
   $('#scBack').onclick=()=>{show('home');initHub();};
 }
 const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
