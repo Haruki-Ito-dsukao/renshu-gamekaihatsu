@@ -841,7 +841,7 @@ function applyCharMods(M,R){
     u.kariOn=isKeiyaku(c);u.fumi=(u.kariOn&&!R.fumiUsed)?1:0;u.taboo=u.kariOn?c.taboo||null:null;
     if(c.aff==='gojo'){u.kaiMul=(u.kaiMul||1)*GJX.pw;u.kaiTaken=GJX.taken;u.skN.kaiMul=u.skN.kaiMul?u.skN.kaiMul+'・境に近い身体':'境に近い身体';}
     if(c.sub==='matsuri'){u.kamiTsukai=1;u.tsutomeLv=c.tsutome||0;}
-    if(c.aff==='keiyaku'){const k=kpDef(c);u.kpMid=k.p;u.kpName=k.n;u.kpKind=(KPS[c.sub]||KPS.k_akuma).kind;}
+    if(c.aff==='keiyaku'||c.sub==='matsuri'){const k=kpDef(c);u.kpMid=k.p;u.kpName=k.n;u.kpKind=kpSet(c).kind;u.kpGod=c.sub==='matsuri'?1:0;}
     if(m.armor){u.armorMax=u.armor=m.armor;}
     if(m.familiar)u.kamiTsukai=1;
     if(m.weakKnow&&M.weak)M.weak.known=true;
@@ -940,7 +940,7 @@ function migrateChar(c){
   if(!Array.isArray(c.bg))c.bg=[];c.bg=c.bg.filter(k=>BG[k]);if(c.pp==null)c.pp=0;
   try{tcMigrate(c);}catch(e){}
   if(!c.ppMig){c.pp+=(c.rank|0)*PCAP.pts;c.ppMig=1;}// 能力点の仕組みより前に昇格していたキャラには、その分の能力点をさかのぼって渡す
-  if(c.ult.t==='kengen'&&c.aff!=='keiyaku')c.ult.t='ichigeki';
+  if(!ultAffOk(ULTT[c.ult.t],c))c.ult.t='ichigeki';
   // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
   if(!c.hist){c.hist={};if(c.runs>0)c.hist.ep1={runs:c.runs,clears:c.clears||0,last:{win:(c.clears||0)>0}};}
   c.kei=(c.kei&&typeof c.kei==='object')?c.kei:{};c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
@@ -1583,7 +1583,7 @@ const ULTT={
   sousha:{n:'掃射',kind:'atk',pw:1.3,sure:0,area:5,d:'中火力の範囲。射程5の範囲内の相手全員に威力1.3倍（命中+20。必中ではない）。守り無視'},
   tooate:{n:'遠当て',kind:'atk',pw:1.4,sure:1,r:9,d:'低火力・長射程。射程9・威力1.4倍、必中・守り無視。射線がなくても届く'},
   saiki:{n:'再起',kind:'act',d:'HPを最大の半分回復し、2ターンのあいだ攻撃+4・行動力+3'},
-  kengen:{n:'顕現',kind:'act',aff:'keiyaku',d:'契約の相手が隣に現れ、2ターンのあいだ一緒に戦う（自分で動かせる）。使うたびに借りが増える'},
+  kengen:{n:'顕現',kind:'act',aff:'keiyaku',aff2:'matsuri',d:'契約の相手（祀りの家は土地神）が隣に現れ、2ターンのあいだ一緒に戦う（自分で動かせる）。契約者は使うたびに借りが増え、祀りの家は神の使いが1段弱まる（段が0なら呼べない）'},
   shugo:{n:'守護',kind:'act',d:'周り2マスの味方（自分も）のHPを最大の4割回復し、そのターンのあいだ全方向の結界を張る（防術＋4をダメージから引く。行動力を使わない）'},
 };
 // 強み（付けたら弱みも1つ必ず付ける）。for：付けられる形（'atk'＝攻撃の形すべて、'all'＝すべて）
@@ -1614,10 +1614,15 @@ const KPS={
 const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
 for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.png';}
-const kpDef=c=>{const L=(KPS[c.sub]||KPS.k_akuma).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
+// 顕現の相手の一覧：契約者は下位流派の種類、祀りの家は土地神（神）
+const kpSet=c=>c.sub==='matsuri'?KPS.k_kami:(KPS[c.sub]||KPS.k_akuma);
+const ultAffOk=(x,c)=>!!x&&(!x.aff||x.aff===c.aff||(x.aff2&&x.aff2===c.sub));
+const kpDef=c=>{const L=kpSet(c).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
 const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80,heavy:30,tegenPw:.85};
 const ultNeed=u=>(u.ultS==='hayauchi'?ULTX.needFast:ULTX.need)+(u.ultW==='omoi'?ULTX.heavy:0);
-const ultReady=u=>(u.kg||0)>=ultNeed(u);
+// 祀りの家の顕現：神の使いの段を1つ払う。払える段がないと呼べない
+const godLeft=u=>(u.tsutomeLv||0)-(u.kengenN||0);
+const ultReady=u=>(u.kg||0)>=ultNeed(u)&&!(u.kpGod&&u.ultT==='kengen'&&godLeft(u)<=0);
 // 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
 function ultSpent(M,u,ev){if(u.pk&&u.pk.kobu)for(const o of M.units)if(o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=2.5)kgAdd(o,25);u.kg=u.ultS==='nidome'?50:0;u.ultOn=false;kariAdd(u,KRX.ult,ev,'切り札');
   if(u.ultW==='daisho'){u.hp=Math.max(1,u.hp-Math.round(u.maxhp*ULTX.daisho));ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 切り札の代償（HP-${Math.round(u.maxhp*ULTX.daisho)}）`});}
@@ -2671,7 +2676,7 @@ function renderCard(){
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
   <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘に使えるターン数が決まっている（攻撃のスキルは、選んだターンなら何度でも撃てる）':''}</p>
-  ${u.ultT==='kengen'&&u.kpMid?`<p class="note">契約の相手：${esc(u.kpName||MEM[u.kpMid][0])}（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）</p>`:''}${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ultDesc(u)}</p>`:''}
+  ${u.ultT==='kengen'&&u.kpMid?`<p class="note">${u.kpGod?'土地神':'契約の相手'}：${esc(u.kpName||MEM[u.kpMid][0])}（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）${u.kpGod?`　払える段 ${Math.max(0,godLeft(u))}${godLeft(u)<=0?'（呼べない）':''}`:''}</p>`:''}${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ultDesc(u)}</p>`:''}
   ${mode}
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
@@ -3624,17 +3629,17 @@ function renderOffice(){
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'ichigeki',n:''};
   {const U=c.ult,dn=(U.t==='ichigeki'&&ULTN[c.w])||ULTT[U.t].n,okS=Object.keys(ULTS).filter(k=>ultFits(ULTS[k],U.t)),okW=Object.keys(ULTW).filter(k=>ultFits(ULTW[k],U.t));
   h+=`<div class="card"><div class="row"><b class="grow">切り札</b><span class="note">覚悟が満ちるたびに撃てる</span></div>
-    <p class="sl">形</p><div class="ultsel">${Object.entries(ULTT).filter(([k,x])=>!x.aff||x.aff===c.aff).map(([k,x])=>`<button type="button" class="wbtn" data-ult="${k}" aria-pressed="${U.t===k}"><b>${x.n}<small class="note">${x.kind==='atk'?'（武器で撃つ）':'（ターンの初めに発動）'}</small></b><span class="note">${x.d}</span></button>`).join('')}</div>
+    <p class="sl">形</p><div class="ultsel">${Object.entries(ULTT).filter(([k,x])=>ultAffOk(x,c)).map(([k,x])=>`<button type="button" class="wbtn" data-ult="${k}" aria-pressed="${U.t===k}"><b>${x.n}<small class="note">${x.kind==='atk'?'（武器で撃つ）':'（ターンの初めに発動）'}</small></b><span class="note">${x.d}</span></button>`).join('')}</div>
     <p class="sl">強み（付けたら、弱みも1つ付ける）</p><div class="tchips"><button type="button" class="tchip" data-ults="" aria-pressed="${!U.s}">なし</button>${okS.map(k=>`<button type="button" class="tchip" data-ults="${k}" aria-pressed="${U.s===k}">${ULTS[k].n}</button>`).join('')}</div>${U.s&&ULTS[U.s]?`<p class="note">${ULTS[U.s].d}</p>`:''}
     <p class="sl">弱み</p><div class="tchips"><button type="button" class="tchip" data-ultw="" aria-pressed="${!U.w}">なし</button>${okW.map(k=>`<button type="button" class="tchip" data-ultw="${k}" aria-pressed="${U.w===k}">${ULTW[k].n}</button>`).join('')}</div>${U.w&&ULTW[U.w]?`<p class="note">${ULTW[U.w].d}</p>`:''}
     ${U.s&&!U.w?'<p class="note warnt">強みを付けたら、弱みも1つ選んでください</p>':''}
     <label class="f">切り札の名前（自由に付けられる）<input id="oUltN" class="tin" maxlength="12" autocomplete="off" placeholder="${esc(dn)}" value="${esc(U.n)}"></label>
     <p class="note">戦闘では「${esc(U.n||dn)}」とカットインで叫ぶ。形・強み・弱み・名前はいつでも変えられる。</p></div>`;}
   // 契約の相手（契約者）：立ち絵と名前。切り札「顕現」で呼べる
-  if(c.aff==='keiyaku'){const sb=KPS[c.sub]||KPS.k_akuma;c.kp=kpDef(c);
-    h+=`<div class="card"><div class="row"><b class="grow">契約の相手（${sb.n}）</b><span class="note">切り札「顕現」で呼べる</span></div>
+  if(c.aff==='keiyaku'||c.sub==='matsuri'){const sb=kpSet(c),god=c.sub==='matsuri';c.kp=kpDef(c);
+    h+=`<div class="card"><div class="row"><b class="grow">${god?'土地神':'契約の相手（'+sb.n+'）'}</b><span class="note">切り札「顕現」で呼べる</span></div>${god?`<p class="note">家が古い約束を交わした神。呼ぶたびに神の使いが1段弱まる（いま${c.tsutome||0}段。0段なら呼べない）</p>`:''}
       <p class="note">${sb.d}</p><div class="kpsel">${sb.list.map(([mid,nm])=>`<button type="button" class="pbtn kpbtn" data-kp="${mid}" aria-pressed="${c.kp.p===mid}"><img src="images/${mid}.png" alt="${nm}"><small>${nm}</small></button>`).join('')}</div>
-      <label class="f">契約の相手の名前<input id="oKpN" class="tin" maxlength="10" autocomplete="off" placeholder="${esc(sb.list.find(x=>x[0]===c.kp.p)[1])}" value="${esc(c.kp.n)}"></label>
+      <label class="f">${god?'土地神':'契約の相手'}の名前<input id="oKpN" class="tin" maxlength="10" autocomplete="off" placeholder="${esc(sb.list.find(x=>x[0]===c.kp.p)[1])}" value="${esc(c.kp.n)}"></label>
       ${c.ult.t!=='kengen'?'<p class="note">いまの切り札は「顕現」ではないので、戦闘には出てこない。</p>':''}</div>`;}
   // 式神（式神札を持つか、祀りの家）：名前と型
   if(c.w==='shiki'||c.sub==='matsuri'){if(!c.fam||!FAMT[c.fam.t])c.fam={t:'beast',n:''};const kind=c.sub==='matsuri'?'神の使い':'式神';
@@ -5185,10 +5190,10 @@ function addContract(M){
 function summonKp(M,u,ev){const f=M.units.find(x=>x.kpOf===u.uid&&x.unsummoned);if(!f)return;
   const{W,H}=M.map;let best=null,bd=Infinity;
   for(let r=1;r<=2&&!best;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(!dx&&!dy)continue;const x=u.x+dx,y=u.y+dy;if(x<0||y<0||x>=W||y>=H||M.map.t[y*W+x]==='water'||isCover(M,y*W+x)||M.map.h[y*W+x]>2)continue;if(M.units.some(o=>o.alive&&o.x===x&&o.y===y))continue;const d=Math.abs(dx)+Math.abs(dy);if(d<bd){bd=d;best=[x,y];}}
-  if(!best)return;f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=f.ap;f.path=[];f.hp=f.maxhp;f.kg=0;
+  if(!best)return;f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=f.ap;f.path=[];f.hp=f.maxhp;f.kg=0;if(u.kpGod)u.kengenN=(u.kengenN||0)+1;
   f.kpUntil=M.turn+KPX.turns-1+(u.ultS==='hirogari'?1:0);
-  ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 契約の相手「${f.name}」が顕現した`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});
-  (M.notices=M.notices||[]).push({mid:f.mid,name:f.name,sub:'契約の相手が顕現した',text:{yokai:'……呼んだか。暴れていいんだな',kami:'――約束どおり、守ってあげる',akuma:'クク……代価は、高くつくぞ'}[f.kpKind]||'……呼んだか',side:'P',big:1,snd:'ult'});}
+  ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} ${u.kpGod?'土地神':'契約の相手'}「${f.name}」が顕現した${u.kpGod?'（神の使いが1段弱まる）':''}`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});
+  (M.notices=M.notices||[]).push({mid:f.mid,name:f.name,sub:u.kpGod?'土地神が顕現した':'契約の相手が顕現した',text:u.kpGod?'――古い約束を、果たしに来た':{yokai:'……呼んだか。暴れていいんだな',kami:'――約束どおり、守ってあげる',akuma:'クク……代価は、高くつくぞ'}[f.kpKind]||'……呼んだか',side:'P',big:1,snd:'ult'});}
 function addFamiliars(M){
   for(const u of M.units.slice()){if(!u.alive||!u.famReady)continue;
     const T=FAMT[u.famT]||FAMT.beast,f=makeUnit(T.mid,u.side,'',u.uid+'f',false);f.familiar=u.uid;f.famT=u.famT;f.famKind=famKind(u);
@@ -5261,6 +5266,7 @@ function scnResult(){
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
     if(o.pcAlive&&c.sub==='matsuri'&&R.req){const lv=c.tsutome||0;c.tsutome=clamp(lv+(o.reqOk?1:-1),0,TSX.max);R.tsu=[o.reqOk,lv,c.tsutome];}
+    {const pu=M&&M.units.find(u=>u.mid===R.pcMid);if(o.pcAlive&&c.sub==='matsuri'&&pu&&pu.kengenN){const lv=c.tsutome||0;c.tsutome=Math.max(0,lv-pu.kengenN);R.kengenPay=[pu.kengenN,lv,c.tsutome];}}
     if(o.pcAlive){c.exp+=o.exp;c.total=(c.total||0)+o.exp;if(o.win)c.clears=(c.clears||0)+1;const nc=nextRankCost(c);if(nc!=null&&c.exp>=nc)R.rankUp=[AFF[c.aff].ranks[rankOf(c)+1],nc,RANKX.slots[rankOf(c)+1]];}
     else{c.lost=true;c.lostIn=scnTitle(S)+(o.nomare?'（借りに呑まれた）':'');c.lostAt=Date.now();}
     saveCustomStore(st);registerCustom();}
@@ -5272,7 +5278,7 @@ function scnResult(){
     ${R.fallenBeat?`<p class="rankup">成り果てた者を祓った。もう、苦しまずにすむ。</p>`:''}
     ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。名簿には、名前だけが残る。</p>`}
     ${R.rankUp?`<p class="rankup">昇格できます！ 名簿で経験点${R.rankUp[1]}を払うと「<b>${R.rankUp[0]}</b>」に（スキル枠が${R.rankUp[2]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1）</p>`:''}
-    ${R.tsu?`<p class="${R.tsu[0]?'rankup':'warnt'}">神の頼み「${REQ[R.req].n}」を${R.tsu[0]?'果たした。神の使いが強くなる':'果たせなかった。神の使いが弱まる'}（${R.tsu[1]}段 → ${R.tsu[2]}段）</p>`:''}
+    ${R.tsu?`<p class="${R.tsu[0]?'rankup':'warnt'}">神の頼み「${REQ[R.req].n}」を${R.tsu[0]?'果たした。神の使いが強くなる':'果たせなかった。神の使いが弱まる'}（${R.tsu[1]}段 → ${R.tsu[2]}段）</p>`:''}${R.kengenPay?`<p class="note">土地神を${R.kengenPay[0]}回呼んだ。神の使いが弱まる（${R.kengenPay[1]}段 → ${R.kengenPay[2]}段）</p>`:''}
     ${o.pcAlive&&c&&isKeiyaku(c)?`<div id="kariBox"><p class="${c.kari>=KRX.warn?'warnt':'note'}">借り ${kariBar(c.kari)}（このシナリオで+${R.kari||0}）</p>${c.kari>0&&!R.kariDone?`<p class="note">借りを返すか（代償 ${KRX.cost[c.sub]}）</p><div class="row"><button type="button" class="btn" id="kKeep">持ち越す</button><button type="button" class="btn pri grow" id="kPay">返す（借り-${KRX.pay}）</button></div>`:''}</div>`:''}
     ${bondTxt?`<p class="note">${bondTxt}。</p>`:''}${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${tcGot?`<p class="note" style="color:var(--warn)">手帳に ${tcGot} 件書き足した（名簿のキャラの画面で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
@@ -5789,7 +5795,7 @@ const TUT={
   armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
   fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','3マスまで近づけば、本当の動きが見える。']},
   skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。攻撃のスキルは、選んだターンなら何度でも撃てる。1戦闘に使えるターン数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
-  ultform:{t:'切り札を作る',b:['切り札は名簿で作り変えられる。形（一撃・掃射・遠当て・再起・守護）を選び、強みを付けるなら弱みも1つ付ける。','名前も自由に付けられる。戦闘では、その名前をカットインで叫ぶ。','契約者は、契約の相手を呼ぶ「顕現」も選べる。']},
+  ultform:{t:'切り札を作る',b:['切り札は名簿で作り変えられる。形（一撃・掃射・遠当て・再起・守護）を選び、強みを付けるなら弱みも1つ付ける。','名前も自由に付けられる。戦闘では、その名前をカットインで叫ぶ。','契約者と祀りの家は、契約の相手（祀りの家は土地神）を呼ぶ「顕現」も選べる。']},
   lantern:{t:'灯籠を守る',b:['灯籠の隣に相手がいて、こちらが誰もいないと、ターンごとに削れる。数字はあと何回で壊れるか。','相手の行動予定を見て、灯籠へ向かう者の前に立とう。']},
   protect:{t:'守る相手',b:['「守」の印の味方は動かせない。倒れたら失敗。','相手は守る相手を狙ってくる。間に立つだけでも違う。']},
   ally:{t:'CPUが動かす味方',b:['「味」の印の味方は、自分で判断して動く。指示は出せない。','チップをタップすると、行動予定や持っているものが見られる。']},
