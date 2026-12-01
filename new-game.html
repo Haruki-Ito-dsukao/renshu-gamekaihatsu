@@ -3777,7 +3777,8 @@ const BG={
   kimo:{n:'肝が据わっている',good:1,cost:5,d:'危険な手がかりの成功率+15%',syn:['kimodameshi','肝試しと合わせて、さらに+5%']},
   sente:{n:'先手必勝',good:1,cost:5,d:'最初のターンの行動力+2',syn:['harikomi','張り込みと合わせて、さらに+1']},
 };
-const BGX={good:3,bad:2,removeMul:2};
+const BGX={base:3,perRank:1,bad:2,removeMul:2};// 背景の枠：最初は3つ、昇格のたびに+1（最高の階級で7つ＝全部）
+const bgSlots=c=>BGX.base+(c.rank|0)*BGX.perRank;
 const hasBg=(c,k)=>(c.bg||[]).includes(k);
 const bgSyn=(c,k)=>hasBg(c,k)&&BG[k].syn&&(c.sk||[]).includes(BG[k].syn[0]);
 const ptotal=p=>Object.values(p).reduce((a,b)=>a+b,0);
@@ -3899,7 +3900,7 @@ function renderOffice(){
       <b>下位流派</b><div class="affsel">${Object.entries(a.subs).map(([k,x])=>`<button type="button" class="btn sm" data-sub="${k}" aria-pressed="${c.sub===k}">${x.n}</button>`).join('')}</div>
       <p class="note">${a.subs[c.sub]?a.subs[c.sub].d:''}　専用スキル：${Object.keys(SKILL).filter(k=>SKILL[k].sub===c.sub).map(k=>SKILL[k].n).join('・')}</p></div>`;
   }else{const nc=nextRankCost(c),nx=nc!=null?a.ranks[rankOf(c)+1]:'';
-    h+=`<div class="card">${charCard(c)}${nc!=null?`<div class="row rankrow"><span class="grow note">次の階級「${nx}」：スキル枠が${RANKX.slots[rankOf(c)+1]}つに</span><button type="button" class="btn sm pri" id="oRank"${c.exp<nc?' disabled':''}>昇格する（${nc}点）</button></div>`:'<p class="note">最高の階級</p>'}</div>`;}
+    h+=`<div class="card">${charCard(c)}${nc!=null?`<div class="row rankrow"><span class="grow note">次の階級「${nx}」：スキル枠が${RANKX.slots[rankOf(c)+1]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1</span><button type="button" class="btn sm pri" id="oRank"${c.exp<nc?' disabled':''}>昇格する（${nc}点）</button></div>`:'<p class="note">最高の階級</p>'}</div>`;}
     h+=histCard(c);
   // 能力
   h+=`<div class="card"><div class="row"><b class="grow">能力</b>${isNew?`<span class="num ${tot>XP.createCap?'warnt':''}">合計 ${tot}／${XP.createCap}</span>`:`<span class="num">能力点 <b>${c.pp||0}</b>・経験点 ${c.exp}</span>`}</div><div class="mkparams">${MK_P.map(([k,n,lo])=>{const hi=pMax(c,k),v=c.p[k];
@@ -3934,8 +3935,8 @@ function renderOffice(){
     const row=k=>{const b=BG[k],has=hasBg(c,k),syn=b.syn?`<span class="note">${(c.sk||[]).includes(b.syn[0])?'<b class="tierok">組み合わせ中</b> ':''}${b.syn[1]}</span>`:'';
       const btn=has?`<button type="button" class="btn sm" data-bgx="${k}">${b.good?'外す':'外す（'+b.cost*BGX.removeMul+'点）'}</button>`:`<button type="button" class="btn sm" data-bgo="${k}">${b.good?'取る（'+b.cost+'点）':'取る（+'+b.cost+'点）'}</button>`;
       return `<div class="bgrow${has?' on':''}"><div class="grow"><b>${b.n}</b>　<span class="note">${b.d}</span>${syn?'<br>'+syn:''}</div>${btn}</div>`;};
-    h+=`<div class="card"><div class="row"><b class="grow">背景</b><span class="note">${nG}／${BGX.good}</span></div>
-      <p class="note">キャラの過去や得意なこと。経験点で買う（${BGX.good}つまで）。似たスキルと合わせると、さらに強くなるものもある。</p>
+    h+=`<div class="card"><div class="row"><b class="grow">背景</b><span class="note">${nG}／${bgSlots(c)}</span></div>
+      <p class="note">キャラの過去や得意なこと。経験点で買う（いまは${bgSlots(c)}つまで。昇格するたびに1つ増える）。似たスキルと合わせると、さらに強くなるものもある。</p>
       ${Object.keys(BG).filter(k=>BG[k].good).map(row).join('')}</div>`;}
   // 切り札：効果を選び、自分で名前を付ける（いつでも無料で変えられる）
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'ichigeki',n:''};
@@ -3974,14 +3975,14 @@ function renderOffice(){
     else if(d>0&&(c.pp||0)>0&&c.p[k]<pMax(c,k)){c.p[k]++;c.pp--;}
     renderOffice();};
   for(const b of B.querySelectorAll('[data-w]'))b.onclick=()=>{c.w=b.dataset.w;renderOffice();};
-  if($('#oRank'))$('#oRank').onclick=()=>{const nc=nextRankCost(c);if(nc==null||c.exp<nc)return;const r0=rankName(c);c.exp-=nc;c.rank=rankOf(c)+1;c.pp=(c.pp||0)+PCAP.pts;sfx('ult');oMsg(`昇格！ ${r0} → ${rankName(c)}（スキル枠が${slotsOf(c)}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}。保存で確定）`);renderOffice();};
+  if($('#oRank'))$('#oRank').onclick=()=>{const nc=nextRankCost(c);if(nc==null||c.exp<nc)return;const r0=rankName(c);c.exp-=nc;c.rank=rankOf(c)+1;c.pp=(c.pp||0)+PCAP.pts;sfx('ult');oMsg(`昇格！ ${r0} → ${rankName(c)}（スキル枠が${slotsOf(c)}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1。保存で確定）`);renderOffice();};
   for(const b of B.querySelectorAll('[data-kei]'))b.onclick=()=>{const[k,x]=b.dataset.kei.split(':');c.kei=c.kei||{};c.kei[k]=x;sfx('ui');renderOffice();};
   for(const b of B.querySelectorAll('[data-famt]'))b.onclick=()=>{c.fam.t=b.dataset.famt;sfx('ui');renderOffice();};
   if($('#oFamN'))$('#oFamN').oninput=e=>{c.fam.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-kp]'))b.onclick=()=>{c.kp={p:b.dataset.kp,n:c.kp?c.kp.n:''};sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
   if($('#oKpN'))$('#oKpN').oninput=e=>{c.kp.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-bgo]'))b.onclick=()=>{const k=b.dataset.bgo,x=BG[k];c.bg=c.bg||[];const y=window.scrollY;
-    if(x.good){if(c.bg.filter(q=>BG[q].good).length>=BGX.good){oMsg(`長所は${BGX.good}つまで`);return;}if(c.exp<x.cost){oMsg(`経験点が足りない（あと${x.cost-c.exp}点）`);return;}c.exp-=x.cost;}
+    if(x.good){if(c.bg.filter(q=>BG[q].good).length>=bgSlots(c)){oMsg(`背景は、いまは${bgSlots(c)}つまで（昇格で増える）`);return;}if(c.exp<x.cost){oMsg(`経験点が足りない（あと${x.cost-c.exp}点）`);return;}c.exp-=x.cost;}
     else{if(c.bg.filter(q=>!BG[q].good).length>=BGX.bad){oMsg(`短所は${BGX.bad}つまで`);return;}if(!confirm(`短所「${x.n}」を取ります（経験点+${x.cost}）。外すには経験点${x.cost*BGX.removeMul}がいります`))return;c.exp+=x.cost;}
     c.bg.push(k);sfx('ui');renderOffice();window.scrollTo(0,y);};
   for(const b of B.querySelectorAll('[data-bgx]'))b.onclick=()=>{const k=b.dataset.bgx,x=BG[k];const y=window.scrollY;
@@ -5332,7 +5333,7 @@ function scnResult(){
     ${o.nomare?`<p class="warnt">借りが${KRX.max}に達した。${c?esc(c.name):''}の体を、契約の相手が持っていった。……いつか、怪異の姿で現れるだろう。</p>`:''}
     ${R.fallenBeat?`<p class="rankup">成り果てた者を祓った。もう、苦しまずにすむ。</p>`:''}
     ${o.pcAlive?`<p>獲得経験点 <b class="num xpc" data-to="${o.exp}">0</b>（${o.win?'達成':'失敗'}${o.kills?`・撃破${o.kills}`:''}・${o.rescued?'重傷':'生還'}）</p>`:`<p>${c?esc(c.name):''}は倒れた。名簿には、名前だけが残る。</p>`}
-    ${R.rankUp?`<p class="rankup">昇格できます！ 名簿で経験点${R.rankUp[1]}を払うと「<b>${R.rankUp[0]}</b>」に（スキル枠が${R.rankUp[2]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}）</p>`:''}
+    ${R.rankUp?`<p class="rankup">昇格できます！ 名簿で経験点${R.rankUp[1]}を払うと「<b>${R.rankUp[0]}</b>」に（スキル枠が${R.rankUp[2]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1）</p>`:''}
     ${R.tsu?`<p class="${R.tsu[0]?'rankup':'warnt'}">神の頼み「${REQ[R.req].n}」を${R.tsu[0]?'果たした。神の使いが強くなる':'果たせなかった。神の使いが弱まる'}（${R.tsu[1]}段 → ${R.tsu[2]}段）</p>`:''}
     ${o.pcAlive&&c&&isKeiyaku(c)?`<div id="kariBox"><p class="${c.kari>=KRX.warn?'warnt':'note'}">借り ${kariBar(c.kari)}（このシナリオで+${R.kari||0}）</p>${c.kari>0&&!R.kariDone?`<p class="note">借りを返すか（代償 ${KRX.cost[c.sub]}）</p><div class="row"><button type="button" class="btn" id="kKeep">持ち越す</button><button type="button" class="btn pri grow" id="kPay">返す（借り-${KRX.pay}）</button></div>`:''}</div>`:''}
     ${bondTxt?`<p class="note">${bondTxt}。</p>`:''}${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（名簿で読める）</p>`:''}`;
@@ -5701,7 +5702,7 @@ const GLOSS=[
     ['経験点','シナリオの結果でもらえる。名簿で、昇格する・スキルを覚える・背景の長所を買うのに使う。'],
     ['昇格・能力点','経験点を払って昇格すると、スキル枠が増え、能力の上限が上がり、能力点をもらえる。能力は能力点で上げる。'],
     ['能力の段','能力の値が決まった数に届くと、その能力の特典が付く（例：白兵11で「踏み込み」＝近接の攻撃の行動力-1）。名簿の能力の欄で、次の段まであといくつか見られる。'],
-    ['背景','キャラの過去や得意なこと。経験点で買う（3つまで）。似たスキルと合わせると、さらに強くなるものもある。'],
+    ['背景','キャラの過去や得意なこと。経験点で買う。最初は3つまでで、昇格するたびに1つ増える。似たスキルと合わせると、さらに強くなるものもある。'],
     ['階級・昇格','キャラの格。経験点を払って昇格すると、スキルを覚えられる数（スキル枠）が増える。'],
     ['所属・下位流派','キャラが属する組織と、その中の流派。使える武器と、覚えられるスキルが変わる。'],
     ['ロスト・重傷','作ったキャラが倒れ、味方が誰も残っていないとロスト（二度と使えない）。味方が残っていれば、連れ帰ってもらえる（重傷：経験点は半分）。'],
