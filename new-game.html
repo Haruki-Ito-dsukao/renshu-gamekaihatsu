@@ -353,13 +353,12 @@ table.st tr.me td{color:var(--own);font-weight:700}
   </div>
   <div class="card">
     <button type="button" class="btn pri" id="hScn">シナリオを選ぶ</button>
-    <button type="button" class="btn" id="hOffice">名簿（キャラクターの作成・成長・人物録）</button>
-    <button type="button" class="btn sm" id="hQuick">おまかせで今すぐ出撃（キャラを1人作って、すぐ戦う）</button>
+    <button type="button" class="btn" id="hOffice">名簿（キャラクターの作成・成長・手帳）</button>
     <p class="note" id="hSum"></p>
     <div id="hCont"></div>
   </div>
   <details class="card rules">
-    <summary>遊び方</summary>
+    <summary>手引き（遊び方と言葉の意味）</summary>
     <p class="rl">ゲームの流れ</p>
     <ol>
       <li><b>名簿</b>でキャラクターを作る</li>
@@ -376,10 +375,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
       <li><b>調査</b>：決まった回数だけ、調べたい手がかりを選ぶ。成功率は能力で決まる。</li>
       <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・スキルを決め、「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
     </ul>
-    <p class="note">分からない言葉は、下の「用語集」に。<b>戦闘で倒れて、味方が誰も残っていないと、キャラはロスト</b>（二度と使えない）。</p>
-  </details>
-  <details class="card rules">
-    <summary>用語集</summary>
+    <p class="note"><b>戦闘で倒れて、味方が誰も残っていないと、キャラはロスト</b>（二度と使えない）。</p>
     <div class="gloss"></div>
   </details>
   <details class="card rules">
@@ -387,7 +383,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <div id="hAff" class="afflist"></div>
   </details>
   <details class="card"><summary>データの管理</summary>
-    <p class="note">この端末に保存されている、キャラクター・人物録・遊び方の既読・見返しの記録を、すべて消して最初からにする。元には戻せない。（音のオン・オフは残る）</p>
+    <p class="note">この端末に保存されている、キャラクター・遊び方の既読・見返しの記録を、すべて消して最初からにする。元には戻せない。（音のオン・オフは残る）</p>
     <button type="button" class="btn danger" id="hReset">全部リセットする</button></details>
   <p class="foot">立ち絵：ななみゆき</p>
 </section>
@@ -432,7 +428,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <div class="chips" id="chips"></div>
     <div class="card" id="uCard"></div>
     <div class="row"><button type="button" class="btn" id="bAutoAll">全員おまかせで開始</button><button type="button" class="btn pri grow" id="bGo">行動開始</button></div>
-    <details class="card rules"><summary>用語集</summary><div class="gloss"></div></details>
+    <details class="card rules"><summary>手引き（言葉の意味）</summary><div class="gloss"></div></details>
   </div>
   <div id="execPanel" class="scr" hidden>
     <div class="row"><span class="num" id="eTick">0/15</span><span class="note grow">ターンの進み（全員が同時に、少しずつ動く）</span><button type="button" class="btn sm" id="bSpeed">早送り</button></div>
@@ -822,9 +818,8 @@ const TSX={max:3,hp:3,pw:1};
 const REQ={shito:{n:'神の使いを呼び、倒させるな',ok:(M,pc,f)=>!!(f&&f.alive&&!f.unsummoned)},
   harau:{n:'その手で怪異を祓え',ok:(M,pc,f)=>M.units.filter(e=>isKai(e)&&!e.alive&&pc&&(e.lastHitU===pc.uid||(f&&e.lastHitU===f.uid))).length>=1},
   mamoru:{n:'誰一人、倒れさせるな',ok:(M,pc,f)=>!M.units.some(u=>u.side==='P'&&!u.familiar&&!u.kpOf&&!u.alive&&!u.gone&&!u.pending)}};
-// 互助会の「境に近い身体」：霊感が遠くまで届くが、自分の気配も遠くまで漏れる
 const GJX={pw:1.15,taken:1};// 境に近い身体：怪異への威力1.15倍。そのかわり怪異から受けるダメージ+1
-const charHP=(c,m)=>HPX.base+c.p.def*HPX.per+PCX.hp+((m||skillMods(c)).hp||0)-(c.hpPen||0)+(hasBg(c,'ganjo')?4+(bgSyn(c,'ganjo')?2:0):0);
+const charHP=(c,m)=>HPX.base+c.p.def*HPX.per+PCX.hp+((m||skillMods(c)).hp||0)-(c.hpPen||0)+(hasBg(c,'ganjo')?4:0);
 // 作ったキャラの能力とスキルを、戦闘のユニットに反映する
 function applyCharMods(M,R){
   for(const u of M.units){if(!String(u.mid).startsWith('c_'))continue;
@@ -834,8 +829,8 @@ function applyCharMods(M,R){
     if(m.sp){u.tr+=m.sp;}
     {const T=tiersOf({p:Object.assign({},c.p,{sp:c.p.sp+(m.sp||0)})});u.pk={};for(const t of T)u.pk[t]=1;if(u.pk.hayate){u.ap+=1;u.cur+=1;}}
     {u.bg={};for(const k of c.bg||[])u.bg[k]=1;
-      if(u.bg.bakazu)u.kg=Math.max(u.kg||0,25+(bgSyn(c,'bakazu')?10:0));
-      u.firstAp=(u.firstAp||0)+(u.bg.sente?2+(bgSyn(c,'sente')?1:0):0);}
+      if(u.bg.bakazu)u.kg=Math.max(u.kg||0,25);
+      u.firstAp=(u.firstAp||0)+(u.bg.sente?2:0);}
     if(m.eva)u.eva+=m.eva;
     u.senseB=m.sense||0;u.kgMul=m.kgMul||1;u.healMul=m.healMul||1;u.jutsuPw=m.jutsuPw||0;u.jutsuAcc=m.jutsuAcc||0;u.kaiMul=m.kaiMul||1;u.gunDef=m.gunDef||0;u.kaiAcc=m.kaiAcc||0;u.backMul=m.backMul||0;u.doll=m.doll?1:0;u.firstAp=m.firstAp||0;
     u.kariOn=isKeiyaku(c);u.fumi=(u.kariOn&&!R.fumiUsed)?1:0;u.taboo=u.kariOn?c.taboo||null:null;
@@ -937,10 +932,11 @@ function migrateChar(c){
   // 切り札：古い種類は新しい形へ（名前はそのまま）
   if(c.ult&&!ULTT[c.ult.t]){const o={zetsugi:{t:'ichigeki'},hani:{t:'sousha'},haga:{t:'ichigeki',s:'haga',w:'tame'},fushi:{t:'shugo'},iyashi:{t:'shugo'},fuuji:{t:'sousha',s:'fuuji',w:'tame'}}[c.ult.t]||{t:'ichigeki'};c.ult=Object.assign({n:c.ult.n||''},o);}
   if(!c.ult)c.ult={t:'ichigeki',n:''};
-  if(!Array.isArray(c.bg))c.bg=[];c.bg=c.bg.filter(k=>BG[k]);if(c.pp==null)c.pp=0;
+  if(!Array.isArray(c.bg))c.bg=[];if(c.bg.includes('kimo')){c.bg=c.bg.filter(k=>k!=='kimo');if(c.bg.includes('kaohiro'))c.exp=(c.exp||0)+5;else c.bg.push('kaohiro');}c.bg=c.bg.filter(k=>BG[k]);if(c.pp==null)c.pp=0;
   try{tcMigrate(c);}catch(e){}
   if(!c.ppMig){c.pp+=(c.rank|0)*PCAP.pts;c.ppMig=1;}// 能力点の仕組みより前に昇格していたキャラには、その分の能力点をさかのぼって渡す
   if(!ultAffOk(ULTT[c.ult.t],c))c.ult.t='ichigeki';
+  if(c.ult.w&&!ULTW[c.ult.w])c.ult.w=c.ult.s?'daisho':'';// なくした弱み（手加減・重い覚悟）は代償へ
   // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
   if(!c.hist){c.hist={};if(c.runs>0)c.hist.ep1={runs:c.runs,clears:c.clears||0,last:{win:(c.clears||0)>0}};}
   c.kei=(c.kei&&typeof c.kei==='object')?c.kei:{};c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
@@ -1438,7 +1434,6 @@ function profiles(u){
       if(ut==='tooate'){p.r=Math.max(p.r,U.r);p.homing=1;p.arc=Math.max(p.arc,120);}
       if(u.ultS==='hirogari'&&ut!=='sousha'){p.multi=2;p.line=1;p.ultMulti=1;}
       if(u.ultS==='haga')p.ultBreak=1;if(u.ultS==='fuuji')p.ultStun=1;
-      if(u.ultW==='tegen'){p.pw*=ULTX.tegenPw;p.r=Math.max(1.5,p.r-1);}
       if(T.ammo){const am=u.ammo==null?T.ammo:u.ammo;p.pw*=1+ULT.ammoK*Math.max(0,am-1);}}
     if(ot==='silencer'&&(T.k==='gun'||T.k==='shoot')){p.silenced=1;p.n+='（消音）';}
     out.push(p);
@@ -1601,8 +1596,6 @@ const ULTW={
   tame:{n:'溜め',d:'構えたターンは、その場から動けない',for:'all'},
   fuantei:{n:'不確か',d:'必中でなくなる（命中+20だけ）',for:['ichigeki','tooate']},
   makikomi:{n:'巻き込み',d:'範囲の味方にも当たる',for:['sousha']},
-  tegen:{n:'手加減',d:'威力-15%・射程-1（近接は1.5より短くならない）',for:'atk'},
-  omoi:{n:'重い覚悟',d:'撃つのに必要な覚悟が+30（130%で撃てる）',for:'all'},
 };
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
 // 契約の相手：下位流派ごとの戦い方と、選べる立ち絵
@@ -1618,8 +1611,8 @@ for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[s
 const kpSet=c=>c.sub==='matsuri'?KPS.k_kami:(KPS[c.sub]||KPS.k_akuma);
 const ultAffOk=(x,c)=>!!x&&(!x.aff||x.aff===c.aff||(x.aff2&&x.aff2===c.sub));
 const kpDef=c=>{const L=kpSet(c).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
-const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80,heavy:30,tegenPw:.85};
-const ultNeed=u=>(u.ultS==='hayauchi'?ULTX.needFast:ULTX.need)+(u.ultW==='omoi'?ULTX.heavy:0);
+const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80};
+const ultNeed=u=>u.ultS==='hayauchi'?ULTX.needFast:ULTX.need;
 // 祀りの家の顕現：神の使いの段を1つ払う。払える段がないと呼べない
 const godLeft=u=>(u.tsutomeLv||0)-(u.kengenN||0);
 const ultReady=u=>(u.kg||0)>=ultNeed(u)&&!(u.kpGod&&u.ultT==='kengen'&&godLeft(u)<=0);
@@ -1703,7 +1696,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(P.t==='egret'&&has(a,'senseSnipe'))hit=100;
   if(P.ult&&P.sure)hit=100;
   if(has(a,'sleepLearn')){a.lrnA=a.lrnA||{};a.lrnA[e.uid]=(a.lrnA[e.uid]||0)+1;}
-  const r={k:'atk',a:a.uid,e:e.uid,as:a.side,t:P.t,n:P.n,kind:P.k,fa:P.fa||0,ax:a.x,ay:a.y,ex:e.x,ey:e.y,link:link||null,blind,sup:supN||0,warn:warn?1:0,foc,web:webCut,ult:P.ult?1:0,tags};
+  const r={k:'atk',a:a.uid,e:e.uid,as:a.side,t:P.t,n:P.n,kind:P.k,p:hit,fa:P.fa||0,ax:a.x,ay:a.y,ex:e.x,ey:e.y,link:link||null,blind,sup:supN||0,warn:warn?1:0,foc,web:webCut,ult:P.ult?1:0,tags};
   if(reg){if(!reg.has(e.uid))reg.set(e.uid,[]);reg.get(e.uid).push({uid:a.uid,p:P});}
   if(hitRoll(M)>=hit){r.r='miss';r.tags=tags.filter(t=>t[0]==='e');if(P.k==='snipe'&&has(a,'harass')){e.cur=Math.max(0,e.cur-1);r.harass=1;}ev.push(r);return;}
   if(P.lead){e.cur=Math.max(0,e.cur-P.lead);if(LDX.carry)e.leadW=Math.min(LDX.cap,(e.leadW||0)+LDX.carry);r.r='lead';ev.push(r);return;}
@@ -2659,7 +2652,6 @@ function renderCard(){
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
   <div class="cardtop">
       ${M.pve?(()=>{try{return fcCard(M,u);}catch(er){console.error(er);return'';}})():''}
-      ${(()=>{const hp=hitPreview(M,u);return M.pve?`<div class="hitpv"><b>移動先から届く相手</b>${hp.length?hp.map(h=>`<p class="note">${h.e.name}：当たる見込み <b>${h.hit}%</b>・威力${h.pw}${h.cv?'（遮蔽で半分）':''}${h.multi>1?`<span class="note">（${h.n}：${h.line?'一直線上の':'範囲内の'}${h.multi>8?'全員':h.multi+'体まで'}同時）</span>`:''}</p>`).join(''):'<p class="note">届く相手はいない（向き・射程・射線を確かめて）</p>'}</div>`:'';})()}
   </div>
   <div class="uctl">
     <div class="pad" role="group" aria-label="向き">${[null,0,null,6,-1,2,null,4,null].map(f=>f===null?'<span></span>':f<0?`<button type="button" class="mid" data-f="chase" aria-pressed="${!!u.chase}" title="見えている相手を追いかける（追跡移動）">追跡</button>`:(()=>{const fs=ui.faceSd||'B',mine=fs==='S'?u.f2:u.f,oth=fs==='S'?u.f:u.f2;return `<button type="button" data-f="${f}" class="${u.f2!==u.f&&oth===f?'alt':''}" aria-pressed="${!u.chase&&mine===f}" aria-label="向き${ARW[f]}">${ARW[f]}</button>`;})()).join('')}</div>
@@ -2701,7 +2693,7 @@ function renderCard(){
     if(b.dataset.f==='chase'){
       if(u.chase)u.chase=null;
       else{u.escort=null;const k=nearestKnown(knownFoes(M,'P',ui.vis).filter(k=>k.u),u.x,u.y);
-        if(k){u.chase=k.u.uid;u.chaseAt=[k.x,k.y];u.path=[];const f=dirTo(k.x-u.x,k.y-u.y);if(f!==null)turnTo(u,f,null);ui.msg='追跡中：マップの敵（◇も可）をタップすると追う相手を変えられます';}
+        if(k){u.chase=k.u.uid;u.chaseAt=[k.x,k.y];u.path=[];const f=dirTo(k.x-u.x,k.y-u.y);if(f!==null)turnTo(u,f,null);ui.msg='追跡中：マップの敵をタップすると追う相手を変えられます';}
         else ui.msg='追跡できる敵が見えていません';}}
     else{const f=+b.dataset.f,fs=ui.faceSd||'B';if(fs!=='S')u.f=f;if(fs!=='M')u.f2=f;u.chase=null;}
     ui.touched[u.uid]=1;renderCard();renderChips();draw();};
@@ -3123,7 +3115,7 @@ function getFC(M){if(!M||M.phase!=='plan'||!M.pve)return null;const sg=fcSig(M);
 // 選んだ駒の予測を、ふつうの言葉で
 function fcLines(M,u,F){const nm=id=>{const o=byId(M,id);return o?o.name.replace('（親玉）',''):'？';},out=[];
   for(const e of F.ev){if(e.k==='atk'&&!e.splash&&(e.a===u.uid||e.e===u.uid)){const mine=e.a===u.uid,res=e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':`${e.d}ダメージ`;
-      out.push([e.tk,mine?`${nm(e.e)}を${e.n}で攻撃 → <b>${res}</b>`:`${nm(e.a)}の${e.n}を受ける → <b>${res}</b>`,mine?'o':'e']);}
+      out.push([e.tk,mine?`${nm(e.e)}を${e.n}で攻撃（${e.p>=100?'必中':'命中'+Math.round(twoRN(e.p)*100)+'%'}） → <b>${res}</b>`:`${nm(e.a)}の${e.n}を受ける → <b>${res}</b>`,mine?'o':'e']);}
     else if(e.k==='bail'&&(e.uid===u.uid||F.ev.some(a=>a.k==='atk'&&a.a===u.uid&&a.e===e.uid&&a.tk===e.tk)))out.push([e.tk,e.uid===u.uid?'<b>倒れる</b>':`${nm(e.uid)}を<b>倒す</b>`,e.uid===u.uid?'e':'o']);
     else if(e.k==='break'&&e.by===u.uid)out.push([e.tk,`${nm(e.uid)}の鎧が<b>崩れる</b>`,'o']);}
   return out;}
@@ -3133,7 +3125,7 @@ function fcCard(M,u){const F=getFC(M);if(!F)return'';const E=F.end[u.uid];if(!E)
   // 敵が予定の場所まで行けない（ふさいだ・行動力を削った）
   const blocked=M.units.filter(e=>e.alive&&e.side!=='P'&&e.path.length&&F.end[e.uid]&&F.end[e.uid].alive&&(F.end[e.uid].x!==destOf(e)[0]||F.end[e.uid].y!==destOf(e)[1])).map(e=>e.name.replace('（親玉）',''));
   return `<div class="fcbox"><div class="fchead"><b>予測</b><span class="note">この作戦で1ターン進めると（運しだいで変わる）</span><button type="button" class="btn sm" id="fcPlay">予測を再生</button></div>
-    ${L.length?L.slice(0,6).map(l=>`<p class="note fc-${l[2]}"><span class="fctk">${l[0]}</span>${l[1]}</p>`).join(''):`<p class="note">このターンは誰ともぶつからない${near!=null?`（いちばん近い敵まで ${Math.round(near)} マス）`:''}</p>`}
+    ${L.length?L.slice(0,6).map(l=>`<p class="note fc-${l[2]}"><span class="fctk">${l[0]}</span>${l[1]}</p>`).join(''):`<p class="note">このターンは誰ともぶつからない${near!=null?`（いちばん近い敵まで ${Math.round(near)} マス）`:''}</p>${(()=>{const hp=hitPreview(M,u);return hp.length?`<p class="note">移動先から届く：${hp.map(h=>`${h.e.name.replace('（親玉）','')} 命中${h.hit}%・威力${h.pw}${h.cv?'（遮蔽で半分）':''}`).join('／')}</p>`:'';})()}`}
     ${stop?`<p class="note warnt">予定の場所まで行けない（道をふさがれる・行動力が足りない）</p>`:''}
     ${blocked.length?`<p class="note">${blocked.join('・')}は、予定の場所まで行けない</p>`:''}
     <p class="note">ターンの終わり：${E.alive?`HP ${F.hp0[u.uid]}→<b>${E.hp}</b>・構え ${STN2[E.stance]||'ふつう'}`:'<b class="neg">倒れる</b>'}</p></div>`;}
@@ -3452,21 +3444,18 @@ const FULLMSG=`名簿がいっぱいです（生きているキャラクター�
 const wPool=c=>[...new Set([...AFF[c.aff].w,...(c.unlW||[])])];
 const allW=()=>[...new Set(Object.values(AFF).flatMap(a=>a.w))];
 
-/* ---- 背景（来歴）：長所は経験点で買う。短所は取ると経験点が戻る（外すには戻った点の2倍）。
-   スキルと効果が重なるものは、両方持つとさらに強くなる（syn） */
+/* ---- 背景（来歴）：経験点で買う長所 */
 const BG={
   tochikan:{n:'土地勘',good:1,cost:6,d:'調査で調べられる回数+1'},
-  bakazu:{n:'場数を踏んだ',good:1,cost:6,d:'戦闘の始まりから覚悟+25',syn:['kiai','気合と合わせて、さらに覚悟+10']},
-  ganjo:{n:'頑丈な体',good:1,cost:4,d:'HP+4',syn:['ganken','頑健と合わせて、さらにHP+2']},
-  kaohiro:{n:'顔が広い',good:1,cost:5,d:'仁徳の調査の成功率+15%',syn:['shuzai','取材と合わせて、さらに+5%']},
+  bakazu:{n:'場数を踏んだ',good:1,cost:6,d:'戦闘の始まりから覚悟+25'},
+  ganjo:{n:'頑丈な体',good:1,cost:4,d:'HP+4'},
+  kaohiro:{n:'顔が広い',good:1,cost:5,d:'仁徳の手がかりと、危険な手がかりの成功率+15%（顔がきくので、無理も通る）'},
   yame:{n:'夜目',good:1,cost:4,d:'暗がりにいる相手にも、命中が下がらない'},
-  kimo:{n:'肝が据わっている',good:1,cost:5,d:'危険な手がかりの成功率+15%',syn:['kimodameshi','肝試しと合わせて、さらに+5%']},
-  sente:{n:'先手必勝',good:1,cost:5,d:'最初のターンの行動力+2',syn:['harikomi','張り込みと合わせて、さらに+1']},
+  sente:{n:'先手必勝',good:1,cost:5,d:'最初のターンの行動力+2'},
 };
-const BGX={base:3,perRank:1};// 背景の枠：最初は3つ、昇格のたびに+1（最高の階級で7つ＝全部）
+const BGX={base:3,perRank:1};// 背景の枠：最初は3つ、昇格のたびに+1（全部で6つ）
 const bgSlots=c=>BGX.base+(c.rank|0)*BGX.perRank;
 const hasBg=(c,k)=>(c.bg||[]).includes(k);
-const bgSyn=(c,k)=>hasBg(c,k)&&BG[k].syn&&(c.sk||[]).includes(BG[k].syn[0]);
 const ptotal=p=>Object.values(p).reduce((a,b)=>a+b,0);
 // 能力の役割（戦闘／調査）。キャラ作成の画面に出す
 const STATD={mel:['刀・拳・呪具の威力','力ずくで押し通す'],sp:['術の威力・術スキルの回数','境や怪異を感じ取る'],mob:['行動力・回避・先手','忍び込む・追う'],
@@ -3519,7 +3508,6 @@ function initHub(){
     if(prompt('本当に消す場合は「リセット」と入力してください')!=='リセット'){alert('リセットはやめました');return;}
     for(const k of[CKEY,CODEX_KEY,FKEY,TUTKEY,RKEY,LKEY,SAVEKEY])try{localStorage.removeItem(k);}catch(e){}
     alert('リセットしました。最初から始まります');location.reload();};
-  $('#hQuick').onclick=()=>{const c=randomChar(),r=putChar(c);if(r==='full'){alert(FULLMSG);return;}startScenario(SCENARIOS[0].id,c.id);};
   $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">武器：${a.w.map(t=>TRIG[t].n).join('・')}　下位流派：${Object.values(a.subs).map(s=>s.n).join('・')}</span></div>`).join('');
 }
 
@@ -3537,14 +3525,12 @@ const HTX={
   ex3:{p:'日下部',f:L=>[L.kusaLeft?'日下部は、0番線の電車に乗っていった':'日下部は、最後まで一緒にいた',L.kusaConf&&'日下部から、最初の記事を書いたのは自分だと打ち明けられた',L.nanaseAlly&&'七瀬に本部の命令を見せ、味方になってもらった',L.memWiped&&'七瀬に記憶を消された',L.sakuBack&&'朔の名前を呼んで、連れ帰った',L.article==='raw'?'記事は、そのまま出した':L.article==='none'?'記事は、出さなかった':L.article==='rewrite'?'記事を「帰りの電車も来る」と書き換えて出した':'']},
   ex2:{p:'雪乃',f:L=>[L.saved?'六花を、雪のまま送った':L.win?'六花の氷を砕いた':'',L.yukiStay&&'雪乃は、月の湯の二階で暮らすことになった',L.yukiGo&&'雪乃に「困ったら呼んでくれ」と言った',L.deal&&'鷲尾と話をつけ、対策室と手を組んだ',L.washioRikka&&'七年前、鷲尾の班が雪乃の姉を処理したことを知った']},
 };
-function histCard(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
-  if(!list.length)return`<div class="card"><b>これまでの物語</b><p class="note">まだどのシナリオも遊んでいない。</p></div>`;
-  const hoN=(sid,id)=>{const x=(HOS[sid]||[]).find(h=>h.id===id);return x?x.n:id;};
-  return`<details class="card histc"><summary><b>これまでの物語</b><span class="note">（${list.length}話）</span></summary>${list.map(S=>{const h=H[S.id],L=h.last||{},X=HTX[S.id]||{p:'',f:()=>[]};
+function histBody(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
+  if(!list.length)return'';
+  return list.map(S=>{const h=H[S.id],L=h.last||{},X=HTX[S.id]||{p:'',f:()=>[]};
     const lines=X.f(L).filter(Boolean);if(L.bond!=null&&X.p)lines.push(`${X.p}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
-    if(L.ho&&L.ho.length)lines.push(`開けた手がかり：${L.ho.map(id=>hoN(S.id,id)).join('・')}`);if(L.rescued)lines.push('倒れて、運び出された（重傷）');
-    return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('')}
-    ${(()=>{const W=worldOf({hist:H}),I=c.imp||{},ks=Object.keys(PROFILE).filter(k=>I[k]||(WORLD[k]&&W[k]!=='none'&&WORLD[k].t[W[k]]));return ks.length?`<div class="histrow"><b>この世界の人々</b>${ks.map(k=>`<p class="note">・<b>${CAST[k]?CAST[k].n:k}</b>${I[k]?`　<span class="imp ${I[k]}">${IMPN[I[k]]}</span>`:''}${WORLD[k]&&WORLD[k].t[W[k]]?`：${WORLD[k].t[W[k]]}`:''}</p>`).join('')}</div>`:'';})()}</details>`;}
+    if(L.rescued)lines.push('倒れて、運び出された（重傷）');
+    return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('');}
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
 function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
@@ -3587,8 +3573,7 @@ function renderOffice(){
       <p class="note">${a.subs[c.sub]?a.subs[c.sub].d:''}　専用スキル：${Object.keys(SKILL).filter(k=>SKILL[k].sub===c.sub).map(k=>SKILL[k].n).join('・')}</p></div>`;
   }else{const nc=nextRankCost(c),nx=nc!=null?a.ranks[rankOf(c)+1]:'';
     h+=`<div class="card">${charCard(c)}${nc!=null?`<div class="row rankrow"><span class="grow note">次の階級「${nx}」：スキル枠が${RANKX.slots[rankOf(c)+1]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1</span><button type="button" class="btn sm pri" id="oRank"${c.exp<nc?' disabled':''}>昇格する（${nc}点）</button></div>`:'<p class="note">最高の階級</p>'}</div>`;}
-    h+=`<button type="button" class="btn" id="oTecho">手帳を開く（このキャラが知っていること）</button>`;
-    h+=histCard(c);
+    h+=`<button type="button" class="btn" id="oTecho">手帳を開く（歩んだ話・知っている人や怪異）</button>`;
   // 能力
   h+=`<div class="card"><div class="row"><b class="grow">能力</b>${isNew?`<span class="num ${tot>XP.createCap?'warnt':''}">合計 ${tot}／${XP.createCap}</span>`:`<span class="num">能力点 <b>${c.pp||0}</b>・経験点 ${c.exp}</span>`}</div><div class="mkparams">${MK_P.map(([k,n,lo])=>{const hi=pMax(c,k),v=c.p[k];
     const canUp=isNew?(v<hi&&tot<XP.createCap):(v<hi&&(c.pp||0)>0);
@@ -3617,13 +3602,13 @@ function renderOffice(){
     ${grp('gen','汎用')}${grp('aff','流派：'+a.n)}${grp('sub','下位流派：'+(a.subs[c.sub]?a.subs[c.sub].n:''))}
     ${skPanel}
     <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SKILL[k].n}</b>（${skTag(k)}）：${SKILL[k].d}</p>${SKILL[k].kei?keiPick(c,k):''}`).join('')}</div></div>`;
-  // 背景（来歴）：長所は経験点で買う、短所は取ると経験点が戻る
+  // 背景（来歴）：経験点で買う長所
   {const nG=(c.bg||[]).filter(k=>BG[k]&&BG[k].good).length,nB=(c.bg||[]).filter(k=>BG[k]&&!BG[k].good).length;
-    const row=k=>{const b=BG[k],has=hasBg(c,k),syn=b.syn?`<span class="note">${(c.sk||[]).includes(b.syn[0])?'<b class="tierok">組み合わせ中</b> ':''}${b.syn[1]}</span>`:'';
+    const row=k=>{const b=BG[k],has=hasBg(c,k);
       const btn=has?`<button type="button" class="btn sm" data-bgx="${k}">外す</button>`:`<button type="button" class="btn sm" data-bgo="${k}">取る（${b.cost}点）</button>`;
-      return `<div class="bgrow${has?' on':''}"><div class="grow"><b>${b.n}</b>　<span class="note">${b.d}</span>${syn?'<br>'+syn:''}</div>${btn}</div>`;};
+      return `<div class="bgrow${has?' on':''}"><div class="grow"><b>${b.n}</b>　<span class="note">${b.d}</span></div>${btn}</div>`;};
     h+=`<div class="card"><div class="row"><b class="grow">背景</b><span class="note">${nG}／${bgSlots(c)}</span></div>
-      <p class="note">キャラの過去や得意なこと。経験点で買う（いまは${bgSlots(c)}つまで。昇格するたびに1つ増える）。似たスキルと合わせると、さらに強くなるものもある。</p>
+      <p class="note">キャラの過去や得意なこと。経験点で買う（いまは${bgSlots(c)}つまで。昇格するたびに1つ増える）。</p>
       ${Object.keys(BG).filter(k=>BG[k].good).map(row).join('')}</div>`;}
   // 切り札：効果を選び、自分で名前を付ける（いつでも無料で変えられる）
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'ichigeki',n:''};
@@ -5488,7 +5473,7 @@ function renderTecho(c){const H=c.hist||{},W=worldOf({hist:H}),I=c.imp||{},src=n
   const hos=SCENARIOS.filter(S=>H[S.id]&&HOS[S.id]).map(S=>`<div class="card"><b>${scnTitle(S)}</b>${HOS[S.id].map(h=>tcHas(c,'h:'+S.id+':'+h.id)?`<p class="cxnote">${h.n}：${h.hint}</p>`:tcHas(c,'h:'+S.id+':'+h.id+':ng')?`<p class="cxnote dim">${h.n}（断片だけ）</p>`:`<p class="cxnote dim">${h.n}<span class="note">（調べなかった。もう知ることはない）</span></p>`).join('')}</div>`).join('');
   const sec=(t,body,open)=>`<details class="techo"${open?' open':''}><summary>${t}</summary>${body||'<p class="note">まだ何もない</p>'}</details>`;
   return `<div class="card"><p class="note">このキャラが、遊んだ話の中で知ったこと。キャラごとに世界が分かれているので、知っていることもキャラごとに違う。「？？？」は、まだ知らないこと。</p></div>`
-    +sec('人物',ppl,1)+sec('勢力',fac)+sec('怪異',kai)+sec('場所',plc)+sec('裏',ura)+sec('調べた手がかり',hos);}
+    +sec('歩んだ話',histBody(c),1)+sec('人物',ppl,1)+sec('勢力',fac)+sec('怪異',kai)+sec('場所',plc)+sec('裏',ura)+sec('調べた手がかり',hos);}
 // 人物録（事務所）
 function renderCodex(){
   const o=codexLoad(),keys=Object.keys(PROFILE).filter(k=>o.met[k]);
@@ -5506,7 +5491,7 @@ function renderCodex(){
    ・開け方で戦闘が変わる（敵の弱点・鎧・増援・裏切りの有無） */
 const HOX={base:60,mid:7,per:6,min:15,max:95};
 // 成功率：能力＋補正。絆が深いほど打ち明けてもらいやすい（bondK）
-const hoChance=(c,h,R)=>{const m=skillMods(c);return clamp(Math.round((h.stat==='jin'&&hasBg(c,'kaohiro')?15+(bgSyn(c,'kaohiro')?5:0):0)+(h.risk&&hasBg(c,'kimo')?15+(bgSyn(c,'kimo')?5:0):0)+HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.modF&&R?h.modF(R):0)+(h.bondK&&R?R.bond*h.bondK:0)+(h.stat==='jin'?(m.invJin||0):0)+(h.risk?(m.invRisk||0):0)+((c.sk||[]).includes('senmon')&&c.kei&&c.kei.senmon&&KAI_KEI['kai_'+h.who]===c.kei.senmon?KEIX.ho:0)),HOX.min,HOX.max);};
+const hoChance=(c,h,R)=>{const m=skillMods(c);return clamp(Math.round(((h.stat==='jin'||h.risk)&&hasBg(c,'kaohiro')?15:0)+HOX.base+(c.p[h.stat]-HOX.mid)*HOX.per+(h.mod||0)+(h.modF&&R?h.modF(R):0)+(h.bondK&&R?R.bond*h.bondK:0)+(h.stat==='jin'?(m.invJin||0):0)+(h.risk?(m.invRisk||0):0)+((c.sk||[]).includes('senmon')&&c.kei&&c.kei.senmon&&KAI_KEI['kai_'+h.who]===c.kei.senmon?KEIX.ho:0)),HOX.min,HOX.max);};
 const WEAKS=[{kinds:['blade'],label:'刃物（近接武器）'},{kinds:['shoot'],label:'術（符）'},{kinds:['gun','snipe'],label:'銃弾'}];
 const HOS={
   ep1:[
@@ -5806,7 +5791,7 @@ function hoTry(h,c,n){
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
 const TUT={
   move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','指示が終わったら「行動開始」。全員が同時に、少しずつ動く。迷ったら「全員おまかせで開始」。']},
-  plan:{t:'敵の動きを読む',b:['点線＝敵の通り道、輪＝行き先、矢印＝狙っている相手。「狙」の印は、狙われている味方。','敵はこの予定どおりに動く。カードの「当たる見込み」には、移動先から届く相手と、当たる確率が出る。']},
+  plan:{t:'敵の動きを読む',b:['点線＝敵の通り道、輪＝行き先、矢印＝狙っている相手。「狙」の印は、狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
   ap:{t:'行動力',b:['1ターンに使える力。移動は1マス2、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
   stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上＝待ち構え（当たりやすく、前と横からの攻撃を減らす）。残り3以下＝無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
   forecast:{t:'予測',b:['カードのいちばん上の「予測」は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','「何進み目に誰とぶつかるか」「誰が予定の場所まで行けないか（止の印）」が分かる。すれ違うなら、道をふさぐか、待ち構えよう。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
@@ -5822,14 +5807,14 @@ const TUT={
   hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンに下の端から現れる。']},
   train:{t:'回送列車',b:['赤く光る線路には、そのターンの終わりに回送列車が走り抜ける。そこに立っていると大きなダメージ（怪異の側は無事）。','跨線橋の上は線路ではないので安全。','駅員が本性を現すと、列車の間隔が短くなる。']},
   escape:{t:'逃がす',b:['「守」の印の若者は、自分で上の出口へ逃げていく（1ターンに3マスほど）。','若者が全員逃げ切るか、影を全部倒せば勝ち。若者が倒れたら失敗。','影の行く手に立って、道をふさごう。']},
-  record:{t:'これまでの物語',b:['キャラごとに、遊んだ話の結末が記録されている。名簿の「これまでの物語」で、相棒との関係や「この世界の人々」の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
+  record:{t:'手帳',b:['キャラごとに、遊んだ話の結末が記録されている。名簿のキャラの画面の「手帳を開く」で、歩んだ話・相棒との絆・出会った人々の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
 };
 const TUTKEY='yakyo-tut-v1';
 const tutSeen=()=>{try{return JSON.parse(localStorage.getItem(TUTKEY)||'{}');}catch(e){return{};}};
 function showTutPages(keys,done){const seen=tutSeen(),q=(keys||[]).filter(k=>TUT[k]&&!seen[k]);if(!q.length){done&&done();return;}
   let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
   const k=q[0],T=TUT[k];seen[k]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}
-  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3>${T.b.map(x=>`<p>${x}</p>`).join('')}<button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから用語集の「遊び方のページ」で読み返せる</p></div>`;
+  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3>${T.b.map(x=>`<p>${x}</p>`).join('')}<button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから「手引き」で読み返せる</p></div>`;
   el.hidden=false;sfx('ui');$('#tutOk').onclick=()=>{el.hidden=true;showTutPages(q.slice(1),done);};}
 const GLOSS=[
   ['戦闘の進み方',[
@@ -5859,7 +5844,7 @@ const GLOSS=[
     ['経験点','シナリオの結果でもらえる。名簿で、昇格する・スキルを覚える・背景の長所を買うのに使う。'],
     ['昇格・能力点','経験点を払って昇格すると、スキル枠が増え、能力の上限が上がり、能力点をもらえる。能力は能力点で上げる。'],
     ['能力の段','能力の値が決まった数に届くと、その能力の特典が付く（例：白兵11で「踏み込み」＝近接の攻撃の行動力-1）。名簿の能力の欄で、次の段まであといくつか見られる。'],
-    ['背景','キャラの過去や得意なこと。経験点で買う。最初は3つまでで、昇格するたびに1つ増える。似たスキルと合わせると、さらに強くなるものもある。'],
+    ['背景','キャラの過去や得意なこと。経験点で買う。最初は3つまでで、昇格するたびに1つ増える。'],
     ['階級・昇格','キャラの格。経験点を払って昇格すると、スキルを覚えられる数（スキル枠）が増える。'],
     ['所属・下位流派','キャラが属する組織と、その中の流派。使える武器と、覚えられるスキルが変わる。'],
     ['ロスト・重傷','作ったキャラが倒れ、味方が誰も残っていないとロスト（二度と使えない）。味方が残っていれば、連れ帰ってもらえる（重傷：経験点は半分）。'],
@@ -5868,7 +5853,7 @@ const GLOSS=[
     ['系統（民俗学研究会）','怪異の種類（鬼・獣・神・魔・噂）。研究会のスキルは、系統を選んで覚える。'],
   ]],
 ];
-GLOSS.push(['遊び方のページ',Object.values(TUT).map(x=>[x.t,x.b.join('')])]);
+GLOSS.push(['戦場の仕掛けと操作',Object.entries(TUT).filter(([k])=>!['plan','ap','stance','terrain','armor','ult','protect','ally'].includes(k)).map(([k,x])=>[x.t,x.b.join('')])]);
 function renderGloss(){const h=GLOSS.map(([t,list])=>`<p class="rl">${t}</p><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
 
 /* ================= 起動 ================= */
