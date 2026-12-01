@@ -795,8 +795,6 @@ const skillCost=k=>({gen:4,aff:6,sub:8})[SKILL[k].cat];
 function skillUses(k,sp,mods){const s=SKILL[k];if(!s.uses)return null;let n=s.uses;if(s.jutsu)for(const t of SKX.jutsu)if(sp>=t)n++;if(mods&&mods.usesPlus&&mods.usesPlus[s.trig])n+=mods.usesPlus[s.trig];return n;}
 function skillMods(c){const m={usesPlus:{}};for(const k of c.sk||[]){const s=SKILL[k];if(!s||!s.mod)continue;for(const[a,v]of Object.entries(s.mod)){if(a==='usesPlus'){for(const[t,n]of Object.entries(v))m.usesPlus[t]=(m.usesPlus[t]||0)+n;}else if(typeof v==='number'&&['kaiMul','kgMul','healMul'].includes(a))m[a]=(m[a]||1)*v;else m[a]=(m[a]||0)+v;}}return m;}
 
-const XPT={maxTech:6};
-// ---- 能力の数値（すべて案。シミュレーションで調整する） ----
 const HPX={base:11,per:1};// 作ったキャラのHP＝基本＋防術×per（＋主人公補正 PCX.hp）
 const CRX={base:4,per:1.5,gun:2,mul:1.5};// 会心率％＝base＋技術×per（銃・狙撃は gun 倍）。会心はダメージ×mul
 const SENTE={mob:11};// 機動がこれ以上なら「先手」（同じカウントの撃ち合いで先に決まる）
@@ -945,10 +943,6 @@ function migrateChar(c){
   if(!c.fam||!FAMT[c.fam.t])c.fam={t:'beast',n:''};
   if(c.rank==null){const old=[0,20,50,100,170];c.rank=0;old.forEach((v,i)=>{if((c.total||0)>=v)c.rank=i;});}
   delete c.tech;delete c.M;delete c.S;c.unlW=c.unlW||[];return c;}
-const HELP=[];
-
-
-/* ---- 事務所（作ったキャラクター）：この端末に保存 ---- */
 const CKEY='yakyo-chars-v1';
 const MK_P=[['mel','白兵',1,15],['sp','霊力',1,24],['mob','機動',1,15],['tec','技術',1,15],['def','防術',1,15],['jin','仁徳',1,12]];
 const pAbs=(c,k)=>{const d=MK_P.find(x=>x[0]===k);return k==='sp'&&AFF[c.aff]&&AFF[c.aff].trMax?AFF[c.aff].trMax:d[3];};
@@ -974,14 +968,9 @@ function registerCustom(){
   for(const c of loadCustomStore().chars){migrateChar(c);if(c.lost)continue;const id='c_'+c.id,L=charLoadout(c);
     MEM[id]=[c.name,c.s,mkStats(c.p),L.M,L.S,L.sk,3,3];PORT[id]='images/'+c.port+'.png';}
 }
-const customIds=()=>Object.keys(MEM).filter(k=>k.startsWith('c_'));
-const helpPool=()=>customIds();
 const TEAMS=[];
 const team=id=>TEAMS.find(t=>t.id===+id);
-const RW_ADJ={};
 function applyRwAdj(u){}
-const RW_TEAMS=[];
-// CPUの勢力ごとの作戦傾向
 const RW_STYLE={
   kai:{d:'怪異は群れで獲物を狩る。弱った相手を逃さない',aix:{aggr:1,hunt:1}},
   tai:{d:'対策室は固まって慎重に動き、狙う相手を絞って集中射撃する',aix:{coh:true,cohD:3,cohK:1.2,trio:1}},
@@ -989,10 +978,8 @@ const RW_STYLE={
 };
 // シナリオごとの勢力（試合のたびに作り直す）
 const SCN_T={};
-const FREE_N=['自由編成A','自由編成B','自由編成C','自由編成D'];
 const rwTeam=id=>SCN_T[id]||{id,name:'（不明な勢力）',m:[]};
 const RW_SIDES=['P','E','F','G'];
-const RW_WEATHER={kitsune:{n:'天気雨',d:'狐の幻で、狐たちの行動予定のいくつかが嘘で見える。3マス以内まで近づけば見破れる'},sunny:{n:'晴れ',d:'効果なし'},storm:{n:'暴風雨',d:'視界-1、射撃・狙撃の命中-10'},snow:{n:'雪',d:'視界-1、地上（高さ0）にいると回避-1'}};
 function buildRWSide(tid,side,overrides){const T=rwTeam(tid);return T.m.map((mid,k)=>{const uid=side+k;const u=makeUnit(mid,side,'',uid,false,overrides&&overrides[uid]);return u;});}
 function newRankMatch(o){
   const teams=o.teams,sides=RW_SIDES.slice(0,teams.length);
@@ -1023,9 +1010,6 @@ function rwResult(M){
   const res=myRank===1?(tie>1?'D':'W'):'L';
   return{rw:1,rows,ord,myRank,res,p:M.pts.P||0,e:Math.max(...rows.filter(r=>r.sd!=='P').map(r=>r.pts))};
 }
-function simRank(o){const M=newRankMatch(o);M.sim=1;
-  for(let g=0;g<30;g++){for(const sd of sidesOf(M))aiPlan(M,sd,M.lvl);while(M.tick<TICKS&&anyAction(M))stepTick(M);if(endTurn(M))break;}
-  return rwResult(M);}
 const defSlots=mid=>({M:MEM[mid][3].slice(),S:MEM[mid][4].slice()});
 
 /* ================= 共通 ================= */
@@ -1076,7 +1060,6 @@ const slotKey=sd=>sd==='M'?'main':'sub';
 const ALL=u=>[...u.slots.M,...u.slots.S].filter(Boolean);
 const hasT=(u,t)=>ALL(u).includes(t);
 const isKog=t=>t==='kogetsu'||t==='spear';
-const optBaseOK=(T,list)=>T.base==='hg'?list.some(x=>x&&x.startsWith('hg_')):list.includes(T.base)||(T.base==='kogetsu'&&list.includes('spear'));
 const sideHas=(u,sd,t)=>u.slots[sd].includes(t);
 const isAtk=t=>!!t&&!!TRIG[t]&&['blade','shoot','gun','snipe'].includes(TRIG[t].k);
 const isGuardT=t=>!!t&&!!TRIG[t]&&!!TRIG[t].guard;
@@ -1293,38 +1276,6 @@ function fixActive(u){
   if(u.sub&&!sideChoices(u,'S').includes(u.sub))u.sub=null;
   if(u.main&&u.sub&&TRIG[u.main].k==='snipe'&&TRIG[u.sub].k==='snipe'&&!(has(u,'twinSnipe')&&u.main==='egret'&&u.sub==='egret'))u.sub=null;
 }
-function buildSide(teamId,side,R,helpSel,overrides){
-  const T=team(teamId),arr=[];let k=0;
-  for(const mid of T.m)for(let i=1;i<=R.per;i++){const uid=side+(k++);arr.push(makeUnit(mid,side,i,uid,false,overrides&&overrides[uid]));}
-  const cnt={};
-  for(const mid of helpSel){cnt[mid]=(cnt[mid]||0)+1;const uid=side+(k++);arr.push(makeUnit(mid,side,cnt[mid],uid,true,overrides&&overrides[uid]));}
-  return arr;
-}
-function randomHelp(R){if(R.help>=4)return HELP.slice();const a=HELP.slice().sort(()=>rnd()-.5);return a.slice(0,R.help);}
-function deploy(M){
-  const{W,H,dz}=M.map,cx=Math.floor(W/2);
-  const rank={A:0,R:1,S:2,N:3};
-  for(const side of['P','E']){
-    const rows=[];for(let k=0;k<dz;k++)rows.push(side==='P'?H-dz+k:dz-1-k);
-    const cells=[];for(const y of rows){const xs=[...Array(W).keys()].sort((a,b)=>Math.abs(a-cx)-Math.abs(b-cx)||a-b);for(const x of xs)cells.push([x,y]);}
-    const us=M.units.filter(u=>u.side===side).sort((a,b)=>rank[roleOf(a)]-rank[roleOf(b)]);
-    const front=us.filter(u=>roleOf(u)!=='N'),back=us.filter(u=>roleOf(u)==='N');
-    let ci=0;for(const u of front){[u.x,u.y]=cells[ci++];}
-    const rest=cells.slice(ci).sort((a,b)=>(side==='P'?b[1]-a[1]:a[1]-b[1]));
-    let bi=0;for(const u of back){[u.x,u.y]=rest[bi++];}
-    for(const u of us){u.f=side==='P'?0:4;u.f2=u.f;}
-  }
-}
-function newMatch(rule,pTeam,eTeam,opt){
-  opt=opt||{};const R=RULES[rule];
-  const M={rule,pTeam,eTeam,map:mapFor(rule),webs:{},webV:0,turn:1,tick:0,phase:'plan',mem:{P:{},E:{}},log:[],over:false,lvl:opt.lvl||1};
-  const pu=buildSide(pTeam,'P',R,opt.pHelp||randomHelp(R),opt.pOver);
-  const eu=buildSide(eTeam,'E',R,opt.eHelp||randomHelp(R),null);
-  for(const u of pu)applyApt(u,opt.pApt&&opt.pApt[u.mid]);for(const u of eu)applyApt(u,null);
-  M.units=pu.concat(eu);deploy(M);startTurn(M);return M;
-}
-
-/* ================= 移動・視界 ================= */
 const climbLim=u=>hasT(u,'gh')?4:2;
 const CLX={on:1,extra:1};
 const webCache=new WeakMap();
@@ -2531,54 +2482,12 @@ function planUnit(M,u,side,lvl,known,reserved,focus,fwd,ctx){
 }
 
 /* ================= 自動対戦（総当たりの他カード） ================= */
-function simMatch(rule,a,b,lvl){
-  const M=newMatch(rule,a,b,{lvl:lvl||1});
-  for(let guard=0;guard<20;guard++){
-    for(const sd of sidesOf(M))aiPlan(M,sd,M.lvl);
-    while(M.tick<TICKS&&anyAction(M))stepTick(M);
-    if(endTurn(M))break;
-  }
-  return evalResult(M);
-}
-
-/* ================= 状態 ================= */
 const G={scr:'home',cfg:{team:7,opp:9,rule:1,mode:'single',lvl:1,timer:1,kind:'exam',rwTeam:'tamakoma2',rwN:4,rwOpp:['ninomiya','kageura','ikoma'],rwMap:'cityA',rwWx:'sunny',rwT:12,rwSz:31,rwCus:[],rwMode:'team',rwFree:[[],[],[],[]],rwV:3},setup:null,M:null,L:null};
 const ui={sel:null,dj:null,cs:24,dpr:1,fog:null,vis:null,anim:null,speed:1,timer:null,busy:false,touched:{}};
 const $=s=>document.querySelector(s);
 const LKEY='wtsim-league-v1';
-function saveLeague(){try{if(G.L)localStorage.setItem(LKEY,JSON.stringify(G.L));else localStorage.removeItem(LKEY);}catch(e){}}
 function loadLeague(){try{const s=localStorage.getItem(LKEY);return s?JSON.parse(s):null;}catch(e){return null;}}
 function show(id){G.scr=id;for(const s of document.querySelectorAll('#app > .scr'))s.hidden=s.id!=='scr-'+id;window.scrollTo(0,0);try{musScene(id);}catch(e){}}
-function segInit(id,key,cb){
-  const el=$(id);
-  const sync=()=>{for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',String(String(G.cfg[key])===b.dataset.v));};
-  el.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;G.cfg[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;sync();cb&&cb();});
-  sync();
-}
-
-/* ================= ホーム ================= */
-function initHome(){
-  const ts=$('#hTeam');ts.innerHTML=TEAMS.map(t=>`<option value="${t.id}">${t.name}（${t.m.map(m=>MEM[m][0].split(' ')[0]).join('・')}）</option>`).join('');
-  ts.value=G.cfg.team;ts.onchange=()=>{G.cfg.team=+ts.value;fillOpp();};
-  segInit('#hRule','rule');segInit('#hMode','mode',()=>{$('#hOppWrap').hidden=G.cfg.mode!=='single';});
-  segInit('#hLvl','lvl');segInit('#hTim','timer');
-  $('#hOppWrap').hidden=G.cfg.mode!=='single';
-  fillOpp();
-  segInit('#hKind','kind',kindSync);segInit('#hRwN','rwN',fillRw);segInit('#hRwMode','rwMode',fillRw);segInit('#hRwWx','rwWx');segInit('#hRwT','rwT');segInit('#hRwSz','rwSz');
-  fillRwTeams();$('#hRwTeam').onchange=()=>{G.cfg.rwTeam=$('#hRwTeam').value;fillRw();};
-  $('#hMake').onclick=()=>openMaker();
-  const mp=$('#hRwMap');mp.innerHTML=Object.entries(RW_MAPS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
-  mp.value=G.cfg.rwMap;mp.onchange=()=>{G.cfg.rwMap=mp.value;$('#hRwMapD').textContent=RW_MAPS[mp.value].d;};$('#hRwMapD').textContent=RW_MAPS[G.cfg.rwMap].d;
-  fillRw();kindSync();
-  $('#hNext').onclick=()=>{
-    if(G.cfg.kind==='rw'){G.L=null;openRwSetup();return;}
-    if(G.cfg.mode==='league'){startLeague();return;}
-    G.L=null;openSetup(G.cfg.team,G.cfg.opp,G.cfg.rule);
-  };
-  $('#hResume').onclick=()=>{const L=loadLeague();if(L){G.L=L;G.cfg.lvl=L.lvl||G.cfg.lvl;showLeague();}};
-  refreshResume();
-  drawHero();
-}
 function refreshReplays(){
   const list=loadReplays(),b=$('#hReplay'),box=$('#hReplayList');b.hidden=!list.length;if(!list.length){box.hidden=true;return;}
   b.onclick=()=>{box.hidden=!box.hidden;};
@@ -2588,212 +2497,6 @@ function refreshReplays(){
   for(const x of box.querySelectorAll('button'))x.onclick=()=>{const R=loadReplays()[+x.dataset.i];if(R)openReplay(R,'home');};
 }
 function refreshResume(){refreshReplays();const L=loadLeague();$('#hResume').hidden=!(L&&!L.done);if(L&&!L.done)$('#hResume').textContent=`総当たりの続きから（${team(L.team).name}・${RULES[L.rule].name}）`;}
-function fillRwTeams(){const rt=$('#hRwTeam'),cs=customIds();
-  if(!cs.length&&G.cfg.rwTeam==='custom')G.cfg.rwTeam='tamakoma2';
-  G.cfg.rwCus=(G.cfg.rwCus||[]).filter(m=>MEM[m]);
-  if(!G.cfg.rwCus.length)G.cfg.rwCus=loadCustomStore().team.filter(m=>MEM[m]);
-  if(!G.cfg.rwCus.length&&cs.length)G.cfg.rwCus=cs.slice(0,4);
-  rt.innerHTML=(cs.length?'<option value="custom">オリジナル部隊（メンバーを選ぶ）</option>':'')+[['B級',RW_TEAMS.filter(t=>!t.a)],['A級',RW_TEAMS.filter(t=>t.a)]].map(([g,a])=>`<optgroup label="${g}">`+a.map(t=>`<option value="${t.id}">${t.name}（${t.m.map(m=>MEM[m][0].split(' ')[0]).join('・')}）</option>`).join('')+'</optgroup>').join('');
-  rt.value=G.cfg.rwTeam;}
-function fillRwCus(){const on=G.cfg.rwTeam==='custom';$('#hRwCusWrap').hidden=!on;if(!on)return;
-  const cs=customIds(),canon=Object.keys(MEM).filter(k=>!k.startsWith('c_')),cur=(G.cfg.rwCus||[]).filter(m=>MEM[m]);G.cfg.rwCus=cur;
-  const opt=(v,sel)=>`<option value="${v}"${v===sel?' selected':''}>${v?MEM[v][0]:'（なし）'}</option>`;
-  $('#hRwCus').innerHTML=[0,1,2,3].map(i=>`<select data-i="${i}" aria-label="メンバー${i+1}">${i?opt('',cur[i]||''):''}<optgroup label="オリジナル">${cs.map(m=>opt(m,cur[i])).join('')}</optgroup><optgroup label="原作の隊員">${canon.map(m=>opt(m,cur[i])).join('')}</optgroup></select>`).join('');
-  for(const sel of $('#hRwCus').querySelectorAll('select'))sel.onchange=()=>{const a=[0,1,2,3].map(i=>G.cfg.rwCus[i]||'');a[+sel.dataset.i]=sel.value;
-    const out=[];for(const m of a)if(m&&!out.includes(m))out.push(m);G.cfg.rwCus=out;const st=loadCustomStore();st.team=out;saveCustomStore(st);fillRwCus();};
-}
-/* ---- キャラメイク画面 ---- */
-let MK=null;
-function openMaker(){MK=null;show('make');renderMaker();}
-function mkBlank(){return{id:Date.now().toString(36),name:'',s:'',p:{tr:7,atk:8,def:7,mob:7,tec:8,cmd:5},M:['kogetsu','senku','shield',''],S:['asteroid','','shield','bag'],sk:[],cap:0};}
-function mkRefs(){return['tachikawa','ninomiya','kuga','kakizaki','osamu'].filter(k=>MEM[k]).map(k=>{const[,tr,atk,def,eva,sup,tec]=MEM[k][2];return MEM[k][0].split(' ')[0]+(tr+atk+def+eva+tec+Math.max(1,2*sup-def));}).join('・');}
-function mkPreviewAP(){MEM.__mk=['','',mkStats(MK.p),MK.M.slice(),MK.S.slice(),MK.sk.slice(),3,3];
-  try{return makeUnit('__mk','P','','__mk',false,{M:MK.M,S:MK.S}).ap;}catch(e){return mkStats(MK.p)[0];}finally{delete MEM.__mk;}}
-function mkMsg(t){$('#mkMsg').textContent=t||'';}
-function renderMaker(keep){
-  const st=loadCustomStore(),msg=keep?$('#mkMsg').textContent:'';
-  $('#mkList').innerHTML=MK?'':`<div class="card"><p class="note">オリジナル隊員はこの端末に保存されます。ランク戦では「オリジナル部隊」に、閉鎖環境試験ではヘルプユニットに選べます。</p>
-    <div class="mklist">${st.chars.map((c,i)=>`<button type="button" class="btn sm" data-i="${i}"><b>${c.name}</b>（${c.s}）　合計${Object.values(c.p).reduce((a,b)=>a+b,0)}<br><span class="note">${slotSummary(c.M)} ／ ${slotSummary(c.S)}<br>${c.sk.filter(k=>SK[k]).map(k=>SK[k][0]).join('・')||'スキルなし'}</span></button>`).join('')||'<p class="note">まだいません。</p>'}
-    <button type="button" class="btn pri" id="mkNew">新しく作る</button></div></div>`;
-  $('#mkEdit').hidden=!MK;$('#mkTitle').textContent=MK?(MK.name||'新しい隊員'):'オリジナル隊員';
-  $('#mkHome').onclick=()=>{MK=null;show('home');fillRwTeams();fillRw();};
-  if(!MK){for(const b of document.querySelectorAll('#mkList [data-i]'))b.onclick=()=>{MK=JSON.parse(JSON.stringify(st.chars[+b.dataset.i]));MK._old=true;MK._sT=true;renderMaker();};
-    $('#mkNew').onclick=()=>{MK=mkBlank();renderMaker();};return;}
-  const nm=$('#mkName'),sh=$('#mkShort');nm.value=MK.name;sh.value=MK.s;
-  const shortWarn=()=>{const hit=Object.keys(MEM).filter(k=>k!=='c_'+MK.id&&MEM[k][1]===MK.s).map(k=>MEM[k][0]);$('#mkShortWarn').textContent=MK.s&&hit.length?`「${MK.s}」は${hit.join('・')}と同じ表示です（同じ試合に出ると見分けにくくなります）`:'';};
-  nm.oninput=()=>{MK.name=nm.value.trim();if(!MK._sT){MK.s=[...MK.name].slice(0,1).join('');sh.value=MK.s;shortWarn();}$('#mkTitle').textContent=MK.name||'新しい隊員';};
-  sh.oninput=()=>{MK.s=sh.value.trim();MK._sT=true;shortWarn();};shortWarn();
-  for(const b of document.querySelectorAll('#mkCap button')){b.setAttribute('aria-pressed',String(+b.dataset.v===(MK.cap||0)));b.onclick=()=>{MK.cap=+b.dataset.v;renderMaker(true);};}
-  const tot=Object.values(MK.p).reduce((a,b)=>a+b,0),cap=MK.cap||0,over=cap&&tot>cap;
-  $('#mkParams').innerHTML=MK_P.map(([k,n,lo,hi])=>`<div class="mkp"><span>${n}</span><button type="button" class="btn sm" data-k="${k}" data-d="-1" aria-label="${n}を下げる"${MK.p[k]<=lo?' disabled':''}>−</button><div><b>${MK.p[k]}</b><div class="bar"><i style="width:${Math.round(MK.p[k]/hi*100)}%"></i></div></div><button type="button" class="btn sm" data-k="${k}" data-d="1" aria-label="${n}を上げる"${MK.p[k]>=hi||(cap&&tot>=cap)?' disabled':''}>＋</button></div>`).join('')+
-    `<p class="note${over?' warnt':''}">合計 <b class="num">${tot}</b>${cap?` ／ ${cap}${over?'（上限を超えています）':''}`:''}　目安：${mkRefs()}</p>`;
-  for(const b of document.querySelectorAll('#mkParams [data-k]'))b.onclick=()=>{const k=b.dataset.k,d=+b.dataset.d,def=MK_P.find(x=>x[0]===k),v=MK.p[k]+d;
-    if(v<def[2]||v>def[3])return;if(d>0&&cap&&tot>=cap)return;MK.p[k]=v;renderMaker(true);};
-  const sv=mkStats(MK.p);
-  $('#mkDerived').innerHTML=`試合での能力：行動力 <b>${(()=>{const a=mkPreviewAP();return a!==sv[0]?`${a}</b>（スキル込み）・`:`${a}</b>・`;})()}HP <b>${Math.round(15+MK.p.tr*.5)}</b>・攻撃 <b>${sv[2]}</b>・防御 <b>${sv[3]}</b>・回避 <b>${sv[4]}</b>・援護 <b>${sv[5]}</b>・技術 <b>${sv[6]}</b><br>（行動力＝機動+8、回避＝機動、援護＝防御・援護と指揮の平均。適正スキルで行動力が増えます）`;
-  const col=sd=>`<div class="scol"><span class="sl">${sd==='M'?'メイン（利き手）':'サブ'}</span>${MK[sd].map((t,j)=>`<select data-sd="${sd}" data-j="${j}" aria-label="${sd==='M'?'メイン':'サブ'}${j+1}">${slotOptions(t)}</select>`).join('')}</div>`;
-  $('#mkSlots').innerHTML=col('M')+col('S');
-  $('#mkWarn').innerHTML=slotWarnings({M:MK.M,S:MK.S}).join('<br>');
-  for(const sel of document.querySelectorAll('#mkSlots select'))sel.onchange=()=>{const sd=sel.dataset.sd,j=+sel.dataset.j,nx=MK[sd].slice();nx[j]=sel.value;const side=nx.filter(Boolean);
-    if(new Set(side).size!==side.length){mkMsg(`${TRIG[sel.value].n}はもう${sd==='M'?'メイン':'サブ'}側に入っています`);renderMaker(true);return;}
-    MK[sd]=nx;mkMsg('');renderMaker(true);};
-  const skKeys=Object.keys(SK).sort((a,b)=>SK[a][0].localeCompare(SK[b][0],'ja'));
-  $('#mkSkills').innerHTML=[0,1,2].map(i=>{const cur=MK.sk[i]||'';return `<select data-i="${i}" aria-label="スキル${i+1}"><option value="">（なし）</option>${skKeys.map(k=>`<option value="${k}"${k===cur?' selected':''}>${SK[k][0]}</option>`).join('')}</select>${cur?`<p class="note">${SK[cur][1]}</p>`:''}`;}).join('');
-  for(const sel of document.querySelectorAll('#mkSkills select'))sel.onchange=()=>{const a=[0,1,2].map(i=>MK.sk[i]||'');a[+sel.dataset.i]=sel.value;const out=[];for(const k of a)if(k&&!out.includes(k))out.push(k);MK.sk=out;renderMaker(true);};
-  $('#mkDel').hidden=!MK._old;
-  $('#mkCancel').onclick=()=>{MK=null;renderMaker();};
-  $('#mkDel').onclick=()=>{if(!confirm(`${MK.name}を削除しますか？`))return;const s2=loadCustomStore();s2.chars=s2.chars.filter(c=>c.id!==MK.id);s2.team=s2.team.filter(m=>m!=='c_'+MK.id);saveCustomStore(s2);registerCustom();G.cfg.rwCus=(G.cfg.rwCus||[]).filter(m=>MEM[m]);MK=null;renderMaker();};
-  $('#mkSave').onclick=()=>{
-    if(!MK.name){mkMsg('名前を入れてください');return;}
-    if(!MK.s)MK.s=[...MK.name].slice(0,1).join('');
-    if(![...MK.M,...MK.S].some(isAtk)){mkMsg('攻撃トリガー（ブレード・射撃・銃・狙撃）を最低1つ入れてください');return;}
-    if(cap&&tot>cap){mkMsg(`パラメータの合計が上限（${cap}）を超えています`);return;}
-    const s2=loadCustomStore(),c={id:MK.id,name:MK.name,s:MK.s,p:Object.assign({},MK.p),M:MK.M.slice(),S:MK.S.slice(),sk:MK.sk.slice(),cap:MK.cap||0};
-    const i=s2.chars.findIndex(x=>x.id===c.id);if(i>=0)s2.chars[i]=c;else{if(s2.chars.length>=30){mkMsg('保存できるのは30人までです');return;}s2.chars.push(c);}
-    if(!saveCustomStore(s2)){mkMsg('この端末に保存できませんでした');return;}
-    registerCustom();MK=null;renderMaker();};
-  mkMsg(msg);
-}
-function kindSync(){const rw=G.cfg.kind==='rw';$('#hRw').hidden=!rw;$('#hExam').hidden=rw;$('#hNext').textContent=rw?'編成へ進む（ランク戦）':'編成へ進む';}
-function fillRw(){
-  const free=G.cfg.rwMode==='free';$('#hRwTeamWrap').hidden=free;$('#hRwOppWrap').hidden=free;$('#hRwFreeWrap').hidden=!free;
-  if(free){$('#hRwCusWrap').hidden=true;$('#hRwStyle').hidden=true;fillRwFree();return;}
-  fillRwCus();
-  {const st=RW_STYLE[G.cfg.rwTeam];$('#hRwStyle').textContent=st?'CPUが動かすときの傾向：'+st.d:'';$('#hRwStyle').hidden=!st;}
-  const n=G.cfg.rwN-1,others=RW_TEAMS.filter(t=>t.id!==G.cfg.rwTeam),myA=!!(RW_TEAMS.find(t=>t.id===G.cfg.rwTeam)||{}).a,same=others.filter(t=>!!t.a===myA);
-  let opp=(G.cfg.rwOpp||[]).filter(id=>id!==G.cfg.rwTeam&&RW_TEAMS.some(t=>t.id===id));
-  for(const t of same){if(opp.length>=n)break;if(!opp.includes(t.id))opp.push(t.id);}
-  opp=opp.slice(0,n);G.cfg.rwOpp=opp;
-  const box=$('#hRwOpp');
-  box.innerHTML=opp.map((id,i)=>`<select data-i="${i}" aria-label="相手${i+1}"><optgroup label="B級">${others.filter(t=>!t.a).map(t=>`<option value="${t.id}"${t.id===id?' selected':''}>${t.name}</option>`).join('')}</optgroup><optgroup label="A級">${others.filter(t=>t.a).map(t=>`<option value="${t.id}"${t.id===id?' selected':''}>${t.name}</option>`).join('')}</optgroup></select>`).join('')+
-    '<button type="button" class="btn sm" id="hRwRand">相手をおまかせで選ぶ</button>';
-  for(const sel of box.querySelectorAll('select'))sel.onchange=()=>{const i=+sel.dataset.i,v=sel.value,o=G.cfg.rwOpp.slice();const j=o.indexOf(v);if(j>=0&&j!==i)o[j]=o[i];o[i]=v;G.cfg.rwOpp=o;fillRw();};
-  $('#hRwRand').onclick=()=>{const a=same.map(t=>t.id);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}G.cfg.rwOpp=a.slice(0,n);fillRw();};
-}
-// 自由編成：好きな隊員を選んで部隊を作る（同じ隊員は1つの部隊にしか入れない）
-function fillRwFree(){
-  const n=+G.cfg.rwN||4;let F=(G.cfg.rwFree||[]).map(a=>(a||[]).filter(m=>MEM[m]));while(F.length<4)F.push([]);
-  const seen=new Set();F=F.map(a=>a.filter(m=>{if(seen.has(m))return false;seen.add(m);return true;}).slice(0,4));G.cfg.rwFree=F;
-  const cs=customIds(),inTeam=new Set(RW_TEAMS.flatMap(t=>t.m)),solo=Object.keys(MEM).filter(k=>!k.startsWith('c_')&&!inTeam.has(k));
-  const opt=(v,sel)=>`<option value="${v}"${v===sel?' selected':''}>${v?MEM[v][0]:'（なし）'}</option>`;
-  const groups=sel=>(cs.length?`<optgroup label="オリジナル">${cs.map(m=>opt(m,sel)).join('')}</optgroup>`:'')+
-    RW_TEAMS.map(t=>`<optgroup label="${t.a?'A級':'B級'}・${t.name}">${t.m.map(m=>opt(m,sel)).join('')}</optgroup>`).join('')+
-    (solo.length?`<optgroup label="個人">${solo.map(m=>opt(m,sel)).join('')}</optgroup>`:'');
-  $('#hRwFree').innerHTML=F.slice(0,n).map((a,ti)=>`<div class="frteam"><b style="color:${shex(RW_SIDES[ti])}">${FREE_N[ti]}${ti===0?'（自分）':''}</b><div class="rwopp">${[0,1,2,3].map(i=>`<select data-t="${ti}" data-i="${i}" aria-label="${FREE_N[ti]}のメンバー${i+1}">${opt('',a[i]||'')}${groups(a[i]||'')}</select>`).join('')}</div></div>`).join('')+
-    '<div class="rwopp"><button type="button" class="btn sm" id="hRwFreeRand">おまかせで埋める</button><button type="button" class="btn sm" id="hRwFreeClr">全部クリア</button></div>';
-  for(const sel of $('#hRwFree').querySelectorAll('select'))sel.onchange=()=>{const ti=+sel.dataset.t,i=+sel.dataset.i,v=sel.value;const F2=G.cfg.rwFree.map(a=>a.slice());
-    if(v)for(const a of F2){const j=a.indexOf(v);if(j>=0)a.splice(j,1);}
-    const a=[0,1,2,3].map(k=>F2[ti][k]||'');a[i]=v;F2[ti]=a.filter(Boolean);G.cfg.rwFree=F2;fillRwFree();};
-  $('#hRwFreeRand').onclick=()=>{const pool=Object.keys(MEM).filter(k=>!k.startsWith('c_'));for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
-    const F2=G.cfg.rwFree.map(a=>a.slice());const used=new Set(F2.flat());let k=0;
-    for(let ti=0;ti<n;ti++){const want=Math.max(F2[ti].length,3+(Math.random()<.4?1:0));while(F2[ti].length<want&&k<pool.length){const m=pool[k++];if(!used.has(m)){F2[ti].push(m);used.add(m);}}}
-    G.cfg.rwFree=F2;fillRwFree();};
-  $('#hRwFreeClr').onclick=()=>{G.cfg.rwFree=[[],[],[],[]];fillRwFree();};
-}
-function openRwSetup(){
-  if(G.cfg.rwMode==='free'){const n=+G.cfg.rwN||4,F=(G.cfg.rwFree||[]).slice(0,n).map(a=>(a||[]).filter(m=>MEM[m]));
-    const bad=F.findIndex(a=>!a.length);if(F.length<n||bad>=0){alert(`${FREE_N[bad<0?F.length:bad]}のメンバーを1人以上選んでください`);return;}
-    G.setup={rw:1,free:F,cus:[],team:'free0',opp:F.slice(1).map((_,i)=>'free'+(i+1)),map:G.cfg.rwMap,weather:G.cfg.rwWx,turns:+G.cfg.rwT||10,size:+G.cfg.rwSz||25,over:{},apt:{},open:null,rule:1,help:[]};
-    show('setup');renderSetup();return;}
-  if(G.cfg.rwTeam==='custom'&&!(G.cfg.rwCus||[]).filter(m=>MEM[m]).length){alert('オリジナル部隊のメンバーを1人以上選んでください');return;}
-  G.setup={rw:1,cus:(G.cfg.rwCus||[]).slice(),team:G.cfg.rwTeam,opp:G.cfg.rwOpp.slice(),map:G.cfg.rwMap,weather:G.cfg.rwWx,turns:+G.cfg.rwT||10,size:+G.cfg.rwSz||25,over:{},apt:{},open:null,rule:1,help:[]};
-  show('setup');renderSetup();
-}
-function fillOpp(){
-  const os=$('#hOpp');os.innerHTML=TEAMS.filter(t=>t.id!==G.cfg.team).map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
-  if(G.cfg.opp===G.cfg.team)G.cfg.opp=TEAMS.find(t=>t.id!==G.cfg.team).id;
-  os.value=G.cfg.opp;os.onchange=()=>{G.cfg.opp=+os.value;};
-}
-function drawHero(){
-  const c=$('#heroCv'),dpr=window.devicePixelRatio||1;c.width=132*dpr;c.height=152*dpr;
-  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);
-  const R=RULES[1],map=genMap(R,MAPSEED[1]),cs=10.15,ox=0,oy=0;
-  const M={map,units:[]};
-  drawCells(ctx,M,cs,null);
-  const demo=[['P',6,10,0,'香','scorpion'],['P',3,12,1,'隠','egret'],['P',7,11,7,'諏','sg_ast'],['E',5,5,4,'水','asteroid'],['E',9,3,5,'荒','egret']];
-  for(const[s,x,y,f,ch,t]of demo){const u={x,y,f,side:s};drawFan(ctx,u,x*cs+cs/2,y*cs+cs/2,TRIG[t].arc,Math.min(TRIG[t].r,6),cs,s==='P'?'232,163,60':'127,212,232',.2);}
-  for(const[s,x,y,f,ch]of demo){const u={x,y,f,side:s,s:ch,n:'',hp:1,maxhp:1,alive:true,help:false};drawUnitAt(ctx,u,x*cs+cs/2,y*cs+cs/2,cs*1.25,{});}
-}
-
-/* ================= 編成 ================= */
-function openSetup(pTeam,eTeam,rule){
-  const R=RULES[rule];
-  const help=R.help>=4?HELP.slice():['izumi','toma','kazama'].slice(0,R.help);
-  G.setup={pTeam,eTeam,rule,help,over:{}};
-  show('setup');renderSetup();
-}
-function slotOptions(cur){
-  const groups={};for(const k of Object.keys(TRIG)){if(TRIG[k].virt)continue;const g=TKIND[TRIG[k].k];(groups[g]=groups[g]||[]).push(k);}
-  return `<option value="">（空き）</option>`+Object.entries(groups).map(([g,ks])=>`<optgroup label="${g}">${ks.map(k=>`<option value="${k}"${k===cur?' selected':''}>${TRIG[k].n}</option>`).join('')}</optgroup>`).join('');
-}
-const slotSummary=sl=>sl.filter(Boolean).map(t=>TRIG[t].n).join('・')||'（なし）';
-function slotWarnings(sl){
-  const w=[];
-  for(const sd of SIDES)for(const t of sl[sd]){if(!t)continue;const T=TRIG[t];
-    if(T.k==='opt'&&!optBaseOK(T,sl[sd]))w.push(`${T.n}は同じ側（${sd==='M'?'メイン':'サブ'}）に${T.base==='hg'?'拳銃':TRIG[T.base].n}がないと効果がありません`);
-    if(T.k==='mod'&&!sl[other(sd)].some(x=>x&&(TRIG[x].k==='gun'||TRIG[x].k==='snipe'||(t==='star'&&TRIG[x].k==='shoot'))))w.push(`${T.n}は逆側に${t==='star'?'銃・射撃トリガー':'銃・狙撃銃'}がないと効果がありません`);}
-  return w;
-}
-function renderSetup(){
-  const S=G.setup,R=RULES[S.rule];
-  if(S.help)S.help=S.help.map(h=>MEM[h]?h:HELP.find(x=>!S.help.includes(x))||HELP[0]);
-  for(const k in S.over)if(Array.isArray(S.over[k]))delete S.over[k];
-  $('#sHelpCard').hidden=!!S.rw;
-  if(S.rw){
-    $('#sKick').textContent=`編成 ／ B級ランク戦（${S.opp.length+1===3?'三つ巴':'四つ巴'}）・${RW_MAPS[S.map].n}・${RW_WEATHER[S.weather].n}・${S.turns}ターン・${S.size||25}マス`;
-    $('#sTitle').innerHTML=`<span style="color:var(--own)">${rwTeam(S.team).name}</span> 対 `+S.opp.map((id,i)=>`<span style="color:${shex(RW_SIDES[i+1])}">${rwTeam(id).name}</span>`).join('・');
-  }else{
-  $('#sKick').textContent=`編成 ／ ${R.name}`+(G.L?`・総当たり 第${G.L.r+1}節`:'');
-  $('#sTitle').innerHTML=`<span style="color:var(--own)">${team(S.pTeam).name}</span> 対 <span style="color:var(--foe)">${team(S.eTeam).name}</span>`;
-  }
-  $('#sHelpN').textContent=`${R.help}体`;
-  $('#sHelp').innerHTML=S.help.map((m,i)=>`<label class="f" for="hs${i}">ヘルプ${i+1}<select id="hs${i}" data-i="${i}">${helpPool().map(h=>`<option value="${h}"${h===m?' selected':''}>${MEM[h][0]}</option>`).join('')}</select></label>`).join('');
-  for(const sel of document.querySelectorAll('#sHelp select'))sel.onchange=()=>{S.help[+sel.dataset.i]=sel.value;S.over={};renderSetup();};
-  const units=S.rw?buildRWSide(S.team,'P',S.over):buildSide(S.pTeam,'P',R,S.help,S.over);
-  const changed=units.filter(u=>S.over[u.uid]).length;
-  $('#sChg').textContent=changed?`${changed}体 変更中`:'';
-  $('#sChgNote').textContent='メイン4枠・サブ4枠。試合中に同時に使えるのはメインから1つ、サブから1つです。両手持ちやフルガードには両側に入れます。旋空・スラスターは本体と同じ側、鉛弾・スタアメーカーは逆側に銃を置いて使います。何体でも変えられます。';
-  $('#sUnits').innerHTML=units.map(u=>{
-    const w=slotWarnings(u.slots);
-    const col=sd=>`<div class="scol"><span class="sl">${sd==='M'?'メイン（利き手）':'サブ'}</span>${u.slots[sd].map((t,j)=>`<select id="tr-${u.uid}-${sd}${j}" data-u="${u.uid}" data-sd="${sd}" data-j="${j}" aria-label="${u.name} ${sd==='M'?'メイン':'サブ'}${j+1}">${slotOptions(t)}</select>`).join('')}</div>`;
-    return `<details class="urow${S.over[u.uid]?' chg':''}"${S.open===u.uid?' open':''} data-u="${u.uid}"><summary><span class="badge${u.help?' help':''}">${lbl(u)}</span><span class="usum"><b>${u.name}${u.help?'（ヘルプ）':''}</b><span>メイン：${slotSummary(u.slots.M)}</span><span>サブ：${slotSummary(u.slots.S)}</span></span></summary>
-      <div class="slots2">${col('M')}${col('S')}</div>
-      <p class="note">スキル：${MEM[u.mid][5].map(k=>SK[k][0]).join('・')||'なし'}</p>
-      ${MEM[u.mid][5].includes('allApt')?(()=>{const cur=(S.apt&&S.apt[u.mid])||autoApt(u);return `<div class="aptsel"><span class="sl">万能適正で使う適正（${APT_N}つ）</span>${[...Array(APT_N).keys()].map(i=>`<select class="apt" data-mid="${u.mid}" data-i="${i}" aria-label="万能適正${i+1}">${APTS.map(k=>`<option value="${k}"${cur[i]===k?' selected':''}>${SK[k][0]}${aptFits(u,k)?'':'（効果なし）'}</option>`).join('')}</select>`).join('')}</div>`;})():''}
-      <p class="note">${u.tsrc===2?'構成は資料どおり':u.tsrc===1?'構成は一部推定':'構成は推定（資料なし）'}・能力値は${u.src===3?'オリジナル':u.src===2?'作中値':u.src===1?'原作パラメータから換算':'推定値'}${S.over[u.uid]?`　<button type="button" class="linkbtn" data-reset="${u.uid}">初期構成に戻す</button>`:''}</p>
-      ${w.length?`<p class="note warnt">${w.join('<br>')}</p>`:''}</details>`;
-  }).join('');
-  for(const d of document.querySelectorAll('#sUnits details'))d.ontoggle=()=>{if(d.open)S.open=d.dataset.u;else if(S.open===d.dataset.u)S.open=null;};
-  for(const b of document.querySelectorAll('#sUnits [data-reset]'))b.onclick=ev=>{ev.preventDefault();const next=Object.assign({},S.over);delete next[b.dataset.reset];S.over=next;renderSetup();};
-  for(const sel of document.querySelectorAll('#sUnits select.apt'))sel.onchange=()=>{const mid=sel.dataset.mid,i=+sel.dataset.i,u=units.find(x=>x.mid===mid);
-    S.apt=Object.assign({},S.apt);const cur=(S.apt[mid]||autoApt(u)).slice(0,APT_N);cur[i]=sel.value;S.open=u.uid;
-    if(APT_N>1&&cur[0]===cur[1]){renderSetup();flash('同じ適正は2つ選べません');return;}
-    S.apt[mid]=cur;renderSetup();};
-  for(const sel of document.querySelectorAll('#sUnits select[data-sd]'))sel.onchange=()=>{
-    const uid=sel.dataset.u,sd=sel.dataset.sd,j=+sel.dataset.j,u=units.find(x=>x.uid===uid);
-    const sl={M:u.slots.M.slice(),S:u.slots.S.slice()};sl[sd][j]=sel.value;
-    const side=sl[sd].filter(Boolean);
-    S.open=uid;
-    if(new Set(side).size!==side.length){renderSetup();flash(`${TRIG[sel.value].n}はもう${sd==='M'?'メイン':'サブ'}側に入っています。両手で使うなら逆側にも入れてください`);return;}
-    if(![...sl.M,...sl.S].some(isAtk)){renderSetup();flash('攻撃トリガーを最低1つ入れてください');return;}
-    const def=defSlots(u.mid);
-    const same=SIDES.every(x=>sl[x].every((t,i)=>t===def[x][i]));
-    const next=Object.assign({},S.over);if(same)delete next[uid];else next[uid]=sl;
-    S.over=next;renderSetup();
-  };
-  $('#sBack').onclick=()=>{if(G.L){showLeague();}else show('home');};
-  $('#sStart').onclick=()=>startMatch();
-}
-function flash(msg){const n=$('#sChgNote');n.textContent=msg;n.style.color='var(--warn)';clearTimeout(flash.t);flash.t=setTimeout(()=>{if(G.setup)renderSetup();n.style.color='';},4000);}
-
-/* ================= 試合 ================= */
-function startMatch(){
-  const S=G.setup;
-  if(S.rw)G.M=newRankMatch({teams:[S.team,...S.opp],map:S.map,weather:S.weather,turns:S.turns,size:S.size,pOver:S.over,pApt:S.apt,lvl:G.cfg.lvl});
-  else G.M=newMatch(S.rule,S.pTeam,S.eTeam,{pHelp:S.help,pOver:S.over,pApt:S.apt,lvl:G.cfg.lvl});
-  recInit(G.M);
-  ui.sel=null;ui.touched={};show('battle');enterPlan();
-}
 function enterPlan(){
   const M=G.M;M.phase='plan';ui.anim=null;
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
@@ -3053,32 +2756,7 @@ function evLines(M,ev,vis,all){
 }
 function showResult(){
   if(G.scn){scnBattleEnd();return;}
-  stopTimer();const M=G.M,R=RULES[M.rule],r=evalResult(M);
-  if(M.rw){showRwResult(M,r);return;}
-  const pts=r.res==='W'?R.pts[0]:r.res==='D'?R.pts[1]:0;
-  $('#mKick').textContent=`${R.name}　${team(M.pTeam).name} 対 ${team(M.eTeam).name}`;
-  const m=$('#mRes');m.textContent={W:'勝利',D:'引き分け',L:'敗北'}[r.res];m.className='mres '+r.res;
-  $('#mBody').innerHTML=`生存 <b class="num">${r.p}</b> 対 <b class="num">${r.e}</b>（差 ${r.d>0?'+':''}${r.d}／勝利には${r.need}体差）<br>獲得 <b class="num">${pts}</b> pt`;
-  const bt=$('#mBtns');const rv=M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
-  if(G.L){bt.innerHTML=rv+'<button type="button" class="btn pri grow" id="mOk">星取表へ</button>';
-    $('#mOk').onclick=()=>{$('#mOk').disabled=true;$('#mOk').textContent='他の試合を集計中…';setTimeout(()=>{closeModal();leagueRecord(r.res);},40);};}
-  else{bt.innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mAgain">もう一度</button>';
-    $('#mHome').onclick=()=>{closeModal();G.M=null;show('home');refreshResume();};
-    $('#mAgain').onclick=()=>{closeModal();startMatch();};}
-  if(rv)$('#mReplay').onclick=()=>openReplay(M.rec,'result');
-  $('#modal').hidden=false;
-}
-function showRwResult(M,r){
-  $('#mKick').textContent=`B級ランク戦　${RW_MAPS[M.mapKey].n}・${RW_WEATHER[M.weather].n}`;
-  const m=$('#mRes');m.textContent=r.myRank===1?(r.res==='D'?'同点1位':'1位'):`${r.myRank}位`;m.className='mres '+r.res;
-  $('#mBody').innerHTML=`<table class="rwrank">${r.ord.map((x,i)=>`<tr><td>${i+1}位</td><td style="color:${shex(x.sd)}">${rwTeam(x.team).name}</td><td class="n">${x.pts}点</td><td class="n">残${x.alive}</td><td>${x.surv?'生存点+2':''}</td></tr>`).join('')}</table>`+
-    (M.surv?'':'<span class="note">最後まで複数の部隊が残ったので、生存点はなし</span>');
-  const bt=$('#mBtns');const rv=M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
-  bt.innerHTML='<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn pri grow" id="mAgain">もう一度</button>';
-  $('#mHome').onclick=()=>{closeModal();G.M=null;$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';show('home');refreshResume();};
-  $('#mAgain').onclick=()=>{closeModal();startMatch();};
-  if(rv)$('#mReplay').onclick=()=>openReplay(M.rec,'result');
-  $('#modal').hidden=false;
+  stopTimer();G.M=null;show('home');// 戦闘はいつもシナリオから（ほかのモードはなくした）
 }
 function closeModal(){$('#modal').hidden=true;}
 
@@ -3090,6 +2768,7 @@ const FXC={impact:.42,hs:{base:40,perDmg:10,max:200,kill:230,ult:280,brk:240},
   ushake:{dur:240,amp:.2},lunge:.32,
   scr:{s:{amp:2.5,dur:140,xy:0},m:{amp:5,dur:230,xy:1},l:{amp:9,dur:360,xy:1}},
   fade:450,cut:{base:1300,perChar:80,max:4800,fast:.75},rain:120};// カットインの表示時間＝base＋1文字ごとにperChar（早送り中はfast倍）
+let FN=null;function fn(k){if(!FN){const cs=getComputedStyle(document.documentElement);FN={num:cs.getPropertyValue('--font-num'),body:cs.getPropertyValue('--font-body')};}return FN[k];}
 const FX={parts:[],shake:null,flash:null,ushake:{},loop:false};
 const fxNow=()=>performance.now();
 function fxAdd(o){o.t0=o.t0||fxNow();FX.parts.push(o);}
@@ -3342,7 +3021,6 @@ function sndSync(){for(const id of['bSfx','stSnd','hSnd']){const b=$('#'+id);if(
 function sndToggle(){SFX.on=!SFX.on;localStorage.setItem('yakyo-sfx',SFX.on?'1':'0');sndSync();if(SFX.on){sfx('ui');musScene(G.scr);}else musStop();}
 
 /* ================= 描画 ================= */
-let FN=null;function fn(k){if(!FN){const cs=getComputedStyle(document.documentElement);FN={num:cs.getPropertyValue('--font-num'),body:cs.getPropertyValue('--font-body')};}return FN[k];}
 const CELL_COL={road:'#18222f',alley:'#1c2736',lot:'#202c3b',annex:null,house:null,bldg:null,tower:null,water:'#0f3550',bridge:'#3a3528',floor:'#252d38'};
 const H_COL=['#202c3b','#2c3c51','#37495f','#43586f','#506883','#5d7696','#6a84a8','#7792b8'];
 const SLOPE_COL=['#1b2532','#222e3d','#2a3748','#324154','#3a4b60'];
@@ -3704,44 +3382,6 @@ function bindReplay(){
 }
 
 /* ================= 総当たり ================= */
-function schedule(ids){const a=ids.slice();if(a.length%2)a.push(0);const n=a.length,rs=[];for(let r=0;r<n-1;r++){const ps=[];for(let i=0;i<n/2;i++)ps.push([a[i],a[n-1-i]]);rs.push(ps);a.splice(1,0,a.pop());}return rs;}
-function startLeague(){
-  const ids=TEAMS.map(t=>t.id).sort(()=>rnd()-.5);
-  const table={};for(const t of TEAMS)table[t.id]={w:0,d:0,l:0,pt:0,g:0};
-  G.L={rule:G.cfg.rule,team:G.cfg.team,lvl:G.cfg.lvl,rounds:schedule(ids),r:0,table,recent:[],done:false};
-  advanceByes();saveLeague();showLeague();
-}
-function addRes(L,a,b,res){const R=RULES[L.rule],A=L.table[a],B=L.table[b];A.g++;B.g++;
-  if(res==='W'){A.w++;B.l++;A.pt+=R.pts[0];}else if(res==='L'){A.l++;B.w++;B.pt+=R.pts[0];}else{A.d++;B.d++;A.pt+=R.pts[1];B.pt+=R.pts[1];}}
-function simRoundOthers(L,r){const out=[];for(const[a,b]of L.rounds[r]){if(!a||!b||a===L.team||b===L.team)continue;const res=simMatch(L.rule,a,b,1).res;addRes(L,a,b,res);out.push([a,b,res]);}return out;}
-function advanceByes(){const L=G.L;while(L.r<L.rounds.length){const pr=L.rounds[L.r].find(p=>p.includes(L.team));const opp=pr[0]===L.team?pr[1]:pr[0];if(opp)return;
-  const out=simRoundOthers(L,L.r);L.recent=[{r:L.r+1,bye:true,list:out}];L.r++;}
-  L.done=true;}
-function curOpp(){const L=G.L;if(L.done)return null;const pr=L.rounds[L.r].find(p=>p.includes(L.team));return pr[0]===L.team?pr[1]:pr[0];}
-function leagueRecord(res){
-  const L=G.L,opp=curOpp();addRes(L,L.team,opp,res);
-  const out=simRoundOthers(L,L.r);L.recent=[{r:L.r+1,mine:[L.team,opp,res],list:out}];L.r++;
-  advanceByes();saveLeague();G.M=null;showLeague();
-}
-function showLeague(){
-  const L=G.L,R=RULES[L.rule];show('league');
-  $('#lKick').textContent=`総当たり ／ ${R.name}　勝${R.pts[0]}・分${R.pts[1]}・負0`;
-  const played=L.table[L.team].g;
-  $('#lTitle').textContent=L.done?'総当たり 終了':`第${L.r+1}節 前（${played}/10試合）`;
-  const rows=TEAMS.map(t=>Object.assign({id:t.id,name:t.name},L.table[t.id])).sort((a,b)=>b.pt-a.pt||b.w-a.w||a.l-b.l);
-  $('#lTable').innerHTML=`<tr><th>位</th><th>部隊</th><th>試</th><th>勝</th><th>敗</th><th>分</th><th>pt</th></tr>`+rows.map((r,i)=>`<tr class="${r.id===L.team?'me':''}"><td>${i+1}</td><td>${r.name}</td><td>${r.g}</td><td>${r.w}</td><td>${r.l}</td><td>${r.d}</td><td>${r.pt}</td></tr>`).join('');
-  const mk={W:'○',L:'●',D:'△'};
-  const rc=L.recent[0];
-  $('#lRecentT').textContent=rc?`第${rc.r}節の結果`:'まだ試合はありません';
-  $('#lRecent').innerHTML=rc?((rc.mine?`<div style="color:var(--own)">${team(rc.mine[0]).sh} ${mk[rc.mine[2]]} ${team(rc.mine[1]).sh}（あなた）</div>`:'')+(rc.bye?'<div class="note">あなたの部隊はこの節お休み</div>':'')+rc.list.map(([a,b,r])=>`<div>${team(a).sh} ${mk[r]} ${team(b).sh}</div>`).join('')):'';
-  const opp=curOpp();
-  if(opp){$('#lNext').hidden=false;$('#lNext').textContent=`次：${team(opp).name}と対戦`;$('#lNext').onclick=()=>openSetup(L.team,opp,L.rule);}
-  else{$('#lNext').hidden=true;const rank=rows.findIndex(r=>r.id===L.team)+1;$('#lTitle').textContent=`総当たり終了　${rank}位`;}
-  $('#lQuit').onclick=()=>{show('home');refreshResume();};
-}
-
-/* ================= 夜境奇譚：事務所・シナリオ ================= */
-// 経験点と判定の数値
 const XP={tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
   reward:{clear:12,fail:4,kill:2,survive:4}};
 const PCX={hp:14};// 作ったキャラクターのHP上乗せ
@@ -3752,7 +3392,6 @@ const portSrc=k=>'images/'+k+'.png';
 const chars=()=>loadCustomStore().chars;
 // 名簿の上限：生きているキャラは CHX.max 人まで（いっぱいなら引退させて空ける）。ロストしたキャラは新しい順に CHX.lost 人まで名前を残す
 const CHX={max:12,lost:20};
-const aliveCount=()=>chars().filter(c=>!c.lost).length;
 function putChar(c){const st=loadCustomStore();const i=st.chars.findIndex(x=>x.id===c.id);
   if(i>=0)st.chars[i]=c;else{if(st.chars.filter(x=>!x.lost).length>=CHX.max)return'full';st.chars.push(c);}
   const lost=st.chars.filter(x=>x.lost).sort((a,b)=>(b.lostAt||0)-(a.lostAt||0));if(lost.length>CHX.lost){const drop=new Set(lost.slice(CHX.lost).map(x=>x.id));st.chars=st.chars.filter(x=>!drop.has(x.id));}
