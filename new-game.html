@@ -597,7 +597,7 @@ const F='';
    ammo=弾数（撃ち切ると次のターンの初めに装填）、stand=移動中は撃てず撃つと足が止まる、curse=振るたびにHPを削る、
    shiki=式神（使い魔）を1体連れていく、parry=正面の斬撃を受け流す */
 Object.assign(TRIG,{
-  tekko:{n:'異能の拳',k:'blade',r:1.2,arc:200,ap:2,acc:12,pw:u=>u.atk+1},
+  tekko:{n:'異能の拳',k:'blade',r:1.5,arc:200,ap:2,acc:12,pw:u=>u.atk+1},
   jugu:{n:'妖刀',k:'blade',r:1.5,arc:160,ap:3,acc:12,pw:u=>u.atk+6,curse:1},
   jusou:{n:'呪詛',k:'shoot',r:5,arc:100,ap:3,acc:6,pw:u=>u.atk*.3+u.tr*.8+4,curse:1},
   shiki:{n:'式神札',k:'shoot',r:3,arc:160,ap:3,acc:10,homing:1,pw:u=>u.tr*.6+2,shiki:1},
@@ -632,12 +632,12 @@ Object.assign(TRIG,{
   honsho:{n:'本性',k:'act',arc:0},juka:{n:'獣化',k:'act',arc:0},kago:{n:'加護',k:'act',arc:0},fuin:{n:'封印の維持',k:'act',arc:0},
   daikekkai:{n:'大結界',k:'shield',arc:360,guard:7,gtr:0},
   // 攻撃スキル（武器と同時に撃つ）
-  shikomi:{n:'仕込み武器',k:'blade',r:1.3,arc:200,ap:2,acc:10,pw:u=>u.atk+1,sneak:1.5},
+  shikomi:{n:'仕込み武器',k:'blade',r:1.5,arc:200,ap:2,acc:10,pw:u=>u.atk+1,sneak:1.5},
   toteki:{n:'投擲',k:'gun',r:3,arc:120,ap:2,acc:5,pw:u=>u.atk*.3+4},
   seiatsu:{n:'制圧射撃',k:'gun',r:4.5,arc:80,ap:3,acc:5,pw:u=>u.tec*.25+4,pin:3},
   hijinX:{n:'飛刃',k:'blade',r:3.2,arc:70,ap:4,acc:5,pw:u=>u.atk+2},
   hama:{n:'破魔の一太刀',k:'blade',r:1.5,arc:150,ap:3,acc:10,pw:u=>u.atk+3,shred:3},
-  kemono:{n:'獣の一撃',k:'blade',r:1.3,arc:200,ap:3,acc:8,pw:u=>u.atk+6},
+  kemono:{n:'獣の一撃',k:'blade',r:1.5,arc:200,ap:3,acc:8,pw:u=>u.atk+6},
   iai:{n:'居合',k:'blade',r:1.6,arc:150,ap:2,acc:30,pw:u=>u.atk+5},
   tatari:{n:'祟り',k:'shoot',r:4,arc:120,ap:3,acc:10,homing:1,pw:u=>u.tr*.6+3,shred:2},
   taikai:{n:'対怪異弾',k:'gun',r:4.5,arc:80,ap:3,acc:5,pw:u=>u.tec*.25+5,shred:3},
