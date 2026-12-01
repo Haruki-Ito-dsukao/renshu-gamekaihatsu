@@ -324,6 +324,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .skd.more>summary{font-weight:700;color:var(--warn)}
 .tutpg{position:fixed;inset:0;z-index:60;background:rgba(5,7,12,.72);display:flex;align-items:center;justify-content:center;padding:16px}.tutpg[hidden]{display:none}
 .tutcard{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--warn);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}.tutcard h3{margin:0;font-size:20px;color:var(--warn)}.tutcard p{margin:0;line-height:1.7}.tutcard .btn{margin-top:6px}
+.imp{font-size:11px;margin-left:6px;padding:0 6px;border-radius:8px;border:1px solid var(--line)}.imp.good{color:var(--own);border-color:var(--own)}.imp.bad{color:var(--bad);border-color:var(--bad)}
+.techo{margin:6px 0}.techo>summary{font-weight:700;color:var(--warn);cursor:pointer;padding:6px 0}.cxnote.dim{color:var(--muted)}.cxrow{padding:4px 0;border-top:1px solid var(--line)}
 .hitpv{border-left:3px solid var(--warn);padding:2px 8px;margin:6px 0}
 .hitpv b{font-size:12.5px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
@@ -935,6 +937,7 @@ function migrateChar(c){
   if(c.ult&&!ULTT[c.ult.t]){const o={zetsugi:{t:'ichigeki'},hani:{t:'sousha'},haga:{t:'ichigeki',s:'haga',w:'tame'},fushi:{t:'shugo'},iyashi:{t:'shugo'},fuuji:{t:'sousha',s:'fuuji',w:'tame'}}[c.ult.t]||{t:'ichigeki'};c.ult=Object.assign({n:c.ult.n||''},o);}
   if(!c.ult)c.ult={t:'ichigeki',n:''};
   if(!Array.isArray(c.bg))c.bg=[];c.bg=c.bg.filter(k=>BG[k]);if(c.pp==null)c.pp=0;
+  try{tcMigrate(c);}catch(e){}
   if(!c.ppMig){c.pp+=(c.rank|0)*PCAP.pts;c.ppMig=1;}// 能力点の仕組みより前に昇格していたキャラには、その分の能力点をさかのぼって渡す
   if(c.ult.t==='kengen'&&c.aff!=='keiyaku')c.ult.t='ichigeki';
   // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
@@ -3491,7 +3494,7 @@ function histCard(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
     const lines=X.f(L).filter(Boolean);if(L.bond!=null&&X.p)lines.push(`${X.p}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
     if(L.ho&&L.ho.length)lines.push(`開けた手がかり：${L.ho.map(id=>hoN(S.id,id)).join('・')}`);if(L.rescued)lines.push('倒れて、運び出された（重傷）');
     return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('')}
-    ${(()=>{const W=worldOf({hist:H}),met=Object.keys(WORLD).filter(k=>W[k]!=='none'&&WORLD[k].t[W[k]]);return met.length?`<div class="histrow"><b>この世界の人々</b>${met.map(k=>`<p class="note">・<b>${WORLD[k].n}</b>：${WORLD[k].t[W[k]]}</p>`).join('')}</div>`:'';})()}</details>`;}
+    ${(()=>{const W=worldOf({hist:H}),I=c.imp||{},ks=Object.keys(PROFILE).filter(k=>I[k]||(WORLD[k]&&W[k]!=='none'&&WORLD[k].t[W[k]]));return ks.length?`<div class="histrow"><b>この世界の人々</b>${ks.map(k=>`<p class="note">・<b>${CAST[k]?CAST[k].n:k}</b>${I[k]?`　<span class="imp ${I[k]}">${IMPN[I[k]]}</span>`:''}${WORLD[k]&&WORLD[k].t[W[k]]?`：${WORLD[k].t[W[k]]}`:''}</p>`).join('')}</div>`:'';})()}</details>`;}
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
 function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
@@ -3505,20 +3508,19 @@ function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
     <span class="note">出撃 ${c.runs||0}回・成功 ${c.clears||0}回</span></div></div>`;}
 function renderOffice(){
   const B=$('#oBody'),Fo=$('#oFoot');oMsg(OF.msg);
+  if(OF.mode==='techo'){const c=OF.c;$('#oTitle').textContent=c.name+'の手帳';B.innerHTML=renderTecho(c);Fo.innerHTML='<button type="button" class="btn grow" id="oBack">キャラの画面へ戻る</button>';$('#oBack').onclick=()=>{OF.mode='view';renderOffice();};return;}
   if(OF.mode==='codex'){$('#oTitle').textContent='人物録';B.innerHTML=renderCodex();Fo.innerHTML='<button type="button" class="btn grow" id="oBack">名簿へ戻る</button>';$('#oBack').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};window.scrollTo(0,0);return;}
   if(OF.mode==='list'){
     $('#oTitle').textContent='キャラクター';
     const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.filter(c=>c.lost);
     B.innerHTML=`<div class="card"><p class="note">キャラクターはこの端末に保存されます。シナリオで倒れたキャラはロストし、ここに記録だけが残ります。</p>
-      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button><button type="button" class="btn" id="oRand">おまかせで作る</button></div>
-      <button type="button" class="btn sm" id="oCodex">人物録（出会った人物の記録）</button></div>
+      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button><button type="button" class="btn" id="oRand">おまかせで作る</button></div></div>
       ${alive.map(c=>`<button type="button" class="card cbtn" data-id="${c.id}">${charCard(c)}</button>`).join('')||'<p class="note">まだ誰もいません。</p>'}
       ${lost.length?`<details class="card"><summary>ロストしたキャラクター（${lost.length}人）</summary>${lost.map(c=>`<p class="note">${esc(c.name)}（${AFF[c.aff]?AFF[c.aff].n:''}）— ${esc(c.lostIn||'')}で倒れた。出撃${c.runs||0}回・成功${c.clears||0}回</p>`).join('')}</details>`:''}`;
     Fo.innerHTML='<button type="button" class="btn grow" id="oHome">ホームへ</button>';
     $('#oHome').onclick=()=>{show('home');initHub();};
     $('#oNew').onclick=()=>{OF={mode:'new',c:newChar('kyuka',PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]),msg:''};renderOffice();};
     $('#oRand').onclick=()=>{const c=randomChar(),r=putChar(c);OF.msg=r==='full'?FULLMSG:`${c.name}（${AFF[c.aff].n}）を作りました`;renderOffice();};
-    $('#oCodex').onclick=()=>{OF={mode:'codex',c:null,msg:''};renderOffice();};
     for(const b of B.querySelectorAll('.cbtn'))b.onclick=()=>{const c=chars().find(x=>x.id===b.dataset.id);OF={mode:'view',c:JSON.parse(JSON.stringify(c)),msg:''};renderOffice();};
     return;}
   const c=OF.c,isNew=OF.mode==='new',a=AFF[c.aff];
@@ -3535,6 +3537,7 @@ function renderOffice(){
       <p class="note">${a.subs[c.sub]?a.subs[c.sub].d:''}　専用スキル：${Object.keys(SKILL).filter(k=>SKILL[k].sub===c.sub).map(k=>SKILL[k].n).join('・')}</p></div>`;
   }else{const nc=nextRankCost(c),nx=nc!=null?a.ranks[rankOf(c)+1]:'';
     h+=`<div class="card">${charCard(c)}${nc!=null?`<div class="row rankrow"><span class="grow note">次の階級「${nx}」：スキル枠が${RANKX.slots[rankOf(c)+1]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1</span><button type="button" class="btn sm pri" id="oRank"${c.exp<nc?' disabled':''}>昇格する（${nc}点）</button></div>`:'<p class="note">最高の階級</p>'}</div>`;}
+    h+=`<button type="button" class="btn" id="oTecho">手帳を開く（このキャラが知っていること）</button>`;
     h+=histCard(c);
   // 能力
   h+=`<div class="card"><div class="row"><b class="grow">能力</b>${isNew?`<span class="num ${tot>XP.createCap?'warnt':''}">合計 ${tot}／${XP.createCap}</span>`:`<span class="num">能力点 <b>${c.pp||0}</b>・経験点 ${c.exp}</span>`}</div><div class="mkparams">${MK_P.map(([k,n,lo])=>{const hi=pMax(c,k),v=c.p[k];
@@ -3633,6 +3636,7 @@ function renderOffice(){
     else{const cost=skillCost(k);if(c.exp<cost||c.sk.length>=slots)return;c.sk.push(k);c.exp-=cost;oMsg(`${SKILL[k].n}を覚えた（保存で確定）`);}
     renderOffice();window.scrollTo(0,y);};
   $('#oCancel').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};
+  if($('#oTecho'))$('#oTecho').onclick=()=>{OF.mode='techo';window.scrollTo(0,0);renderOffice();};
   if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（名簿から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
   $('#oSave').onclick=()=>{const w=charWarn(c);if(isNew&&tot>XP.createCap)w.push(`能力の合計が${XP.createCap}を超えています`);if(w.length){oMsg(w[0]);return;}
     if(!c.s)c.s=[...c.name.replace(/\s/g,'')].slice(-1).join('');delete c._sT;
@@ -4252,7 +4256,7 @@ const BOND4={seal:1};// 打ち明けず（宵宮②）絆がこれ以下なら�
 const ARRIVE4=[
   ['npc_narumi',3,'待たせたな。灯の礼だ。手を貸す',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['npc_shirasagi',5,'古地図、持ってきました。今度は、わたしも戦います',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'呼んだな。俺の番号に',R=>worldOf(R).washio==='trust'||R.callOk],
+  ['tai_washio',4,'呼んだな。俺の番号に',R=>worldOf(R).washio==='number'||impOf(R,'washio')==='good'||R.callOk],
 ];
 const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
 SCENARIOS.push({
@@ -4393,7 +4397,7 @@ const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4')
 const ARRIVE5=[
   ['npc_narumi',3,'灯を返してくれた礼だ。最後まで付き合う',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['npc_shirasagi',4,'湊のことは、もういいんです。あの子を止めましょう',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='trust'],
+  ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'||impOf(R,'washio')==='good'],
 ];
 SCENARIOS.push({
   id:'ep5',arc:'灯籠編',n:'第5話　送り火',type:'最終話',diff:'★★★',
@@ -4789,9 +4793,8 @@ const WORLD={
   yoimiya:{n:'宵宮 蒼一郎',f:R=>{if(!played(R,'ep1'))return'none';if(played(R,'ep5')&&lastOf(R,'ep5').win)return'office';return{ally:'office',sealed:'sleep',taken:'taken'}[yoiState(R)]||'office';},t:{office:'事務所の所長',sleep:'灯籠の封になり、眠ったまま',taken:'黒百合の側に連れて行かれた'}},
   kuroyuri:{n:'黒百合',f:R=>!['ep3','ep4','ep5'].some(x=>played(R,x))?'none':!played(R,'ep5')?'active':lastOf(R,'ep5').saved?'saved':lastOf(R,'ep5').win?'gone':'free',t:{active:'灯籠を壊して回っている',saved:'百合として救われた',gone:'光になって消えた',free:'境を開いたまま、どこかにいる'}},
   tamamo:{n:'玉藻前',f:R=>!played(R,'ep2')?'none':lastOf(R,'ep2').win?'gone':'free',t:{gone:'異界へ帰った',free:'まだ灯守市のどこかにいる'}},
-  washio:{n:'鷲尾 剛',f:R=>{const b=Math.max(lastOf(R,'ex1').washioBond||0,lastOf(R,'ex2').deal?BONDW.guard:0);return b>=BONDW.guard?'trust':anyPlayedAll(R)?'known':'none';},t:{trust:'背中を預け合った。個人の番号を知っている',known:'顔見知り（対策室の班長）'}},
+  washio:{n:'鷲尾 剛',f:R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard?'number':'none',t:{number:'個人の番号を知っている'}},
   yukino:{n:'卯月 雪乃',f:R=>{if(!played(R,'ex2'))return'none';const l=lastOf(R,'ex2');return l.yukiGo?'friend':l.yukiStay||l.win?'sento':'gone';},t:{sento:'月の湯の二階で暮らしている',friend:'「雪が降ったら、それが合図」――あなたを頼りにしている',gone:'姉と一緒に、氷の霧の向こうへ消えた'}},
-  genzo:{n:'月岡 源三',f:R=>played(R,'ex2')?'known':'none',t:{known:'互助会の世話役。月の湯の主人'}},
 };
 const anyPlayedAll=R=>SCENARIOS.some(S=>played(R,S.id));
 function worldOf(R){const o={};for(const k in WORLD){try{o[k]=WORLD[k].f(R);}catch(e){o[k]='none';}}return o;}
@@ -4803,7 +4806,8 @@ function startScenario(sid,cid){
   const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c||scnLock(S,c))return;
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
-  G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));if(S.startBond)G.scn.bond+=S.startBond(G.scn);
+  G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));G.scn.imp=JSON.parse(JSON.stringify(c.imp||{}));G.scn.tc=[];
+  {const pk=IMPPK[sid],im=pk&&G.scn.imp[pk];G.scn.bond+=im==='good'?1:im==='bad'?-1:0;}// 相棒の印象で、始まりの絆が変わる
   G.scn.sec='s1';saveScn('story');
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
@@ -4897,6 +4901,7 @@ function buildScnMatch(R,key,o){
   if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
+  if(G.scn===R)for(const u of M.units)if(isKai(u)&&MEM[u.mid])tcAdd('k:'+u.mid);
   addFamiliars(M);
   addContract(M);
   for(const u of M.units)if(u.alive&&u.pk&&u.pk.jinbo)for(const o of M.units)if(o.side===u.side)o.kg=(o.kg||0)+10;
@@ -5009,9 +5014,10 @@ function scnResult(){
   const R=G.scn,S=scnDef(),o=R.out||{pcAlive:true,win:false,exp:0,kills:0},M=R.battleM;
   const st=loadCustomStore(),c=st.chars.find(x=>x.id===R.cid);
   const SR=S.result?S.result(R,o):{cx:[],bond:''},cx=SR.cx||[];
-  const cxGot=R.done?[]:codexUnlock(cx);
+  const cxGot=R.done?[]:codexUnlock(cx);let tcGot=0;
   if(c&&!R.done){R.undo=JSON.parse(JSON.stringify(c));R.done=1;c.runs=(c.runs||0)+1;
     {c.hist=c.hist||{};const h=c.hist[R.sid]=c.hist[R.sid]||{runs:0,clears:0};h.runs++;if(o.win)h.clears++;h.last=Object.assign({win:!!o.win,bond:R.bond,ho:Object.keys(R.hoOk||{}),rescued:!!o.rescued,at:Date.now()},S.histFlags?S.histFlags(R,o):{});}
+    tcGot=tcCommit(c,R,S,o);c.imp=impApply(c.imp||{},R.sid,c.hist[R.sid].last,worldOf({hist:c.hist}));
     if(o.fallenBeat&&M&&M.fallen){fallenSave(fallenList().filter(f=>f.id!==M.fallen));R.fallenBeat=1;}
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
@@ -5029,7 +5035,7 @@ function scnResult(){
     ${R.rankUp?`<p class="rankup">昇格できます！ 名簿で経験点${R.rankUp[1]}を払うと「<b>${R.rankUp[0]}</b>」に（スキル枠が${R.rankUp[2]}つに・能力の上限+${PCAP.step}・能力点+${PCAP.pts}・背景の枠+1）</p>`:''}
     ${R.tsu?`<p class="${R.tsu[0]?'rankup':'warnt'}">神の頼み「${REQ[R.req].n}」を${R.tsu[0]?'果たした。神の使いが強くなる':'果たせなかった。神の使いが弱まる'}（${R.tsu[1]}段 → ${R.tsu[2]}段）</p>`:''}
     ${o.pcAlive&&c&&isKeiyaku(c)?`<div id="kariBox"><p class="${c.kari>=KRX.warn?'warnt':'note'}">借り ${kariBar(c.kari)}（このシナリオで+${R.kari||0}）</p>${c.kari>0&&!R.kariDone?`<p class="note">借りを返すか（代償 ${KRX.cost[c.sub]}）</p><div class="row"><button type="button" class="btn" id="kKeep">持ち越す</button><button type="button" class="btn pri grow" id="kPay">返す（借り-${KRX.pay}）</button></div>`:''}</div>`:''}
-    ${bondTxt?`<p class="note">${bondTxt}。</p>`:''}${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${cxGot.length?`<p class="note" style="color:var(--warn)">人物録に ${cxGot.length} 件の記録が加わった（名簿で読める）</p>`:''}`;
+    ${bondTxt?`<p class="note">${bondTxt}。</p>`:''}${hoList(R).length?`<p class="note">開けた手がかり ${Object.keys(R.hoOk||{}).length}／${hoList(R).length}${Object.keys(R.hoOk||{}).length<hoList(R).length?'（まだ知らないことがある）':''}</p>`:''}${tcGot?`<p class="note" style="color:var(--warn)">手帳に ${tcGot} 件書き足した（名簿のキャラの画面で読める）</p>`:''}`;
   const rv=M&&M.rec&&M.rec.frames.length?'<button type="button" class="btn" id="mReplay">見返す</button>':'';
   const canRetry=!o.win&&o.pcAlive&&R.lastBattle&&R.snap;
   $('#mBtns').innerHTML=(canRetry?'<button type="button" class="btn pri" id="mRetry">本戦からやり直す</button>':'')+'<button type="button" class="btn" id="mHome">ホーム</button>'+rv+'<button type="button" class="btn'+(canRetry?'':' pri')+' grow" id="mOffice">名簿へ</button>';
@@ -5089,8 +5095,88 @@ const PROFILE={
 const CODEX_KEY='yakyo-codex-v1';
 function codexLoad(){try{const o=JSON.parse(localStorage.getItem(CODEX_KEY)||'{}');return{met:o.met||{},notes:o.notes||{}};}catch(e){return{met:{},notes:{}};}}
 function codexSave(o){try{localStorage.setItem(CODEX_KEY,JSON.stringify(o));}catch(e){}}
-function codexMeet(key){const o=codexLoad();const fresh=!o.met[key];o.met[key]=1;const P=PROFILE[key];if(P&&P.notes[0])o.notes[P.notes[0].id]=1;codexSave(o);return fresh;}
-function codexUnlock(ids){const o=codexLoad();const got=[];for(const id of ids)if(!o.notes[id]){o.notes[id]=1;got.push(id);}codexSave(o);return got;}
+function codexMeet(key){tcAdd('p:'+key);{const P=PROFILE[key];if(P&&P.notes[0])tcAdd(P.notes[0].id);}const o=codexLoad();const fresh=!o.met[key];o.met[key]=1;const P=PROFILE[key];if(P&&P.notes[0])o.notes[P.notes[0].id]=1;codexSave(o);return fresh;}
+function codexUnlock(ids){for(const id of ids)tcAdd(id);const o=codexLoad();const got=[];for(const id of ids)if(!o.notes[id]){o.notes[id]=1;got.push(id);}codexSave(o);return got;}
+/* ---- 人物の印象（docs/プロット/04）：人物ごとに 初対面／悪／好。最後に会った話の結果で上書き。キャラごと（c.imp）----
+   相棒は話の終わりの絆（2以上＝好、0以下＝悪、1＝前のまま・初めてなら好）。相棒以外は IMPR の決まり、決まりがなければ初めて会ったら好・会ったことがあれば前のまま */
+const IMPN={good:'好印象',bad:'悪印象'};
+const IMPPK={ep1:'narumi',ep2:'suzu',ep3:'shirasagi',ep4:'yoimiya',ep5:'yoimiya',ex1:'washio',ex2:'yukino'};// 話ごとの相棒（絆で印象が決まる人）
+// 相棒以外の決まり（L＝その回の記録 c.hist[sid].last、W＝その時点の世界の状態）
+const IMPR={
+  ep1:L=>({yoimiya:'good',suzu:'good',washio:'bad'}),
+  ep2:L=>({tamamo:L.groomGo?'good':'bad'}),
+  ep3:L=>({souma:(L.ho||[]).includes('souma')?'good':'bad'}),
+  ep4:(L,W)=>({suzu:'good',narumi:W.narumi==='ally'?'good':W.narumi==='cult'?'bad':null,shirasagi:W.shirasagi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
+  ep5:(L,W)=>({kuroyuri:L.saved?'good':'bad',narumi:W.narumi==='ally'?'good':null,shirasagi:W.shirasagi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
+  ex2:L=>({genzo:'good',washio:L.deal?'good':'bad'}),
+};
+// 話ごとに台詞のある人物（台本から集める）
+let SCNWHO=null;
+function scnWho(){if(SCNWHO)return SCNWHO;SCNWHO={};const add=(sid,w)=>{if(w&&PROFILE[w])(SCNWHO[sid]=SCNWHO[sid]||new Set()).add(w);};
+  const walk=(sid,arr)=>{for(const it of arr||[]){if(!it||typeof it!=='object')continue;add(sid,it.w);if(it.choice)for(const c of it.choice)walk(sid,c.then);if(it.if){walk(sid,it.then);walk(sid,it.else);}}};
+  for(const S of SCENARIOS){for(const k in S.script)walk(S.id,S.script[k]);for(const h of HOS[S.id]||[]){walk(S.id,h.ok);walk(S.id,h.ng);}}return SCNWHO;}
+const IMPSKIP=['oni','shuten','rikka'];// 怪異には印象を付けない
+function impApply(imp,sid,L,W){const who=new Set([...(scnWho()[sid]||[])].filter(w=>!IMPSKIP.includes(w))),pk=IMPPK[sid],rule=IMPR[sid]?IMPR[sid](L||{},W||{}):{};
+  for(const w of who){if(w===pk)continue;const r=rule[w];if(r)imp[w]=r;else if(!imp[w])imp[w]='good';}
+  for(const w in rule)if(rule[w]&&!who.has(w))imp[w]=rule[w];
+  if(pk){const b=L&&L.bond!=null?L.bond:(sid==='ex1'?L&&L.washioBond:sid==='ex2'?L&&L.yukiBond:null);
+    if(b!=null&&b>=2)imp[pk]='good';else if(b!=null&&b<=0)imp[pk]='bad';else if(!imp[pk])imp[pk]='good';}
+  return imp;}
+const impOf=(R,w)=>(R&&R.imp&&R.imp[w])||'none';
+// 印象ごとの挨拶（新しい話はこれを使い回せる）
+const IMPG={
+  souma:{none:'特異事案対策室の相馬です',bad:'……あなたでしたか。今日は、手帳は鞄の奥です',good:'また、あなたですか'},
+  washio:{none:'対策室、第三班の鷲尾だ',bad:'……お前か。邪魔だけはするな',good:'お前か。……妙なところで会う'},
+  suzu:{none:'あたしはすず。情報屋さ',bad:'……なに。用があるなら、魚を持ってきな',good:'にゃは。久しぶり'},
+  narumi:{none:'鳴海だ。足手まといにはなるなよ',bad:'……あんたか',good:'よう。また会ったな'},
+  yoimiya:{none:'宵宮だ。……君に、頼みがある',bad:'……来てくれたのか。助かる',good:'――さて。また君に頼ることになりそうだ'},
+  shirasagi:{none:'民俗学研究会の白鷺です',bad:'……あ。あなたですか',good:'あ、よかった。あなたなら安心です'},
+  yukino:{none:'……だれ？',bad:'……また来たの',good:'あ。……来てくれたんだ'},
+  genzo:{none:'互助会の世話役、月岡源三だ',bad:'……あんたか。まあ、上がっていけ',good:'おう、よう来たな。湯は沸いとるぞ'},
+};
+const greet=(R,w)=>(IMPG[w]||{})[impOf(R,w)]||'';
+
+/* ---- 手帳（docs/プロット/02）：キャラごとの辞典（c.tc＝知っている項目IDの一覧）。章は 人物・勢力・怪異・場所・裏 ----
+   ID：p:人物（出会い）／人物録の項目ID（narumi_past など）／h:話:手がかり（:ng は断片）／k:怪異のmid／l:話（場所）／a:所属（常識）／u:裏 */
+const PLACE={ep1:{n:'雨宮町',d:'神隠しの夜。高台の神社に、壊れた灯籠があった'},ep2:{n:'狐坂商店街',d:'天気雨の夜、狐の嫁入りの行列が通った'},ep3:{n:'市立病院の旧館',d:'十年前の生還者が狙われた夜'},ep4:{n:'宵宮調査事務所',d:'地下の灯籠を守って、籠城した夜'},ep5:{n:'送り火の河原',d:'最後の灯籠。送り火が川を流れた'},ex1:{n:'港の倉庫街',d:'三年前に第二班が潰された場所'},ex2:{n:'銭湯「月の湯」',d:'八月に雪が降った銭湯'}};
+const URA=[
+  {id:'u:taisaku1',f:'taisaku',src:'ep3',t:'第3話の「生還者を処分せよ」という命令には、出どころが書かれていなかった'},
+  {id:'u:kyuka1',f:'kyuka',src:'ep4',t:'宵宮は、自分の身を灯籠の封にした。……灯守の家は、昔から誰かを封にしてきたのだろうか'},
+  {id:'u:gojo1',f:'gojo',src:'ex2',t:'雪乃の姉が去った氷の霧の向こう。互助会には「出口」があるらしい'},
+  {id:'u:keiyaku1',f:'keiyaku',src:'aff',t:'借りは消えない。どこかで、誰かが数えている'},
+];
+const tcHas=(c,id)=>(c.tc||[]).includes(id);
+function tcAdd(id){const R=G.scn;if(!R)return;R.tc=R.tc||[];if(!R.tc.includes(id))R.tc.push(id);}
+// 話の中で手に入る人物録の項目（台本の codexUnlock と結果の cx から集める）
+let NOTESRC=null;
+function noteSrc(){if(NOTESRC)return NOTESRC;NOTESRC={};const txt=document.scripts[document.scripts.length-1].text;
+  const pos=SCENARIOS.map(S=>({sid:S.id,i:txt.indexOf("id:'"+S.id+"'")})).filter(x=>x.i>=0).sort((a,b)=>a.i-b.i);
+  const hos=SCENARIOS.map(S=>({sid:S.id,i:txt.indexOf('HOS.'+S.id+'=')})).filter(x=>x.i>=0);
+  const sidAt=i=>{let best=null;for(const p of pos.concat(hos))if(p.i<=i&&(!best||p.i>best.i))best=p;return best&&best.sid;};
+  for(const k in PROFILE)for(const n of PROFILE[k].notes){if(/_met$/.test(n.id))continue;const re=new RegExp("'"+n.id+"'",'g');let m;while((m=re.exec(txt))){const sd=sidAt(m.index);if(sd){NOTESRC[n.id]=sd;break;}}}
+  return NOTESRC;}
+// 結果のとき：その回で知ったことと、印象をキャラに書き込む
+function tcCommit(c,R,S,o){c.tc=c.tc||[];const add=id=>{if(!c.tc.includes(id)){c.tc.push(id);return 1;}return 0;};let n=0;
+  for(const id of R.tc||[])n+=add(id);
+  for(const w in R.met||{})n+=add('p:'+w);
+  n+=add('l:'+S.id);for(const u of URA)if(u.src===S.id)n+=add(u.id);
+  return n;}
+// 古いキャラ：記録（c.hist）から手帳と印象を作り直す（日時の新しい順に当てはめる＝古い順に上書き）
+function tcMigrate(c){if(c.tcMig)return;c.tc=c.tc||[];c.imp=c.imp||{};const cx=codexLoad(),H=c.hist||{},add=id=>{if(!c.tc.includes(id))c.tc.push(id);};
+  add('a:'+c.aff);if(c.aff==='keiyaku')add('u:keiyaku1');
+  const order=SCENARIOS.filter(S=>H[S.id]).sort((a,b)=>((H[a.id].last||{}).at||SCENARIOS.indexOf(a))-((H[b.id].last||{}).at||SCENARIOS.indexOf(b)));
+  try{const src=noteSrc(),who=scnWho();
+    for(const S of order){const L=H[S.id].last||{};
+      for(const w of who[S.id]||[]){add('p:'+w);const P=PROFILE[w];if(P&&P.notes[0])add(P.notes[0].id);}
+      // 開けた手がかりで手に入る項目と、結末で手に入る項目（記録から結果を作り直す）
+      for(const h of HOS[S.id]||[])if((L.ho||[]).includes(h.id)){add('h:'+S.id+':'+h.id);for(const it of h.ok||[])if(it&&it.set)for(const mm of String(it.set).matchAll(/codexUnlock\(\[([^\]]*)\]/g))for(const id of mm[1].match(/[\w]+/g)||[])add(id);}
+      if(S.result){try{const Rf=Object.assign({bond:L.bond!=null?L.bond:1,hoOk:Object.fromEntries((L.ho||[]).map(x=>[x,1])),hist:H},L),of=Object.assign({pcAlive:true},L);for(const id of (S.result(Rf,of).cx||[]))add(id);}catch(e){}}
+      add('l:'+S.id);for(const u of URA)if(u.src===S.id)add(u.id);
+      for(const m of scnKai(S))add('k:'+m);
+      impApply(c.imp,S.id,L,worldOf({hist:H}));}}catch(e){}
+  c.tcMig=1;}
+// その話に出る怪異
+const scnKai=S=>[...new Set(Object.values(S.battles).flatMap(B=>Object.values(B.teams).filter(Array.isArray).flat()).filter(m=>String(m).startsWith('kai_')))];
 // 紹介カード（タップで閉じる。一定時間で自動で閉じる）
 const INX={dur:2800};
 function showIntro(key,done){
@@ -5101,6 +5187,32 @@ function showIntro(key,done){
   let fin=false;const close=()=>{if(fin)return;fin=true;box.classList.remove('on');setTimeout(()=>{box.hidden=true;done&&done();},180);};
   box.onclick=close;setTimeout(close,INX.dur);
 }
+// 手帳：章ごとに、知っていること・まだ知らないこと（？？？＋どこで手に入るか）・もう知ることはないこと
+function renderTecho(c){const H=c.hist||{},W=worldOf({hist:H}),I=c.imp||{},src=noteSrc(),who=scnWho(),tt=sid=>{const S=SCENARIOS.find(x=>x.id===sid);return S?'『'+S.n.replace(/^第\d+話　/,'')+'』':'';};
+  const firstIn=w=>SCENARIOS.find(S=>(who[S.id]||new Set()).has(w));
+  const miss=sid=>sid&&H[sid]?'<span class="note">このキャラは、もう知ることはない</span>':`？？？<span class="note">${sid?'（'+tt(sid)+'で手に入る）':''}</span>`;
+  // 人物
+  const ppl=Object.keys(PROFILE).map(k=>{const P=PROFILE[k],C=CAST[k],met=tcHas(c,'p:'+k);
+    if(!met){const S=firstIn(k);return `<div class="card codex"><b>？？？</b><p class="note">${S&&H[S.id]?'このキャラは、もう会うことはない':S?tt(S.id)+'で会える':'まだ出会っていない'}</p></div>`;}
+    const ns=P.notes.map(n=>tcHas(c,n.id)?`<p class="cxnote">${n.t}</p>`:`<p class="cxnote dim">${miss(src[n.id])}</p>`).join('');
+    return `<div class="card codex"><div class="cxhead"><img src="${C.img(P.face)}" alt=""><div><b>${C.n}</b>${I[k]?`<span class="imp ${I[k]}">${IMPN[I[k]]}</span>`:''}<span class="note">${P.ruby}</span><span class="note">${P.aff}</span><span class="cxcatch">「${P.catch}」</span>${WORLD[k]&&WORLD[k].t[W[k]]?`<span class="note">いま：${WORLD[k].t[W[k]]}</span>`:''}</div></div>${ns}</div>`;}).join('');
+  // 勢力（表の顔は誰でも知っている。裏は集めた数）
+  const fac=Object.entries(AFF).map(([k,a])=>{const us=URA.filter(u=>u.f===k),got=us.filter(u=>tcHas(c,u.id)).length;
+    return `<div class="card"><b style="color:${a.c}">${a.n}</b><p class="note">${a.d}</p>${k===c.aff?'<p class="note">（あなたの所属）</p>':''}${us.length?`<p class="note">裏 ${got}／${us.length}</p>`:''}</div>`;}).join('');
+  // 怪異
+  const kais=[...new Set(SCENARIOS.flatMap(S=>scnKai(S).map(m=>m+'|'+S.id)))].map(x=>x.split('|')).filter((x,i,a)=>a.findIndex(y=>y[0]===x[0])===i);
+  const kai=kais.map(([m,sid])=>{if(!tcHas(c,'k:'+m))return `<div class="cxrow">${miss(sid)}</div>`;const kk=KAI_KEI[m];
+    return `<div class="cxrow"><b>${MEM[m][0].replace('（親玉）','')}</b>　<span class="note">${kk?'系統：'+KEI[kk].n+'　':''}${ARMOR[m]?'妖気の鎧 '+ARMOR[m]:''}</span></div>`;}).join('');
+  // 場所
+  const plc=SCENARIOS.filter(S=>PLACE[S.id]).map(S=>tcHas(c,'l:'+S.id)?`<div class="cxrow"><b>${PLACE[S.id].n}</b>　<span class="note">${PLACE[S.id].d}</span></div>`:`<div class="cxrow">${miss(S.id)}</div>`).join('');
+  // 裏
+  const ura=Object.entries(AFF).map(([k,a])=>{const us=URA.filter(u=>u.f===k);if(!us.length)return'';
+    return `<div class="card"><b style="color:${a.c}">${a.n}の裏　${us.filter(u=>tcHas(c,u.id)).length}／${us.length}</b>${us.map(u=>tcHas(c,u.id)?`<p class="cxnote">${u.t}</p>`:`<p class="cxnote dim">${u.src==='aff'?'？？？<span class="note">（'+a.n+'の者だけが知る）</span>':miss(u.src)}</p>`).join('')}</div>`;}).join('');
+  // 手がかり
+  const hos=SCENARIOS.filter(S=>H[S.id]&&HOS[S.id]).map(S=>`<div class="card"><b>${scnTitle(S)}</b>${HOS[S.id].map(h=>tcHas(c,'h:'+S.id+':'+h.id)?`<p class="cxnote">${h.n}：${h.hint}</p>`:tcHas(c,'h:'+S.id+':'+h.id+':ng')?`<p class="cxnote dim">${h.n}（断片だけ）</p>`:`<p class="cxnote dim">${h.n}<span class="note">（調べなかった。もう知ることはない）</span></p>`).join('')}</div>`).join('');
+  const sec=(t,body,open)=>`<details class="techo"${open?' open':''}><summary>${t}</summary>${body||'<p class="note">まだ何もない</p>'}</details>`;
+  return `<div class="card"><p class="note">このキャラが、遊んだ話の中で知ったこと。キャラごとに世界が分かれているので、知っていることもキャラごとに違う。「？？？」は、まだ知らないこと。</p></div>`
+    +sec('人物',ppl,1)+sec('勢力',fac)+sec('怪異',kai)+sec('場所',plc)+sec('裏',ura)+sec('調べた手がかり',hos);}
 // 人物録（事務所）
 function renderCodex(){
   const o=codexLoad(),keys=Object.keys(PROFILE).filter(k=>o.met[k]);
@@ -5332,7 +5444,7 @@ function hoTry(h,c,n){
   let dd=Math.max(1,Math.min(100,Math.round(twoRN(avg)*100)));dd=ok?Math.min(dd,eff):Math.max(dd,eff+1);
   R.log.push(['',`▶ 調査：${h.n}（${n?'無理をして、':''}${ok?'成功':'失敗'}）`]);
   const left=HOPX.max-(R.push||0),kei=isKeiyaku(c);
-  const fin=()=>{if(ok)R.hoOk[h.id]=1;$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
+  const fin=()=>{if(ok)R.hoOk[h.id]=1;tcAdd('h:'+R.sid+':'+h.id+(ok?'':':ng'));$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
   $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${eff}%</span><span class="dd ddw">${dd}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':dd-eff<=8?'あと一歩、届かなかった':'届かなかった'}（出目が${eff}以下なら成功）</span></div>`+
     (ok?`<button type="button" class="btn pri" id="hoNext">続ける</button>`:
       `${left>0?`<button type="button" class="btn pri" id="hoPush">無理をして、もう一度（本戦のHP-${HOPX.hp}）</button>${kei?`<button type="button" class="btn" id="hoKari">借りを作って、もう一度（借り+${HOPX.kari}）</button>`:''}<p class="note">無理できるのは、このシナリオであと${left}回</p>`:'<p class="note">もう無理はきかない</p>'}<button type="button" class="btn" id="hoNext">あきらめる（断片だけ手に入る）</button>`);
