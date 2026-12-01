@@ -4135,7 +4135,7 @@ const SCENARIOS=[{
     // 3.5 調査パート：手番2つで手がかりを開ける
     inv:[{bg:'office'},
       NR('鳴海が上着を羽織る。出発まで、ほんの少しだけ時間がある。'),
-      SL('yoimiya','n','乗り込む前に、調べられることは調べておくといい。……ただし、時間はない。できることは二つだ'),
+      SL('yoimiya','n','神社へ上がるのは、夜が更けてからにしよう。それまでに、気になることがあれば当たっておくといい'),
       {ho:'hub',turns:3,next:'s4'}],
     // 4. 神社への道：相棒の過去。絆が深ければ、隠していたことを打ち明ける
     s4:[{bg:'street rain'},
@@ -4309,7 +4309,7 @@ SCENARIOS.push({
     // 3.5 調査パート：手番3つ
     inv:[{bg:'sunrain'},
       NR('日が傾きはじめた。行列が出るのは、雨が上がる直前――夕暮れだ。'),
-      SL('suzu','n','調べられることは調べとこう。……時間は、三つ分くらいかな'),
+      SL('suzu','n','行列が出るのは夕暮れだね。それまで、ちょっと嗅ぎ回ってみようか'),
       {ho:'hub',turns:4,next:'s4'}],
     // 4. 夕暮れ：すずの迷い
     s4:[{bg:'dusk'},
@@ -4895,7 +4895,7 @@ SCENARIOS.push({
       {go:'inv'}],
     // 1.5 調査パート：手番2つ
     inv:[{bg:'night'},
-      SL('washio',null,'突入は零時だ。それまでに、調べられることは調べておけ'),
+      SL('washio',null,'突入は零時だ。それまでに、使えるものは全部集めておけ'),
       {ho:'hub',turns:3,next:'s2'}],
     // 2. 突入前
     s2:[{bg:'night'},
@@ -5624,12 +5624,12 @@ const hoRoll=()=>{const a=1+Math.floor(Math.random()*100),b=1+Math.floor(Math.ra
 function showHoHub(it){musPlay('hub');saveScn('story');
   const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
   $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
-  $('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}、できることは <b class="num" style="color:var(--warn)">${R.hoLeft}</b> つ。何を調べる？`;
+  const hoUsed=Object.keys(R.ho||{}).length;$('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}。何を調べる？<span class="note" style="float:right;letter-spacing:2px">${'●'.repeat(R.hoLeft)}${'○'.repeat(hoUsed)}</span>`;
   $('#stCh').innerHTML=list.map(h=>{const done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoEff(c,h,R),C=CAST[h.who];
     const lock=!done&&!av?`<span class="holock">🔒 ${(h.req||[]).map(id=>list.find(x=>x.id===id).n).join('・')}を開けると調べられる</span>`:'';
     const st=done?(R.hoOk[h.id]?'<span class="hook">調査済み</span>':'<span class="hong">失敗</span>'):!av?'<span></span>':`<span class="hopc"><b class="num">${pc}%</b>${PN[h.stat]}</span>`;
     return `<button type="button" class="hocard${done?' done':''}${!av&&!done?' locked':''}" data-ho="${h.id}"${done||!av?' disabled':''}><img src="${C.img()}" alt=""><span class="hotxt"><b>${h.n}</b><span class="note">${h.hint}</span>${h.risk?`<span class="horisk">危険：${h.risk}</span>`:''}${lock}</span>${st}</button>`;}).join('')+
-    `<p class="note">成功率は能力で決まる（戦闘の命中と同じく、高いほど確実・低いほどめったに成功しない）。失敗したら、HPを削って無理をすれば振り直せる（あと${HOPX.max-(R.push||0)}回）。失敗しても手がかりの断片は手に入る。全部は開けられない。</p>`;
+    `<p class="note">失敗しても、無理をすればもう一度挑める（あと${HOPX.max-(R.push||0)}回）。</p>`;
   for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>hoPick(list.find(h=>h.id===b.dataset.ho),c);
 }
 function hoPick(h,c){const R=G.scn;R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;R.hoLeft--;hoTry(h,c,0);}
