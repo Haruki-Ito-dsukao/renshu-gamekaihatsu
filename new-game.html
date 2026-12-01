@@ -293,6 +293,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .gloss dd{margin:2px 0 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}
 .archead{margin:14px 2px 6px;display:flex;flex-direction:column;gap:2px}
 .archead b{font-size:17px;color:var(--warn)}
+.topgo{gap:6px;margin:4px 0}.topgo .btn{min-height:36px}
 .fcbox{border-left:3px solid #8ad;padding:2px 8px;margin:6px 0}
 .fchead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fchead .btn{margin-left:auto}
 .fctk{display:inline-block;min-width:1.6em;margin-right:6px;padding:0 4px;border-radius:8px;background:#2a3346;color:#fff;text-align:center;font-weight:700}
@@ -391,6 +392,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <div class="hud-r"><span id="hNeed">2体差で勝利</span><b class="num" id="hTimer">150</b><span id="hTimerL">残り秒</span></div>
   </div>
   <div class="matchup"><span class="o" id="tP"></span><span class="e" id="tE"></span></div>
+  <div class="row topgo" id="topGo" hidden><button type="button" class="btn sm" id="tFc">予測を再生</button><button type="button" class="btn sm pri grow" id="tGo">行動開始</button></div>
   <div class="board" id="board"><canvas id="cv" aria-label="戦闘マップ"></canvas></div>
   <div id="planPanel" class="scr">
     <div class="chips" id="chips"></div>
@@ -1088,6 +1090,8 @@ const SCN_MAPS={
   // 第5話：送り火の河原。川（~）を渡るのは橋（2本）か中洲。両岸に灯籠流しの灯籠（=）。北岸の最後の灯籠のまわりは境が薄い（*）
   kawara:[':::,,,,,,,,,,,:::','::,,,=..*..=,,,::',',,,..,**.**,..,,,',',,.=...*.*...=.,,',',,....=...=....,,','.=.............=.','.................','~~~~.~~~~~~~.~~~~','~~~~.~~~^~~~.~~~~','~~~~.~~~~~~~.~~~~','.................','.=.............=.',',,....=...=....,,',',,.=.........=.,,',':::,,,.....,,,:::',':::,,,.....,,,:::',':::,,,.....,,,:::'],
   bank:[',,,,,:::,,,,,',',,=.......=,,','.............','~~~~~.~~~~~~~','~~~~~.~~~~~~~','.............','.=....=....=.',',,,.......,,,',',,,,.....,,,,','::,,.....,,::','::,,.....,,::',':::,.....,:::',':::,.....,:::'],
+  // 単発「雪の降る銭湯」：銭湯「月の湯」。北と南に入口、湯船が四つ、番台は境が薄い。北の路地に物見の高台
+  sento:[':::.....=.....:::','.=.............=.','...###.....###...','...###..=..###...','...###.^^^.###...','........H........','..#####...#####..','..#~~~=...=~~~#..','..#~~~.....~~~#..','..#....=*=....#..','..#~~~.....~~~#..','..#~~~=...=~~~#..','..####..^..####..','.................','.=...=.....=...=.','::.............::',':::...,,,,,...:::'],
   office:[':.....:...:.....:','.................','..=...=...=...=..','.................','..,,..^^^^^..,,..','....####.####....','....#.......#....','....#.=...=.#....','::..#.......#..::','::...............','::..#...*...#..::','....#.=...=.#....','....####.####....','.................','..=.....=.....=..','.................',',,,,,,.....,,,,,,'],
 };
 const RW_MAPS={
@@ -1096,6 +1100,7 @@ const RW_MAPS={
   hospital:{n:'市立病院の旧館',d:'病室と暗い廊下',gen(){return asciiMap(SCN_MAPS.hospital);}},
   office:{n:'宵宮調査事務所',d:'入口が4つの籠城戦',gen(){return asciiMap(SCN_MAPS.office);}},
   alley:{n:'雨の路地',d:'塀の陰と暗がり',gen(){return asciiMap(SCN_MAPS.alley);}},
+  sento:{n:'銭湯「月の湯」',d:'湯船と番台、北の高台',gen(){return asciiMap(SCN_MAPS.sento);}},
   arcade:{n:'商店街の端',d:'屋台と路地',gen(){return asciiMap(SCN_MAPS.arcade);}},
   apart:{n:'アパートの廊下',d:'廊下と部屋',gen(){return asciiMap(SCN_MAPS.apart);}},
   stair:{n:'事務所の階段室',d:'狭い入口が2つ',gen(){return asciiMap(SCN_MAPS.stair);}},
@@ -2672,7 +2677,7 @@ function enterPlan(){
   if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
   ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};
   if(M.pve){for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);}
-  $('#planPanel').hidden=false;$('#execPanel').hidden=true;
+  $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;
   stopTimer();
   if(G.cfg.timer){M.deadline=Date.now()+PLAN_SEC*1000;ui.timer=setInterval(tickTimer,250);}else M.deadline=null;
   renderBattle();showNotices(M);
@@ -2876,7 +2881,7 @@ function execute(){
   for(const u of M.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(M,'P',2,u.uid);
   if(!M.planned)for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=0;M.fakeInt=null;
   M.phase='exec';M.log=[];recFrame(M,[],true);
-  $('#planPanel').hidden=true;$('#execPanel').hidden=false;$('#log').innerHTML='';
+  $('#planPanel').hidden=true;$('#execPanel').hidden=false;$('#topGo').hidden=true;$('#log').innerHTML='';
   renderHud();runTicks();
 }
 // テンポ（ミリ秒）：当たる・崩れる・倒れる進みだけ見せ、移動だけの進みは短く、何もない進みはほぼ飛ばす
@@ -3069,6 +3074,8 @@ function drawFX(ctx){
 function drawWeather(ctx,M,w,h){
   const cs=ui.cs;
   const g=ctx.createRadialGradient(w/2,h/2,Math.min(w,h)*.35,w/2,h/2,Math.max(w,h)*.75);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,8,.5)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+  if(M.weather==='snow'){if(!FX.snow||FX.snow.w!==w){FX.snow={w,d:Array.from({length:70},()=>({x:Math.random()*w,y:Math.random()*h,v:.5+Math.random()*.7,r:cs*(.05+Math.random()*.07),p:Math.random()*6}))};}
+    const t=fxNow()/1000;ctx.fillStyle='rgba(235,245,255,.75)';for(const f of FX.snow.d){const y=(f.y+t*h*.06*f.v)%h,x=(f.x+Math.sin(t*.8+f.p)*cs*.4+w)%w;ctx.beginPath();ctx.arc(x,y,f.r,0,Math.PI*2);ctx.fill();}return;}
   if(M.weather!=='storm'&&M.weather!=='kitsune')return;
   if(!FX.rain||FX.rain.w!==w){FX.rain={w,d:Array.from({length:FXC.rain},()=>({x:Math.random()*w,y:Math.random()*h,v:.7+Math.random()*.6,l:cs*(.4+Math.random()*.5)}))};}
   const t=fxNow()/1000;ctx.strokeStyle=M.weather==='kitsune'?'rgba(255,225,160,.2)':'rgba(170,200,235,.22)';ctx.lineWidth=1;ctx.beginPath();
@@ -3432,7 +3439,7 @@ function openReplay(R,back){
   G.RP={R,V,i:0,play:false,reveal:true,speed:1,back,prevM:G.M,tok:0,timer:null};
   G.M=V;ui.sel=null;show('battle');
   if(!R.rw){if(!$('#tP'))$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';$('#tP').textContent=team(R.pTeam).name;$('#tE').textContent=team(R.eTeam).name;}
-  $('#planPanel').hidden=true;$('#execPanel').hidden=true;$('#replayPanel').hidden=false;$('#bQuitRow').hidden=true;
+  $('#planPanel').hidden=true;$('#execPanel').hidden=true;$('#topGo').hidden=true;$('#replayPanel').hidden=false;$('#bQuitRow').hidden=true;
   const sk=$('#rSeek');sk.max=R.frames.length-1;sk.value=0;
   sizeCanvas();rpGo(0,false);
 }
@@ -4279,7 +4286,7 @@ const ARRIVE4=[
   ['npc_shirasagi',5,'古地図、持ってきました。……今度は、わたしも戦います',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
   ['tai_washio',4,'……呼んだな。俺の番号に',R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard||R.callOk],
 ];
-const anyPlayed=R=>['ep1','ep2','ep3','ex1'].some(id=>played(R,id));
+const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
 SCENARIOS.push({
   id:'ep4',arc:'灯籠編',n:'第4話　先生',type:'籠城型',diff:'★★★',
   d:'雨の夜、宵宮の事務所に黒い服の少女が現れる。「迎えに来ました、先生」――地下の灯籠を、夜明けまで守り抜け。これまでの話で縁を結んだ者が、駆けつけるかもしれない。',
@@ -4619,6 +4626,130 @@ SCENARIOS.push({
       else:[{bg:'night'},
         NR('大嶽丸は、倉庫の闇の奥へ退いた。'),
         SL('washio',null,'……今夜はここまでだ。生きて帰る。それも仕事だ')]},
+      {result:1}]}],
+  },
+});
+
+/* ================= 単発「雪の降る銭湯」　対立型（互助会が主役） =================
+   人物枠：互助会のヒロイン＝雪乃、互助会の上司＝源三、対策室の黒幕＝鷲尾（七年前の処理）。
+   三つ巴：あなたと互助会／雪の怪異（六花）／対策室。
+   - 雪乃：絆が深いとかばってくれる。打ち明けておらず絆が浅いと、3ターン目に姉の手を取って去る。
+   - 鷲尾と話をつけておくと、2ターン目に対策室が手を貸す（怪異を先に）。
+   - 救う：雪乃が打ち明けていて、六花の名を知っていれば、六花は本性の代わりに手を止める。
+   - 源三：裏口から逃がしていなければ、守る相手として戦場にいる（倒れたら失敗）。 */
+Object.assign(CAST,{yukino:{n:'卯月 雪乃',img:f=>`images/yukino_${f||'n'}.png`},genzo:{n:'月岡 源三',img:()=>'images/genzo.png'},rikka:{n:'六花',img:f=>f==='shadow'?'images/yk_rikka2.png':f==='trouble'?'images/yk_rikka3.png':'images/yk_rikka.png'}});
+Object.assign(MEM,{
+  npc_yukino:['卯月 雪乃','雪',[17,13,7,6,10,6,8],['wind'],['youki'],['legs'],3,3],
+  npc_genzo:['月岡 源三','源',[12,6,4,6,4,8,6],['tekko'],[],[],3,3],
+  kai_rikka:['六花（親玉）','六',[15,16,9,8,9,6,9],['wind'],['youki'],['learning'],3,3],
+  kai_hyo:['氷の影','氷',[15,6,6,5,8,4,6],['claw'],['youki'],['legs'],3,3],
+});
+Object.assign(PORT,{npc_yukino:'images/yukino_n.png',npc_genzo:'images/genzo.png',kai_rikka:'images/yk_rikka.png',kai_rikka2:'images/yk_rikka2.png',kai_hyo:'images/yk_kage.png'});
+Object.assign(FACE,{kai_rikka:{cx:.5,cy:.1,s:.14},kai_rikka2:{cx:.5,cy:.1,s:.14}});
+Object.assign(ARMOR,{kai_rikka:26,kai_hyo:8});
+Object.assign(KAI_KEI,{kai_rikka:'kemono',kai_hyo:'kemono'});
+const BONDY={guard:2,betray:1};// 絆がこれ以上で雪乃がかばう／これ以下で（打ち明けていなければ）姉の側へ
+const canSaveY=R=>!!(R.confessed&&R.nameOk);
+const pcAff=R=>{const c=(R.charObj)||chars().find(x=>x.id===R.cid);return c?c.aff:'';};
+SCENARIOS.push({
+  id:'ex2',arc:'単発',n:'雪の降る銭湯',type:'対立型（単発）',diff:'★★☆',
+  d:'八月なのに、雪が降った。銭湯「月の湯」のまわりでだけ。互助会の世話役・源三から、かくまっている娘を守ってほしいと頼まれる。……対策室の鷲尾が、銭湯を囲んでいるという。',
+  goal:'銭湯を襲う雪の怪異を鎮める。源三が戦場にいれば、源三を守る',
+  hubText:'日付が変わる前に',
+  party:{PC:['npc_yukino','npc_genzo']},
+  weakMids:['kai_rikka','kai_hyo'],
+  preTeams(R,key,T){if(R.escaped&&T.pc)T.pc.m=T.pc.m.filter(m=>m!=='npc_genzo');},
+  setup(M,R,key,ids,B,pc){if(key!=='main')return;
+    const kaiSd=RW_SIDES[ids.indexOf('kai')],taiSd=RW_SIDES[ids.indexOf('tai')];
+    const yk=M.units.find(u=>u.mid==='npc_yukino'),gz=M.units.find(u=>u.mid==='npc_genzo'),boss=M.units.find(u=>u.mid==='kai_rikka'),wa=M.units.find(u=>u.mid==='tai_washio');
+    if(gz){gz.ward=1;M.protect=gz.uid;}
+    // 六花は、七年前の仇（鷲尾）を狙う。対策室は、話がついていなければ雪乃を狙う
+    if(boss&&wa)boss.goalU=wa.uid;
+    const tai=M.units.filter(u=>u.side===taiSd);
+    if(R.deal)M.betray=tai.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'銃口を怪異へ向けた',msg:'……先に、あれだ。手を貸す',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;}}));
+    else if(yk)for(const u of tai)u.goalU=yk.uid;
+    if(yk&&pc&&R.bond>=BONDY.guard){yk.guardFor=pc.uid;yk.kg=BOND.startKg;}
+    // 打ち明けておらず絆が浅いと、3ターン目に姉の手を取って戦場を去る（残った側は覚悟が満ちる）
+    if(yk&&!R.confessed&&R.bond<=BONDY.betray)M.onTurnStart=M=>{if(M.turn===3&&yk.alive&&yk.side==='P'){leaveBattle(M,yk,'姉の手を取った','……ごめん。お姉ちゃんを、一人にできない');R.yukiLeft=1;}};
+    // 本性の代わりに：雪乃が打ち明けていて、六花の名を知っていれば、六花は手を止める
+    M.onPhase=(M,u)=>{if(u.mid!=='kai_rikka')return;const y=M.units.find(x=>x.mid==='npc_yukino'&&x.alive&&x.side==='P');
+      if(canSaveY(R)&&y){u.atk-=PHX.atk;u.alive=false;u.gone=1;M.saved=1;for(const e of M.units)if(e.alive&&e.side===u.side&&e.mid==='kai_hyo')e.alive=false;
+        (M.notices=M.notices||[]).push({mid:'kai_rikka',name:'六花',sub:'手を止めた',text:'……雪乃。あったかい場所、見つけたんだね',side:'P',big:1,snd:'fu'});}
+      else{u.portMid='kai_rikka2';u.name='六花（本性）';}};},
+  after(M,R,key){if(key!=='main')return;
+    // 源三は、いちばん後ろ（南の端）から
+    const gz=M.units.find(u=>u.mid==='npc_genzo');if(gz){const{W,H}=M.map;let best=null,bd=Infinity;
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(M.map.t[k]==='water'||M.map.h[k]>1||isCover(M,k)||M.units.some(u=>u!==gz&&u.x===x&&u.y===y))continue;const d=Math.hypot(x-(W-1)/2,(y-(H-1))*1.6);if(d<bd){bd=d;best=[x,y];}}
+      if(best){gz.x=best[0];gz.y=best[1];}}
+    if(R.alert)for(const u of M.units)if(String(u.mid).startsWith('tai_'))u.cur+=3;},
+  result(R,o){const cx=[];if(R.confessed)cx.push('yukino_sister');if(o.win&&o.saved)cx.push('yukino_saved');else if(o.win)cx.push('yukino_after');if(R.washioRikka)cx.push('washio_rikka');
+    return{cx,bond:o.saved?'雪乃は、姉を雪のまま送った':R.bond>=BONDY.guard?'雪乃は、あなたの隣で戦った':R.bond>=1?'雪乃は、少しだけ心を開いたようだ':'雪乃は、最後まであなたと目を合わせなかった'};},
+  histFlags(R,o){return{yukiBond:R.bond,saved:!!o.saved,yukiStay:!!R.yukiStay,yukiGo:!!R.yukiGo,deal:!!R.deal,washioRikka:!!R.washioRikka};},
+  simHo(i,R){const k=i%6;if(k===0){R.bond+=2;R.confessed=1;}if(k===1)R.deal=1;if(k===2){R.weakKnown=1;R.nameOk=1;}if(k===3)R.escaped=1;if(k===4)R.alert=1;if(k===5){R.bond+=2;R.confessed=1;R.nameOk=1;R.weakKnown=1;}},
+  battles:{
+    main:{map:'sento',size:17,weather:'snow',turns:8,boss:'kai_rikka',
+      teams:{pc:'PC',kai:['kai_rikka','kai_hyo','kai_hyo'],tai:['tai_washio','tai_in1','tai_in2']},
+      names:{pc:'あなたと互助会',kai:'雪の怪異',tai:'特異事案対策室'},
+      zones:{pc:[.3,.8,.7,1],kai:[.35,.42,.65,.62],tai:[.25,0,.75,.12],def:[0,0,1,1]},
+      barks:{start:[['npc_yukino','……お姉ちゃん、やめて！'],['tai_washio','第三班、展開。……雪の娘には、まだ撃つな']],
+        bossPhase:[['kai_rikka','どうして……どうして、わたしだけ寒いの……！']],
+        bossDown:[['npc_yukino','……お姉ちゃん']],
+        pcDown:[['npc_genzo','おい、しっかりせえ！ ……まだ湯も沸かしとらんぞ']],
+        allyDown:{npc_yukino:'……ごめん……ね……',npc_genzo:'……雪乃を……頼む……',tai_washio:'……退け。……これは、命令だ',tai_in1:'班長……',tai_in2:'……すみません……'}}},
+  },
+  script:{
+    // 1. 月の湯：源三の頼み、雪乃との出会い
+    s1:[{bg:'night'},
+      NR('八月の夜。灯守市の東、古い商店街のはずれで、雪が降っていた。'),
+      NR('銭湯「月の湯」。煙突の下の暖簾だけが、白く凍りついている。'),
+      {if:R=>pcAff(R)==='gojo',then:[SL('genzo',null,'……おう、あんたか。網の仲間が来てくれたなら、心強い')],else:[SL('genzo',null,'よう来てくれた。互助会の世話役をやっとる、月岡源三だ')]},
+      SL('genzo',null,'うちの風呂に、娘を一人かくまっとる。雪乃という。……この雪は、あの子の力だ'),
+      SL('genzo',null,'昼に、対策室の連中が来た。「処理する」とさ。……あの子を、守ってやってくれんか'),
+      {choice:[
+        {t:'「任せてくれ」',bond:1,then:[SL('genzo',null,'……ありがとう。あの子は人見知りでな。仲良くしてやってくれ')]},
+        {t:'「報酬の話からだ」',bond:0,then:[SL('genzo',null,'銭湯の一年分のただ券でどうだ。……冗談だ。払うものは払う')]},
+        {t:'「対策室を敵に回すのか」',bond:0,then:[SL('genzo',null,'回したくはないさ。だが、仲間を差し出す網なら、網の意味がない')]},
+      ]},
+      NR('脱衣所の奥。湯気の代わりに、冷たい霧が立ちこめていた。'),
+      SL('yukino','surp','……だれ？ 源さんの、知り合い？'),
+      SL('yukino','down','近づかないほうがいいよ。……わたしの近くにいると、凍っちゃうから'),
+      {choice:[
+        {t:'かまわず隣に座る',bond:1,then:[SL('yukino','exasp','……変な人。……でも、ちょっとだけ、あったかい'),NR('雪が、少しだけ弱まった。')]},
+        {t:'少し離れて話す',bond:0,then:[SL('yukino','n','……うん。それくらいが、ちょうどいい')]},
+      ]},
+      {go:'inv'}],
+    // 1.5 調査：3つまで
+    inv:[{bg:'night'},
+      SL('genzo',null,'連中が踏み込んでくるのは、日付が変わる頃だ。それまでに、できることをやってくれ'),
+      {ho:'hub',turns:3,next:'s2'}],
+    // 2. 零時：三つ巴
+    s2:[{bg:'night'},
+      NR('零時。銭湯の外に、黒いバンが三台止まった。'),
+      {if:R=>played(R,'ex1')&&(lastOf(R,'ex1').washioBond||0)>=2,then:[SL('washio',null,'……お前か。妙なところで会う')],else:[SL('washio',null,'特異事案対策室、第三班の鷲尾だ。中の娘を引き渡せ')]},
+      SL('washio',null,'雪を降らせる半妖は、もう三人を凍らせている。……処理対象だ'),
+      {if:R=>R.deal,then:[SL('washio',null,'……だが、話は聞いた。先に「あれ」を片付ける。娘のことは、そのあとだ')]},
+      NR('そのとき、湯船の水面が音を立てて凍りついた。白い着物の少女が、氷の中から立ち上がる。'),
+      SL('rikka',null,'……雪乃。迎えに来たよ'),
+      SL('yukino','surp','……お姉ちゃん'),
+      {if:R=>R.confessed,then:[SL('yukino','angry','お姉ちゃん、もうやめて。……わたしは、ここにいたいの'),NR('――雪乃は、あなたの隣に立った。')],
+        else:[{if:R=>R.bond<=BONDY.betray,then:[SL('yukino','closed','…………'),NR('雪乃は、姉とあなたを見比べて、何かを決めかねている。')],else:[SL('yukino','down','……どうしよう。わたし……')]}]},
+      {battle:'main',next:'end'}],
+    // 3. 結末
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('凍った床の上で、あなたは倒れた。'),NR('遠くで、雪乃の泣き声が聞こえた気がした。'),{result:1}],
+      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
+        {if:R=>R.out.saved,then:[NR('六花のまわりの冷たい霧が、ゆっくりとほどけていった。'),SL('rikka','trouble','……雪乃。あったかい場所、見つけたんだね'),SL('yukino','down','うん。……だから、もう大丈夫。お姉ちゃん'),NR('六花は、ひとひらの雪になって消えた。……八月の夜に、ぬるい風が戻ってきた。')],
+          else:[NR('六花の姿が砕け、細かな氷の粒になって散った。'),{if:R=>R.yukiLeft,then:[NR('霧が晴れたあと、路地の隅に、雪乃がうずくまっていた。')]},SL('yukino','down','……お姉ちゃん。ごめんね')]},
+        {if:R=>R.deal,then:[SL('washio',null,'……娘の件は、報告書から外しておく。今回だけだ')],else:[SL('washio',null,'……娘は連れていく、と言いたいところだが。うちも手負いだ。今夜は引く')]},
+        {if:R=>R.washioRikka,then:[SL('washio',null,'……七年前のことは、謝らん。謝って済むなら、俺はここに立っていない'),NR('鷲尾は背を向けて、黒いバンへ戻っていった。')]},
+        SL('yukino','n','ねえ。……わたし、これからどうしたらいい？'),
+        {choice:[
+          {t:'「互助会で暮らせばいい」',then:[{set:R=>{R.yukiStay=1;}},SL('genzo',null,'そうだ。網は、そのためにある。……二階の部屋は、空いとるぞ'),SL('yukino','open','……うん。ただいま、って言える場所、ほしかった')]},
+          {t:'「困ったら、呼んでくれ」',then:[{set:R=>{R.yukiGo=1;}},SL('yukino','surp','……いいの？'),SL('yukino','n','じゃあ、呼ぶ。……雪が降ったら、それが合図だから')]},
+        ]}],
+      else:[{bg:'night'},
+        NR('六花は、雪乃の手を引いて、氷の霧の向こうへ消えた。'),
+        {if:R=>R.out.protectLost,then:[NR('番台の前に、源三が倒れていた。')],else:[SL('genzo',null,'……すまん。わしの頼み方が、悪かった')]},
+        NR('八月の雪は、朝まで降りやまなかった。')]},
       {result:1}]}],
   },
 });
@@ -5019,6 +5150,36 @@ HOS.ex1=[
     ok:[NR('倉庫の北東の角に、札を一枚。'),NR('――鬼の出入りする道を、しばらく塞いだ。'),{set:R=>{R.sealOk=1;}}],
     ng:[NR('札は、潮風に濡れて剥がれ落ちた。')]},
 ];
+HOS.ex2=[
+  {id:'yuki1',n:'雪乃①　雪の降る理由',who:'yukino',stat:'jin',hint:'雪乃と話す。次の手がかりが開く・絆が深まる',
+    ok:[SL('yukino','n','……わたしのお母さん、雪女なんだって。会ったことはないけど'),SL('yukino','down','気持ちが揺れると、まわりに雪が降るの。……今年の夏は、ずっと揺れてる'),{set:R=>{R.bond++;}},NR('雪乃は、あなたの袖の端を、指でつまんだ。')],
+    ng:[SL('yukino','closed','……話すこと、ないよ'),NR('雪乃は、膝を抱えて黙りこんだ。')]},
+  {id:'yuki2',n:'雪乃②　姉のこと',who:'yukino',stat:'jin',req:['yuki1'],bondK:8,hint:'雪乃が隠していることを知る。姉の側へ行かせずにすむ（絆が深いほど成功しやすい）',
+    ok:[SL('yukino','down','……七年前、お姉ちゃんが死んだの。対策室に「処理」されたって、源さんが'),SL('yukino','angry','この夏、お姉ちゃんの声が聞こえるようになった。「一緒に行こう」って。……凍らせたのは、わたしじゃない。お姉ちゃん'),
+      SL('yukino','closed','……ついていこうかと、思ってた。でも'),SL('yukino','n','あなたが来てくれたから。……わたし、ここにいたい'),{set:R=>{R.confessed=1;R.bond+=1;codexUnlock(['yukino_sister']);}},NR('――雪乃の迷いは、晴れたようだ。')],
+    ng:[SL('yukino','exasp','……なんでもない。気にしないで'),NR('雪乃は、何かを隠している。')]},
+  {id:'deal',n:'鷲尾と話をつける',who:'washio',stat:'jin',mod:-10,hint:'対策室に、怪異を先に片付けさせる。2ターン目から手を貸してくれる',
+    ok:[SL('washio',null,'……民間が、何の用だ'),SL('washio',null,'……あの雪の怪異は、七年前に俺の班が処理した半妖の娘だ。名は、知らん'),SL('washio',null,'いいだろう。先にあれを片付ける。……娘のことは、そのあとで話す'),{set:R=>{R.deal=1;R.washioRikka=1;codexUnlock(['washio_rikka']);}},NR('鷲尾は、煙草に火をつけかけて、やめた。')],
+    ng:[SL('washio',null,'処理対象をかばう民間人と、話すことはない'),NR('バンの窓が、閉まった。')]},
+  {id:'name',n:'凍った暖簾',who:'rikka',stat:'sp',hint:'怪異の正体と弱点を知る。名前が分かれば、呼びかけられるかもしれない',
+    ok:[NR('凍った暖簾に、指で書いたような文字が残っていた。――「りっか」。'),NR('六花。雪の結晶の、古い呼び名だ。'),{set:R=>{R.weakKnown=1;R.nameOk=1;}},{say:R=>`氷に残った妖気は、${R.weak.label}を嫌っている。――戦闘で、${R.weak.label}による攻撃が鎧を大きく削る。`}],
+    ng:[NR('暖簾の氷は、触れたそばから溶けて、何も残らなかった。')]},
+  {id:'escape',n:'裏口から逃がす',who:'genzo',stat:'mob',mod:-5,risk:'対策室に気づかれ、先に動かれる',hint:'源三と湯治客を、裏口から逃がす。源三を守らずにすむ',
+    ok:[NR('ボイラー室の裏から、源三と湯治客たちを路地へ逃がした。'),SL('genzo',null,'……すまん。雪乃を、頼む'),{set:R=>{R.escaped=1;}}],
+    ng:[NR('路地の角で、懐中電灯の光がこちらを照らした。'),NR('――対策室だ。気づかれた。向こうが先に動くだろう。源三は、銭湯に残るしかない。'),{set:R=>{R.alert=1;}}]},
+];
+Object.assign(PROFILE,{
+  yukino:{ruby:'うづき ゆきの',aff:'異能者互助会（雪女の血を引く半妖）',meta:'女・17歳・高校二年（休学中）',catch:'……近づかないで。凍っちゃうから',face:'n',
+    notes:[{id:'yukino_met',t:'雪女の血を引く半妖。気持ちが揺れると、まわりに雪が降る。人見知りだが、甘いものには目がない。'},
+      {id:'yukino_sister',t:'七年前、姉の六花を亡くした。この夏、姉の声に「一緒に行こう」と呼ばれていた。'},
+      {id:'yukino_saved',t:'姉を、雪のまま送った。いまは月の湯の二階で暮らしている。'},
+      {id:'yukino_after',t:'姉の氷を砕いた夜から、雪を降らせなくなった。'}]},
+  genzo:{ruby:'つきおか げんぞう',aff:'異能者互助会 世話役・銭湯「月の湯」の主人',meta:'男・68歳',catch:'網は、仲間を差し出すためにあるんじゃない',
+    notes:[{id:'genzo_met',t:'互助会の古株。困った仲間を、銭湯の二階にかくまう。若い頃は「河童の源」と呼ばれていたらしい。'}]},
+  rikka:{ruby:'りっか',aff:'雪女の娘・雪乃の姉',meta:'女・享年十四',catch:'……雪乃。迎えに来たよ',
+    notes:[{id:'rikka_met',t:'七年前に死んだ、雪乃の姉。妹の力を頼りに、氷の姿で戻ってきた。'}]},
+});
+PROFILE.washio.notes.push({id:'washio_rikka',t:'七年前、雪を降らせる半妖の娘を処理した班にいた。「命令だった」とは、一度も言わなかった。'});
 Object.assign(PROFILE.yoimiya,{notes:[...PROFILE.yoimiya.notes,
   {id:'yoimiya_past',t:'十年前、送り火の夜に両親を呑まれた少女・百合を、引き取る約束をしていた。迎えに行けなかった。'},
   {id:'yoimiya_seal',t:'自分の身を、灯籠の封にした。夜明けのあとも、目を覚まさなかった。'}]});
@@ -5151,7 +5312,7 @@ function renderGloss(){const h=GLOSS.map(([t,list])=>`<p class="rl">${t}</p><dl>
 /* ================= 起動 ================= */
 function bindBattle(){
   $('#cv').addEventListener('click',onBoardTap);
-  $('#bGo').onclick=execute;
+  $('#bGo').onclick=execute;$('#tGo').onclick=execute;$('#tFc').onclick=()=>{if(G.M&&G.M.phase==='plan')playForecast();};
   $('#bAutoAll').onclick=()=>{const M=G.M;if(M.phase!=='plan')return;aiPlan(M,'P',2);for(const u of M.units)if(u.side==='P'){ui.touched[u.uid]=1;if(u.uses&&!u.sub){const a=aiPickAct(M,u);if(a)u.sub=a;}}sfx('ui');execute();};// 全員の行動をCPUに任せて、そのまま始める（スキル・切り札もCPUが判断）
   $('#bSpeed').onclick=()=>{ui.speed=ui.speed>1?1:3;$('#bSpeed').textContent=ui.speed>1?'通常速度':'早送り';};
   $('#bQuit').onclick=()=>{if(G.scn&&!confirm('撤退して依頼を放棄します（経験点なし・ロストなし）。よろしいですか？'))return;stopTimer();ui.anim=null;G.M=null;G.scn=null;show('home');initHub();};
