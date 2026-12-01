@@ -646,6 +646,13 @@ Object.assign(TRIG,{
   mazai:{n:'魔の取引',k:'shoot',r:3.5,arc:100,ap:4,acc:15,pierce:.5,pw:u=>u.tr*1.5+10},
   keiyakuX:{n:'契約の力',k:'shoot',r:3,arc:120,ap:4,acc:15,pierce:.5,pw:u=>u.tr*1.2+8},
 });
+// 攻撃スキルの捕捉人数：範囲内の何体に同時に当たるか（1体あたりの威力は multiMul 倍）。line は一直線上の相手だけを貫く
+Object.assign(TRIG.asteroid,{multi:2,multiMul:.85});
+Object.assign(TRIG.toteki,{multi:3,multiMul:.8});
+Object.assign(TRIG.seiatsu,{multi:3,multiMul:.8,pin:2});
+Object.assign(TRIG.kyoran,{multi:9,multiMul:1});
+Object.assign(TRIG.hijinX,{multi:2,multiMul:1,line:1});
+const MULX={lineAng:25};// 貫く：狙った相手の方向から、この角度（度）以内
 // 守りは防術（防御）だけで決める（霊力は術の担当）
 for(const k of['shield','escudo','rgshield'])if(TRIG[k])TRIG[k].gtr=0;
 TKIND.act='発動';
@@ -667,15 +674,15 @@ const SKILL={
   kusuri:{n:'応急薬',cat:'gen',type:'A',trig:'kusuri',uses:2,d:'自分か隣の味方のHP+6（仁徳で増える）'},
   kemuri:{n:'煙玉',cat:'gen',type:'A',trig:'kemuri',uses:2,d:'1ターン、周り2マスの相手の命中-20'},
   kiai:{n:'気合',cat:'gen',type:'A',trig:'kiai',uses:1,d:'覚悟+30'},
-  reidan:{n:'霊弾',cat:'gen',type:'X',trig:'asteroid',uses:3,jutsu:1,d:'射程5の術を、武器と同時に撃つ'},
+  reidan:{n:'霊弾',cat:'gen',type:'X',trig:'asteroid',uses:3,jutsu:1,d:'射程5の術を、武器と同時に撃つ。範囲内の2体まで同時に当たる（1体あたりは少し弱い）'},
   shikomi:{n:'仕込み武器',cat:'gen',type:'X',trig:'shikomi',uses:2,d:'隣への不意打ち。死角から当てると威力1.5倍'},
-  toteki:{n:'投擲',cat:'gen',type:'X',trig:'toteki',uses:3,d:'射程3の投げ道具。威力は低いが行動力が軽い'},
+  toteki:{n:'投擲',cat:'gen',type:'X',trig:'toteki',uses:3,d:'射程3の投げ道具。範囲内の3体まで同時に当たる。威力は低いが行動力が軽い'},
   // ---- 流派（所属ごと）
-  seiatsu:{n:'制圧射撃',cat:'aff',aff:'taisaku',type:'X',trig:'seiatsu',uses:3,d:'当てた相手の行動力-3'},
+  seiatsu:{n:'制圧射撃',cat:'aff',aff:'taisaku',type:'X',trig:'seiatsu',uses:3,d:'範囲内の3体まで撃ち、当てた相手の行動力-2'},
   renkei:{n:'連携射撃',cat:'aff',aff:'taisaku',type:'P',flags:['shootLink'],d:'味方が撃った相手に、行動力1で追撃'},
   shomei:{n:'照明弾',cat:'aff',aff:'taisaku',type:'A',trig:'shomei',uses:1,d:'1ターン、周り7マスを照らす：味方の命中+15'},
   bodan:{n:'防弾装備',cat:'aff',aff:'taisaku',type:'P',mod:{gunDef:2},d:'銃と射撃のダメージ-2'},
-  hijin:{n:'飛刃',cat:'aff',aff:'kyuka',type:'X',trig:'hijinX',uses:3,d:'斬撃を飛ばす（射程3.2）'},
+  hijin:{n:'飛刃',cat:'aff',aff:'kyuka',type:'X',trig:'hijinX',uses:3,d:'斬撃を飛ばす（射程3.2）。一直線上の2体を貫く'},
   uketachi:{n:'受け太刀',cat:'aff',aff:'kyuka',type:'P',flags:['ukedachi'],d:'刀で斬撃を受け止める'},
   ishikabe:{n:'石壁の術',cat:'aff',aff:'kyuka',type:'A',trig:'escudo',uses:2,jutsu:1,d:'正面に硬い石の壁を立てる'},
   hama:{n:'破魔の一太刀',cat:'aff',aff:'kyuka',type:'X',trig:'hama',uses:2,d:'怪異の妖気の鎧を3倍削る'},
@@ -725,7 +732,7 @@ const SKILL={
   yokiyoroi:{n:'妖気の鎧',cat:'sub',sub:'hanyo',type:'P',mod:{armor:8},d:'自分も薄い妖気の鎧をまとう'},
   honsho:{n:'本性',cat:'sub',sub:'hanyo',type:'A',trig:'honsho',uses:1,d:'1ターン、白兵+5・行動力+2'},
   hyoi:{n:'憑依',cat:'sub',sub:'tsuki',type:'P',mod:{kgMul:1.5},d:'覚悟が1.5倍溜まる'},
-  kyoran:{n:'狂乱',cat:'sub',sub:'tsuki',type:'X',trig:'kyoran',uses:2,d:'捨て身の連撃（使うたびHP-2）'},
+  kyoran:{n:'狂乱',cat:'sub',sub:'tsuki',type:'X',trig:'kyoran',uses:2,d:'捨て身の連撃。前と横の、届く相手すべてを斬る（使うたびHP-2）'},
   nawo:{n:'名を暴く',cat:'sub',sub:'kenkyu',type:'A',trig:'nawo',uses:1,d:'怪異の正体を言い当て、弱点を暴き、鎧を2割減らす'},
   tejun:{n:'正しい手順',cat:'sub',sub:'kenkyu',type:'P',mod:{jutsuAcc:15},d:'術の命中+15'},
   kokiroku:{n:'古記録',cat:'sub',sub:'shiryo',type:'P',mod:{weakMul:.3},d:'味方全員の、弱点を突く攻撃がさらに強くなる'},
@@ -1410,7 +1417,7 @@ function profiles(u){
     const T=TRIG[t],ot=live(u,other(sd));
     if(T.ammo&&(u.ammo==null?T.ammo:u.ammo)<=0)continue;// 弾切れ
     if(T.stand&&u.path&&u.path.length)continue;// 狙撃銃は移動中に撃てない
-    const p={sd,t,n:T.n,k:T.k,r:T.r,arc:T.arc,ap:T.ap,acc:T.acc,homing:T.homing,splash:T.splash,splashR:T.splash?1+tb:0,arcShot:T.arcShot,pierce:T.pierce,pw:T.pw(u)};
+    const p={sd,t,n:T.n,k:T.k,r:T.r,arc:T.arc,ap:T.ap,acc:T.acc,homing:T.homing,splash:T.splash,splashR:T.splash?1+tb:0,arcShot:T.arcShot,pierce:T.pierce,pw:T.pw(u)*(T.multi?T.multiMul||1:1),multi:T.multi||0,line:T.line||0};
     if(T.k==='shoot'||T.k==='gun')p.r+=tb;
     if(T.k==='blade'&&has(u,'ghStrike')&&hasT(u,'gh'))p.r+=1;
     if(T.k==='snipe'&&has(u,'precise'))p.r+=1;
@@ -1589,7 +1596,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(M.rw&&OPX.rev&&P.k==='snipe'){M.opRev=M.opRev||{};for(const sd of sidesOf(M)){if(sd===a.side)continue;const L=opLevel(M,sd);if(L>0){(M.opRev[sd]=M.opRev[sd]||{})[a.uid]=M.turn+(L>=2?1:0);M.ovc=null;}}}
   if(P.drop){a.chamOff=true;const k=slotKey(P.sd);a[k]=P.t;ev.push({k:'note',uid:a.uid,side:a.side,txt:lbl(a)+' 隠身を解いた'});}
   a.cur-=pl.cost;a.engaged=1;e.engaged=1;
-  {const T=TRIG[P.t];if(T&&!P.esc){if(T.ammo){if(a.ammo==null)a.ammo=T.ammo;a.ammo--;if(P.ult)a.ammo=0;}if(T.curse&&a.hp>1)a.hp-=T.curse;if(T.stand)a.path=[];}}
+  {const T=TRIG[P.t];if(T&&!P.esc&&!pl.extra){if(T.ammo){if(a.ammo==null)a.ammo=T.ammo;a.ammo--;if(P.ult)a.ammo=0;}if(T.curse&&a.hp>1)a.hp-=T.curse;if(T.stand)a.path=[];}}
   if(P.ult){ev.push({k:'ult',uid:a.uid,side:a.side,n:P.n,e:e.uid});a.kg=0;a.ultOn=false;kariAdd(a,KRX.ult,ev,'切り札');}
   const kjM=has(e,'kanjou')?(a.mid==='kuga'?KJX.kugaMul:1):0,kj=kjM>0;const aw=aware(e,a),ix=has(e,'intuition')||kj,dd=dist(a,e),cov=coverOf(M,e,a,P);
   const clk=M.turn*TICKS+M.tick,hot=e.lastAtk!=null&&e.lastAtk>=clk-1;
@@ -1838,7 +1845,14 @@ function stepTick(M){
     if(!ok){pl=bestAttack(M,u,v2[u.side]);if(!pl)continue;}
     if(u.cur<pl.cost)continue;
     if(pl.p.pt){const f=dirTo(u.point.x-u.x,u.point.y-u.y);if(f!==null&&turnTo(u,f,pl.p.sd))ev.push({k:'turn',uid:u.uid});}
-    doAttack(M,u,pl,ev,dmg,reg,null);}
+    doAttack(M,u,pl,ev,dmg,reg,null);
+    // 捕捉人数：範囲内の別の相手にも同時に当てる（近い順）。貫く技は一直線上の相手だけ
+    // 武器と同時に撃ったときは、スキルの分だけがほかの相手にも当たる
+    {const mp=pl.p.multi>1?pl.p:(pl.p.fa&&pl.p.parts||[]).find(q=>q.multi>1);
+    if(mp&&!pl.p.ult&&u.alive){const e0=byId(M,pl.e),a0=Math.atan2(e0.y-u.y,e0.x-u.x);
+      const more=M.units.filter(o=>o!==e0&&o.alive&&o.side!==u.side&&canHit(M,u,mp,o,v2[u.side])&&(!mp.line||angDiff(Math.atan2(o.y-u.y,o.x-u.x),a0)<=MULX.lineAng*Math.PI/180))
+        .sort((x,y)=>dist(u,x)-dist(u,y)).slice(0,mp.multi-1);
+      for(const o of more)doAttack(M,u,{p:mp,e:o.uid,cost:0,extra:1},ev,dmg,null,mp.line?'貫通':'同時');}}}
   for(const[tid,list]of reg){const ids=new Set(list.map(l=>l.uid));if(ids.size<2)continue;
     if(isCham(byId(M,tid)))continue;
     const done=new Set();
@@ -2759,7 +2773,7 @@ function hitPreview(M,u){if(!M.pve)return[];const d=destOf(u),me={x:d[0],y:d[1],
       let acc=58+p.acc+(u.tec-e.eva)*4+(hAt(M.map,me.x,me.y)>hAt(M.map,eu.x,eu.y)?8:0)+(STX.acc[myStc]||0)-(STX.eva[eSt]||0);
       if(cellFlag(M,eu.x,eu.y)==='d'&&dd>TERX.darkR)acc-=TERX.darkAcc;if(isKai(e)&&u.kaiAcc)acc+=u.kaiAcc;
       const hit=Math.round(twoRN(clamp(acc,10,95))*100),pw=Math.round(p.pw*DMG*(isKai(e)&&u.kaiMul?u.kaiMul:1)),cv=coverHit(M,eu,me);
-      if(!best||hit*pw>best.hit*best.pw)best={n:p.n,hit,pw,cv};}
+      if(!best||hit*pw>best.hit*best.pw)best={n:p.n,hit,pw,cv,multi:p.multi,line:p.line};}
     if(best)out.push({e,...best});}
   return out;}
 function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
@@ -2826,7 +2840,7 @@ function renderCard(){
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
       ${M.pve?(()=>{try{return fcCard(M,u);}catch(er){console.error(er);return'';}})():''}
-      ${(()=>{const hp=hitPreview(M,u);return M.pve?`<div class="hitpv"><b>移動先から届く相手</b>${hp.length?hp.map(h=>`<p class="note">${h.e.name}：当たる見込み <b>${h.hit}%</b>・威力${h.pw}${h.cv?'（遮蔽で半分）':''}</p>`).join(''):'<p class="note">届く相手はいない（向き・射程・射線を確かめて）</p>'}</div>`:'';})()}
+      ${(()=>{const hp=hitPreview(M,u);return M.pve?`<div class="hitpv"><b>移動先から届く相手</b>${hp.length?hp.map(h=>`<p class="note">${h.e.name}：当たる見込み <b>${h.hit}%</b>・威力${h.pw}${h.cv?'（遮蔽で半分）':''}${h.multi>1?`<span class="note">（${h.n}：${h.line?'一直線上の':'範囲内の'}${h.multi>8?'全員':h.multi+'体まで'}同時）</span>`:''}</p>`).join(''):'<p class="note">届く相手はいない（向き・射程・射線を確かめて）</p>'}</div>`:'';})()}
       <details class="skd"><summary>持っているもの（武器・スキル）</summary>${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</details>
     </div>
   </div>`;
