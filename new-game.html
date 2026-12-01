@@ -831,7 +831,7 @@ function applyCharMods(M,R){
     // 使用回数（術スキルは霊力で増える）
     u.uses={};for(const k of c.sk||[]){const s=SKILL[k];if(!s||!s.trig||!s.uses)continue;u.uses[s.trig]=skillUses(k,c.p.sp+(m.sp||0),m);}
     u.skillNames=(c.sk||[]).map(k=>SKILL[k]&&SKILL[k].n).filter(Boolean);
-    if(c.ult){u.ultT=c.ult.t;u.ultName=c.ult.n||'';}
+    if(c.ult){u.ultT=c.ult.t;u.ultName=c.ult.n||'';u.ultS=c.ult.s||'';u.ultW=c.ult.w||'';}
     if(c.w==='shiki'||c.sub==='matsuri'){const fm=c.fam||{};u.famReady=1;u.famT=FAMT[fm.t]?fm.t:'beast';u.famName=fm.n||'';u.uses.shokan=1;if(!u.slots.S.includes('shokan'))u.slots.S.push('shokan');u.skillNames=[...u.skillNames,'召喚'];}
     setAP(u);u.cur=u.ap;
   }
@@ -866,11 +866,11 @@ function aiPickAct(M,u){if(!u.uses)return null;const acts=Object.keys(u.uses).fi
   const hurt=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=1.5&&o.hp<o.maxhp*.6),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);
   for(const t of acts){if((t==='kusuri'||t==='teate')&&hurt)return t;if(t==='shokan'){if(near)return t;continue;}if(t==='omiki'){const f=M.units.find(x=>x.alive&&x.familiar===u.uid);if(f&&f.hp<f.maxhp*.5)return t;continue;}if(t==='maekari'){if(near&&(u.kg||0)>=40&&(u.kg||0)<100)return t;continue;}if(t!=='kusuri'&&t!=='teate'&&near)return t;}return null;}
 function useUltAtStart(M,ev){
-  for(const u of M.units){if(!u.alive||!u.ultOn||(u.kg||0)<100)continue;const ut=ultType(u);if(ULTT[ut].kind!=='act')continue;
-    u.kg=0;u.ultOn=false;ev.push({k:'ult',uid:u.uid,side:u.side,n:ultName(u)});kariAdd(u,KRX.ult,ev,'切り札');
-    if(ut==='fushi')u.invT=M.turn;
-    if(ut==='iyashi')for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=2.5&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*.5));healedBy(o,ev);}
-    if(ut==='fuuji')for(const e of M.units)if(e.alive&&e.side!==u.side&&dist(e,u)<=4.5){e.cur=0;e.path=[];e.chase=null;}}
+  for(const u of M.units){if(!u.alive||!u.ultOn||!ultReady(u))continue;const ut=ultType(u);if(ULTT[ut].kind!=='act')continue;
+    const mul=u.ultS==='juugeki'?1.25:1;ev.push({k:'ult',uid:u.uid,side:u.side,n:ultName(u)});
+    if(ut==='saiki'){u.hp=Math.min(u.maxhp,u.hp+Math.round(u.maxhp*ULTX.saikiHeal*mul));healedBy(u,ev);u.saikiT=M.turn+1;u.atk+=ULTX.saikiAtk;u.tmp=(u.tmp||[]).concat([['atk',ULTX.saikiAtk]]);u.cur+=ULTX.saikiAp;}
+    if(ut==='shugo'){const R=ULTX.shugoR+(u.ultS==='hirogari'?1:0);for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=R&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*ULTX.shugoHeal*mul));healedBy(o,ev);}u.kagoT=M.turn;}
+    ultSpent(M,u,ev);}
 }
 function useSkillsAtStart(M,ev){
   useUltAtStart(M,ev);
@@ -913,7 +913,9 @@ function migrateChar(c){
   if(AFF[c.aff]&&!(c.sub&&AFF[c.aff].subs[c.sub]))c.sub=Object.keys(AFF[c.aff].subs)[0];
   if(Array.isArray(c.sk))c.sk=c.sk.map(k=>({fumitodo:'maekari',kamitsukai:'omiki'})[k]||k);
   if(!Array.isArray(c.sk)||c.sk.some(k=>!SKILL[k])){c.sk=(DEF_BUILD[c.aff]?DEF_BUILD[c.aff].sk.slice():[]);}
-  if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
+  // 切り札：古い種類は新しい形へ（名前はそのまま）
+  if(c.ult&&!ULTT[c.ult.t]){const o={zetsugi:{t:'ichigeki'},hani:{t:'sousha'},haga:{t:'ichigeki',s:'haga',w:'tame'},fushi:{t:'shugo'},iyashi:{t:'shugo'},fuuji:{t:'sousha',s:'fuuji',w:'tame'}}[c.ult.t]||{t:'ichigeki'};c.ult=Object.assign({n:c.ult.n||''},o);}
+  if(!c.ult)c.ult={t:'ichigeki',n:''};
   // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
   if(!c.hist){c.hist={};if(c.runs>0)c.hist.ep1={runs:c.runs,clears:c.clears||0,last:{win:(c.clears||0)>0}};}
   c.kei=(c.kei&&typeof c.kei==='object')?c.kei:{};c.kari=c.kari|0;c.hpPen=c.hpPen|0;c.tsutome=c.tsutome|0;if(c.taboo&&!TABOO[c.taboo])c.taboo=null;
@@ -1429,9 +1431,13 @@ function profiles(u){
       if(t==='lightning'&&has(u,'leadSnipe')){p.r=10;p.acc=12;p.n='重圧狙撃';}
       if(t==='hound'&&has(u,'leadHound')){p.r=4;p.acc=22;p.n='重圧の追尾符';}}
     if(ot==='star'&&(T.k==='gun'||T.k==='shoot'))p.star=1;
-    if(sd==='M'&&u.ultOn&&(u.kg||0)>=100&&ULTT[ultType(u)].kind==='atk'){const ut=ultType(u);p.ult=1;p.acc+=ULT.acc;p.n=ultName(u);
-      p.pw*=ut==='hani'?1.5:ut==='haga'?1.6:ULT.pw;if(ut==='hani'){p.splash=1;p.splashR=2;}if(ut==='haga')p.ultBreak=1;
-      if(T.k==='snipe')p.r+=ULT.snipeR;if(T.k==='blade')p.r+=ULT.bladeR;if(T.k==='shoot'&&ut==='zetsugi'){p.splash=1;p.splashR=ULT.splashR;}
+    if(sd==='M'&&u.ultOn&&ultReady(u)&&ULTT[ultType(u)].kind==='atk'){const ut=ultType(u),U=ULTT[ut];p.ult=1;p.n=ultName(u);
+      p.pw*=U.pw*(u.ultS==='juugeki'?1.25:1);p.sure=U.sure&&u.ultW!=='fuantei'?1:0;p.acc+=p.sure?ULT.acc:ULTX.sousaAcc;
+      if(ut==='ichigeki'){if(T.k==='snipe')p.r+=ULT.snipeR;if(T.k==='blade')p.r+=ULT.bladeR;}
+      if(ut==='sousha'){p.r=Math.max(p.r,U.area)+(u.ultS==='hirogari'?1:0);p.arc=360;p.homing=0;p.multi=99;p.ultMulti=1;p.makikomi=u.ultW==='makikomi'?1:0;p.splash=0;p.splashR=0;}
+      if(ut==='tooate'){p.r=Math.max(p.r,U.r);p.homing=1;p.arc=Math.max(p.arc,120);}
+      if(u.ultS==='hirogari'&&ut!=='sousha'){p.multi=2;p.line=1;p.ultMulti=1;}
+      if(u.ultS==='haga')p.ultBreak=1;if(u.ultS==='fuuji')p.ultStun=1;
       if(T.ammo){const am=u.ammo==null?T.ammo:u.ammo;p.pw*=1+ULT.ammoK*Math.max(0,am-1);}}
     if(ot==='silencer'&&(T.k==='gun'||T.k==='shoot')){p.silenced=1;p.n+='（消音）';}
     out.push(p);
@@ -1546,9 +1552,9 @@ const apBonus=u=>(u.sub&&APB[u.sub]&&u.uses&&u.uses[u.sub]>0)?APB[u.sub]:0;
 // 作戦で使える行動力：ターンの初めの行動力（装填・重圧・張り込みを反映ずみ）＋選んだスキルの分
 const planAP=u=>Math.max(0,(u.cur??u.ap)+apBonus(u));
 const stanceOf=(left,u)=>left>=STK.wait?(u&&u.taboo==='guard'?'norm':'wait'):left<=STK.run?'run':'norm';
-function planStance(M,u){return stanceOf(planAP(u)-pathCost(M,u),u);}
+function planStance(M,u){if(u.forceRun)return'run';return stanceOf(planAP(u)-pathCost(M,u),u);}
 const STN2={wait:'待ち構え',norm:'ふつう',run:'無防備'};
-function autoStance(u){return stanceOf((u.apT||0)-Math.max(u.mvPlan||0,u.mvSpent||0),u);}
+function autoStance(u){if(u.forceRun)return'run';return stanceOf((u.apT||0)-Math.max(u.mvPlan||0,u.mvSpent||0),u);}
 const STN={atk:'攻め',grd:'受け',eva:'避け'};
 // 気力：技を使うと減る。ターンごとに少しだけ戻る
 const KIX={base:4,trDiv:4,regen:1};
@@ -1563,25 +1569,50 @@ function aiStance(M,side,onlyUid){
   for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
     const r=roleOf(u),hp=u.hp/u.maxhp;
     u.stance=hp<.35?'eva':(r==='A'&&hp>.5)?'atk':'grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='eva';
-    u.ultOn=(u.kg||0)>=100;
-    if(u.ultOn&&u.ultT){const ut=ultType(u);// 攻撃以外の切り札は、効く場面でだけ使う
-      if(ut==='fuuji')u.ultOn=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=4.5);
-      if(ut==='iyashi')u.ultOn=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=2.5&&o.hp<o.maxhp*.6);}}}
-// 切り札：覚悟ゲージ（0〜100）が満ちると、1回だけ武器の大技を撃てる
+    u.ultOn=ultReady(u);
+    if(u.ultOn){const ut=ultType(u),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);// 発動の切り札は、効く場面でだけ使う
+      if(ut==='saiki')u.ultOn=near&&u.hp<u.maxhp*.6;
+      if(ut==='shugo')u.ultOn=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=ULTX.shugoR&&o.hp<o.maxhp*.6)||(near&&u.hp<u.maxhp*.5);
+      if(ut==='sousha'&&u.ultW==='makikomi')u.ultOn=!M.units.some(o=>o.alive&&o!==u&&o.side===u.side&&dist(o,u)<=6);}}}
+// 切り札：覚悟ゲージ（0〜100）が満ちると撃てる（撃つと0に戻る）
 const KGX={deal:3,take:4,allyDown:40,low:30,foeMul:.5};// 自分の陣営以外は覚悟が溜まりにくい
 const kgAdd=(u,v)=>{u.kg=Math.min(100,(u.kg||0)+v*(u.side==='P'?1:KGX.foeMul)*(u.kgMul||1)*(1+(String(u.mid).startsWith('c_')?(u.sup||0)*JINX.kg:0)));};
 const ULT={pw:2.2,acc:40,ammoK:.3,snipeR:3,bladeR:.6,splashR:2};
 // 切り札の種類：効果を選び、名前は自由に付ける（シノビガミの奥義のように）
 const ULTT={
-  zetsugi:{n:'必殺の一撃',kind:'atk',d:'武器の攻撃が必中・守り無視・威力2.2倍'},
-  hani:{n:'薙ぎ払い',kind:'atk',d:'武器の攻撃が必中・守り無視になり、当てた相手の周り2マスにも威力1.5倍で届く'},
-  haga:{n:'破鎧',kind:'atk',d:'当てた怪異の妖気の鎧をすべて剥がして崩す（必中・威力1.6倍）'},
-  fushi:{n:'不死身',kind:'act',d:'そのターン、受けるダメージがすべて0になる'},
-  iyashi:{n:'癒やし',kind:'act',d:'自分と周り2マスの味方のHPを、最大HPの半分だけ回復する'},
-  fuuji:{n:'封じ',kind:'act',d:'周り4マスの相手は、そのターン動けなくなる'},
+  ichigeki:{n:'一撃',kind:'atk',pw:2.6,sure:1,d:'高火力・近距離・単体。威力2.6倍、必中・守り無視'},
+  sousha:{n:'掃射',kind:'atk',pw:1.3,sure:0,area:5,d:'中火力の範囲。射程5の範囲内の相手全員に威力1.3倍（命中+20。必中ではない）。守り無視'},
+  tooate:{n:'遠当て',kind:'atk',pw:1.4,sure:1,r:9,d:'低火力・長射程。射程9・威力1.4倍、必中・守り無視。射線がなくても届く'},
+  saiki:{n:'再起',kind:'act',d:'HPを最大の半分回復し、2ターンのあいだ攻撃+4・行動力+3'},
+  shugo:{n:'守護',kind:'act',d:'周り2マスの味方（自分も）のHPを最大の4割回復し、そのターンの被ダメージを半分に'},
 };
-const ultType=u=>ULTT[u.ultT]?u.ultT:'zetsugi';
-const ultName=u=>u.ultName||(ultType(u)==='zetsugi'&&ULTN[u.slots.M[0]])||ULTT[ultType(u)].n;// 名前がなければ：必殺の一撃は武器ごとの技名、ほかは種類の名前
+// 強み（付けたら弱みも1つ必ず付ける）。for：付けられる形（'atk'＝攻撃の形すべて、'all'＝すべて）
+const ULTS={
+  hayauchi:{n:'早撃ち',d:'覚悟80%で撃てる',for:'all'},
+  nidome:{n:'二度目',d:'撃ったあと、覚悟が半分から溜まり直す（次を早く撃てる）',for:'all'},
+  juugeki:{n:'重撃',d:'威力・回復量+25%',for:'all'},
+  hirogari:{n:'広がり',d:'範囲+1マス。単体の技は、一直線上の後ろの相手まで貫く',for:['ichigeki','sousha','tooate','shugo']},
+  haga:{n:'破鎧',d:'当てた怪異の妖気の鎧をすべて剥がして崩す',for:'atk'},
+  fuuji:{n:'封じ',d:'当てた相手は、そのターン動けない',for:'atk'},
+};
+const ULTW={
+  daisho:{n:'代償',d:'撃つとHPが最大の25%減る',for:'all'},
+  handou:{n:'反動',d:'撃った次のターンは行動力が半分で、無防備',for:'all'},
+  tame:{n:'溜め',d:'構えたターンは、その場から動けない',for:'all'},
+  fuantei:{n:'不確か',d:'必中でなくなる（命中+20だけ）',for:['ichigeki','tooate']},
+  makikomi:{n:'巻き込み',d:'範囲の味方にも当たる',for:['sousha']},
+};
+const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
+const ULTX={sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80};
+const ultNeed=u=>u.ultS==='hayauchi'?ULTX.needFast:ULTX.need;
+const ultReady=u=>(u.kg||0)>=ultNeed(u)&&(u.ultLeft==null||u.ultLeft>0);
+// 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
+function ultSpent(M,u,ev){u.kg=u.ultS==='nidome'?50:0;u.ultOn=false;if(u.ultLeft!=null)u.ultLeft--;kariAdd(u,KRX.ult,ev,'切り札');
+  if(u.ultW==='daisho'){u.hp=Math.max(1,u.hp-Math.round(u.maxhp*ULTX.daisho));ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 切り札の代償（HP-${Math.round(u.maxhp*ULTX.daisho)}）`});}
+  if(u.ultW==='handou')u.recoilT=M.turn+1;}
+const ultType=u=>ULTT[u.ultT]?u.ultT:'ichigeki';
+const ultName=u=>u.ultName||(ultType(u)==='ichigeki'&&ULTN[u.slots.M[0]])||ULTT[ultType(u)].n;// 名前がなければ：一撃は武器ごとの技名、ほかは形の名前
+const ultDesc=u=>[ULTT[ultType(u)].d,u.ultS&&ULTS[u.ultS]?'強み「'+ULTS[u.ultS].n+'」：'+ULTS[u.ultS].d:'',u.ultW&&ULTW[u.ultW]?'弱み「'+ULTW[u.ultW].n+'」：'+ULTW[u.ultW].d:''].filter(Boolean).join('／');
 const ULTN={kogetsu:'一閃',spear:'穿光',tekko:'百烈拳',hg_ast:'速射・全弾',ar_ast:'全弾掃射',sg_ast:'零距離射撃',egret:'魔弾',hound:'百追の符',meteora:'大爆符',shiki:'百鬼夜行',jugu:'血花',jusou:'禍津日',club:'鬼哭',claw:'旋風斬',wind:'天狗颪',kami:'噛み砕き'};
 // 崩し：怪異は妖気の鎧をまとう。鎧があるうちはダメージが減り、削り切ると崩れて動けなくなる
 const BRX={armorMul:.6,hitShred:2,weakShred:2.2,brokenMul:1.5,regen:.6,ultShred:3};// 切り札は鎧を無視し、大きく削る
@@ -1597,7 +1628,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   if(P.drop){a.chamOff=true;const k=slotKey(P.sd);a[k]=P.t;ev.push({k:'note',uid:a.uid,side:a.side,txt:lbl(a)+' 隠身を解いた'});}
   a.cur-=pl.cost;a.engaged=1;e.engaged=1;
   {const T=TRIG[P.t];if(T&&!P.esc&&!pl.extra){if(T.ammo){if(a.ammo==null)a.ammo=T.ammo;a.ammo--;if(P.ult)a.ammo=0;}if(T.curse&&a.hp>1)a.hp-=T.curse;if(T.stand)a.path=[];}}
-  if(P.ult){ev.push({k:'ult',uid:a.uid,side:a.side,n:P.n,e:e.uid});a.kg=0;a.ultOn=false;kariAdd(a,KRX.ult,ev,'切り札');}
+  if(P.ult&&!pl.extra){ev.push({k:'ult',uid:a.uid,side:a.side,n:P.n,e:e.uid});ultSpent(M,a,ev);}
   const kjM=has(e,'kanjou')?(a.mid==='kuga'?KJX.kugaMul:1):0,kj=kjM>0;const aw=aware(e,a),ix=has(e,'intuition')||kj,dd=dist(a,e),cov=coverOf(M,e,a,P);
   const clk=M.turn*TICKS+M.tick,hot=e.lastAtk!=null&&e.lastAtk>=clk-1;
   // ランク戦：数の有利（援護・死角のカバー・集中攻撃）
@@ -1652,7 +1683,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
     if(clingOn)acc+=15;
     hit=clamp(acc,10,95);}
   if(P.t==='egret'&&has(a,'senseSnipe'))hit=100;
-  if(P.ult)hit=100;
+  if(P.ult&&P.sure)hit=100;
   if(has(a,'sleepLearn')){a.lrnA=a.lrnA||{};a.lrnA[e.uid]=(a.lrnA[e.uid]||0)+1;}
   const r={k:'atk',a:a.uid,e:e.uid,as:a.side,t:P.t,n:P.n,kind:P.k,fa:P.fa||0,ax:a.x,ay:a.y,ex:e.x,ey:e.y,link:link||null,blind,sup:supN||0,warn:warn?1:0,foc,web:webCut,ult:P.ult?1:0,tags};
   if(reg){if(!reg.has(e.uid))reg.set(e.uid,[]);reg.get(e.uid).push({uid:a.uid,p:P});}
@@ -1715,6 +1746,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   r.d=d;if(r.r==='hit'||r.r==='break')r.r=d>0?r.r:'block';
   {const T=TRIG[P.t];if(T&&T.pin&&d>0)e.cur=Math.max(0,e.cur-T.pin);if(T&&T.backfire&&rnd()<.3){a.hp=Math.max(1,a.hp-5);ev.push({k:'note',uid:a.uid,side:a.side,txt:`${lbl(a)} 儀式が暴発した（HP-5）`});}}
   dmg.set(e.uid,(dmg.get(e.uid)||0)+d);if(d>0){e.lastHit=a.side;e.lastHitU=a.uid;}
+  if(P.ultStun&&d>0){e.cur=0;e.path=[];e.chase=null;}
   if(d>0&&d<99){kgAdd(a,d*KGX.deal);kgAdd(e,d*KGX.take);}
   const spw=(P.fa?P.spw:(P.splash?P.pw:0))*DMG,sR=P.splashR||1;
   if(spw>0){for(const o of M.units){if(!o.alive||o.side===a.side||o===e)continue;
@@ -1765,7 +1797,7 @@ let M_CUR=null;
 function stepTick(M){
   M_CUR=M;
   const ev=[],U=M.units.filter(u=>u.alive);
-  if(M.tick===0){useSkillsAtStart(M,ev);for(const u of U){u.apT=u.cur;u.mvPlan=pathCost(M,u);u.mvSpent=0;}}
+  if(M.tick===0){for(const u of U)if(u.ultOn&&ultReady(u)&&u.ultW==='tame'){u.path=[];u.chase=null;}useSkillsAtStart(M,ev);for(const u of U){u.apT=u.cur;u.mvPlan=pathCost(M,u);u.mvSpent=0;}}
   const clk=M.turn*TICKS+M.tick;
   for(const u of U){u.ghNow=null;u.decoyOn=!!u.decoy&&u.decoy>=clk+1;}
   if(M.tick===0)for(const u of U){if(!u.dmPlan||!u.dmPlan.length)continue;M.dummies=M.dummies||[];
@@ -1849,8 +1881,8 @@ function stepTick(M){
     // 捕捉人数：範囲内の別の相手にも同時に当てる（近い順）。貫く技は一直線上の相手だけ
     // 武器と同時に撃ったときは、スキルの分だけがほかの相手にも当たる
     {const mp=pl.p.multi>1?pl.p:(pl.p.fa&&pl.p.parts||[]).find(q=>q.multi>1);
-    if(mp&&!pl.p.ult&&u.alive){const e0=byId(M,pl.e),a0=Math.atan2(e0.y-u.y,e0.x-u.x);
-      const more=M.units.filter(o=>o!==e0&&o.alive&&o.side!==u.side&&canHit(M,u,mp,o,v2[u.side])&&(!mp.line||angDiff(Math.atan2(o.y-u.y,o.x-u.x),a0)<=MULX.lineAng*Math.PI/180))
+    if(mp&&(!pl.p.ult||pl.p.ultMulti)&&u.alive){const e0=byId(M,pl.e),a0=Math.atan2(e0.y-u.y,e0.x-u.x);
+      const more=M.units.filter(o=>o!==e0&&o!==u&&o.alive&&(o.side!==u.side?canHit(M,u,mp,o,v2[u.side]):(mp.makikomi&&dist(u,o)<=mp.r+1e-6&&los(M.map,u.x,u.y,o.x,o.y)))&&(!mp.line||angDiff(Math.atan2(o.y-u.y,o.x-u.x),a0)<=MULX.lineAng*Math.PI/180))
         .sort((x,y)=>dist(u,x)-dist(u,y)).slice(0,mp.multi-1);
       for(const o of more)doAttack(M,u,{p:mp,e:o.uid,cost:0,extra:1},ev,dmg,null,mp.line?'貫通':'同時');}}}
   for(const[tid,list]of reg){const ids=new Set(list.map(l=>l.uid));if(ids.size<2)continue;
@@ -1961,6 +1993,7 @@ function startTurn(M){
   if(M.turn===1)for(const u of M.units)if(u.alive&&u.firstAp)u.cur+=u.firstAp;
   for(const u of M.units){if(u.f%2)u.f=(u.f+1)%8;if(u.f2!=null&&u.f2%2)u.f2=(u.f2+1)%8;}
   for(const u of M.units){if(u.tmp){for(const[k,v]of u.tmp)u[k]-=v;u.tmp=null;}}
+  for(const u of M.units)if(u.alive&&u.saikiT===M.turn){u.atk+=ULTX.saikiAtk;u.tmp=(u.tmp||[]).concat([['atk',ULTX.saikiAtk]]);u.saikiBoost=1;}
   for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){const from=u.side;u.side=b.to;u.f2=u.f;u.atk=Math.max(1,u.atk-BETX.hes);
     // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
     for(const o of M.units)if(o.alive&&o.side===from){o.kg=100;o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}if(b.fn)b.fn(M,u);if(!b.quiet)(M.notices=M.notices||[]).push({mid:u.portMid||u.mid,name:u.name,sub:b.sub,text:b.msg||'……悪いな'});}}
@@ -1971,6 +2004,7 @@ function startTurn(M){
   for(const u of M.units){if(!u.alive)continue;u.mvSpent=0;u.mvPlan=0;u.apT=u.ap;if(M.pve)u.stance='wait';if(!u.stance)u.stance='grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='atk';if(u.ki==null)u.ki=kiMax(u);else if(M.turn>1)u.ki=Math.min(kiMax(u),u.ki+KIX.regen);
     const W=TRIG[u.slots.M[0]];u.reloading=0;if(W&&W.ammo){if(u.ammo==null)u.ammo=W.ammo;if(u.ammo<=0){u.ammo=W.ammo;u.cur=Math.max(0,u.cur-AMX.reload);u.reloading=1;}}}
   for(const u of M.units){if(!u.alive)continue;if(u.stunNow)u.cur=0;}
+  for(const u of M.units){if(!u.alive)continue;if(u.saikiBoost){u.cur+=ULTX.saikiAp;u.saikiBoost=0;}u.forceRun=u.recoilT===M.turn?1:0;if(u.forceRun)u.cur=Math.floor(u.cur/2);}
   for(const u of M.units){if(!u.alive)continue;u.leadNow=0;if(u.leadW){u.cur=Math.max(0,u.cur-u.leadW);u.leadNow=u.leadW;u.leadW=0;}}
   for(const sd of sidesOf(M))remember(M,sd,sideVision(M,sd));
 }
@@ -2824,8 +2858,8 @@ function renderCard(){
   <div class="apline">行動力 <b>${pAP}</b>${pAP!==u.ap?` <span class="${pAP<u.ap?'neg':'pos'}">（${[u.reloading?'装填-'+AMX.reload:'',u.leadNow?'重圧-'+u.leadNow:'',apBonus(u)?(REFN[u.sub]||TRIG[u.sub].n)+'+'+apBonus(u):'',M.turn===1&&u.firstAp?'張り込み+'+u.firstAp:''].filter(Boolean).join('・')||'ふだんは'+u.ap}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 残り <b class="${left<2?'neg':''}">${left}</b>${left<0?' <span class="neg">足りない：途中で止まる</span>':''}${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div><p class="note sksel">${u.sub&&sC.includes(u.sub)?`<b>${REFN[u.sub]||TRIG[u.sub].n}</b>（このターンに使う）：${trigDesc(u,u.sub)}`:'スキルは、選んだターンだけ使う。'}</p><details class="skd"><summary>スキルの効果を見る</summary>${sC.map(t=>`<p class="note"><b>${REFN[t]||TRIG[t].n}</b>：${trigDesc(u,t)}</p>`).join('')}</details>`:''}
-  ${(()=>{const k=Math.round(u.kg||0),ready=k>=100,n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'}</small></button></div></div>`;})()}
-  ${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ULTT[ultType(u)].d}</p>`:''}
+  ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)<100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
+  ${u.taboo?`<p class="note warnt">禁忌：${TABOO[u.taboo].n}（${TABOO[u.taboo].d}）</p>`:''}${u.ultT?`<p class="note">切り札「${esc(ultName(u))}」：${ultDesc(u)}</p>`:''}
   ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
   <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘ごとの回数制（使ったターンに1減る）':''}</p>
@@ -2850,7 +2884,7 @@ function renderCard(){
     u[slot]=t;
     if(t==='cham')ui.msg='隠身術の間はもう片方の手も使えません';
     fixActive(u);ui.touched[u.uid]=1;renderCard();renderChips();draw();};
-  if($('#uUlt'))$('#uUlt').onclick=()=>{if((u.kg||0)<100)return;u.ultOn=!u.ultOn;sfx('ui');ui.touched[u.uid]=1;renderCard();draw();};
+  if($('#uUlt'))$('#uUlt').onclick=()=>{if(!ultReady(u))return;u.ultOn=!u.ultOn;sfx('ui');ui.touched[u.uid]=1;renderCard();draw();};
   for(const b of el.querySelectorAll('[data-stc]'))b.onclick=()=>{u.stance=b.dataset.stc;ui.touched[u.uid]=1;renderCard();renderChips();};
   for(const b of el.querySelectorAll('.stance button'))b.onclick=()=>{
     const st=b.dataset.st;
@@ -3384,7 +3418,7 @@ function drawUnitAt(ctx,u,px,py,cs,o){
   ctx.globalAlpha=o.alpha!=null?o.alpha:(isCham(u)?.55:1);
   const a=fAng(u.f);ctx.beginPath();ctx.moveTo(px+Math.cos(a)*(r+cs*.2),py+Math.sin(a)*(r+cs*.2));ctx.lineTo(px+Math.cos(a+.5)*r*.95,py+Math.sin(a+.5)*r*.95);ctx.lineTo(px+Math.cos(a-.5)*r*.95,py+Math.sin(a-.5)*r*.95);ctx.closePath();ctx.fillStyle=col;ctx.fill();
   // 切り札が使えるときは金色に脈打つ
-  if((u.kg||0)>=100&&u.alive){const t=fxNow()/260;ctx.strokeStyle=`rgba(255,210,74,${.55+.4*Math.sin(t)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,r+cs*.22,0,Math.PI*2);ctx.stroke();}
+  if(ultReady(u)&&u.alive){const t=fxNow()/260;ctx.strokeStyle=`rgba(255,210,74,${.55+.4*Math.sin(t)})`;ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,r+cs*.22,0,Math.PI*2);ctx.stroke();}
   ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
   if(!drawFace(ctx,u,px,py,r*.82)){ctx.fillStyle='#0d141e';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${Math.round(cs*.42)}px ${fn('body')}`;ctx.fillText(u.s,px,py+cs*.01);}
   if(isAct(u,'bag')){ctx.setLineDash([2,2]);ctx.strokeStyle='rgba(13,20,30,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,r*.82,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
@@ -3678,7 +3712,7 @@ const DEF_BUILD={
 };
 const SURN=['朝霧','神崎','柊','鳴瀬','九条','真柴','氷室','藤代','月岡','宵崎','黒瀬','白鷺'],GIVN=['蓮','透','葵','灯','湊','凛','慧','澪','朔','紬','玄','冴'];
 function newChar(aff,port){aff=aff||'kyuka';const b=DEF_BUILD[aff];
-  return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,sub:b.sub,p:Object.assign({},b.p),w:b.w,sk:b.sk.slice(),ult:{t:'zetsugi',n:''},fam:{t:'beast',n:''},rank:0,unlW:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
+  return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,sub:b.sub,p:Object.assign({},b.p),w:b.w,sk:b.sk.slice(),ult:{t:'ichigeki',n:''},fam:{t:'beast',n:''},rank:0,unlW:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
 function randomChar(){const affs=Object.keys(AFF),aff=affs[Math.floor(Math.random()*affs.length)];
   const c=newChar(aff,PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]);
   const sn=SURN[Math.floor(Math.random()*SURN.length)],gn=GIVN[Math.floor(Math.random()*GIVN.length)];c.name=sn+' '+gn;c.s=[...gn][0];
@@ -3696,6 +3730,7 @@ function charWarn(c){const w=[];
   for(const k of keiSkills(c))if(!(c.kei&&KEI[c.kei[k]]))w.push(`${SKILL[k].n}の系統を選んでください`);
   if(!c.name)w.push('名前を入れてください');
   if(!c.w||!TRIG[c.w])w.push('武器を選んでください');
+  if(c.ult&&c.ult.s&&!c.ult.w)w.push('切り札：強みを付けたら、弱みも1つ選んでください');
   if(c.sk.length>slotsOf(c))w.push(`スキルは${slotsOf(c)}つまでです`);
   return w;}
 const skTag=k=>{const s=SKILL[k];return s.type==='P'?'常時':(s.type==='X'?'攻撃':'発動')+`・${s.uses}回`+(s.jutsu?'・術':'');};
@@ -3802,11 +3837,15 @@ function renderOffice(){
     ${skPanel}
     <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SKILL[k].n}</b>（${skTag(k)}）：${SKILL[k].d}</p>${SKILL[k].kei?keiPick(c,k):''}`).join('')}</div></div>`;
   // 切り札：効果を選び、自分で名前を付ける（いつでも無料で変えられる）
-  if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
-  h+=`<div class="card"><div class="row"><b class="grow">切り札</b><span class="note">覚悟が満ちたら1回</span></div>
-    <div class="ultsel">${Object.entries(ULTT).map(([k,x])=>`<button type="button" class="wbtn" data-ult="${k}" aria-pressed="${c.ult.t===k}"><b>${x.n}<small class="note">${x.kind==='atk'?'（武器で撃つ）':'（そのターンの初めに発動）'}</small></b><span class="note">${x.d}</span></button>`).join('')}</div>
-    <label class="f">切り札の名前（自由に付けられる）<input id="oUltN" class="tin" maxlength="12" autocomplete="off" placeholder="${esc((c.ult.t==='zetsugi'&&ULTN[c.w])||ULTT[c.ult.t].n)}" value="${esc(c.ult.n)}"></label>
-    <p class="note">戦闘では「${esc(c.ult.n||(c.ult.t==='zetsugi'&&ULTN[c.w])||ULTT[c.ult.t].n)}」とカットインで叫ぶ。種類と名前はいつでも変えられる。</p></div>`;
+  if(!c.ult||!ULTT[c.ult.t])c.ult={t:'ichigeki',n:''};
+  {const U=c.ult,dn=(U.t==='ichigeki'&&ULTN[c.w])||ULTT[U.t].n,okS=Object.keys(ULTS).filter(k=>ultFits(ULTS[k],U.t)),okW=Object.keys(ULTW).filter(k=>ultFits(ULTW[k],U.t));
+  h+=`<div class="card"><div class="row"><b class="grow">切り札</b><span class="note">覚悟が満ちるたびに撃てる</span></div>
+    <p class="sl">形</p><div class="ultsel">${Object.entries(ULTT).map(([k,x])=>`<button type="button" class="wbtn" data-ult="${k}" aria-pressed="${U.t===k}"><b>${x.n}<small class="note">${x.kind==='atk'?'（武器で撃つ）':'（ターンの初めに発動）'}</small></b><span class="note">${x.d}</span></button>`).join('')}</div>
+    <p class="sl">強み（付けたら、弱みも1つ付ける）</p><div class="tchips"><button type="button" class="tchip" data-ults="" aria-pressed="${!U.s}">なし</button>${okS.map(k=>`<button type="button" class="tchip" data-ults="${k}" aria-pressed="${U.s===k}">${ULTS[k].n}</button>`).join('')}</div>${U.s&&ULTS[U.s]?`<p class="note">${ULTS[U.s].d}</p>`:''}
+    <p class="sl">弱み</p><div class="tchips"><button type="button" class="tchip" data-ultw="" aria-pressed="${!U.w}">なし</button>${okW.map(k=>`<button type="button" class="tchip" data-ultw="${k}" aria-pressed="${U.w===k}">${ULTW[k].n}</button>`).join('')}</div>${U.w&&ULTW[U.w]?`<p class="note">${ULTW[U.w].d}</p>`:''}
+    ${U.s&&!U.w?'<p class="note warnt">強みを付けたら、弱みも1つ選んでください</p>':''}
+    <label class="f">切り札の名前（自由に付けられる）<input id="oUltN" class="tin" maxlength="12" autocomplete="off" placeholder="${esc(dn)}" value="${esc(U.n)}"></label>
+    <p class="note">戦闘では「${esc(U.n||dn)}」とカットインで叫ぶ。形・強み・弱み・名前はいつでも変えられる。</p></div>`;}
   // 式神（式神札を持つか、祀りの家）：名前と型
   if(c.w==='shiki'||c.sub==='matsuri'){if(!c.fam||!FAMT[c.fam.t])c.fam={t:'beast',n:''};const kind=c.sub==='matsuri'?'神の使い':'式神';
     h+=`<div class="card"><div class="row"><b class="grow">${kind}</b><span class="note">戦闘中に「召喚」で1回呼べる</span></div>
@@ -3832,7 +3871,9 @@ function renderOffice(){
   for(const b of B.querySelectorAll('[data-kei]'))b.onclick=()=>{const[k,x]=b.dataset.kei.split(':');c.kei=c.kei||{};c.kei[k]=x;sfx('ui');renderOffice();};
   for(const b of B.querySelectorAll('[data-famt]'))b.onclick=()=>{c.fam.t=b.dataset.famt;sfx('ui');renderOffice();};
   if($('#oFamN'))$('#oFamN').oninput=e=>{c.fam.n=e.target.value.trim();};
-  for(const b of B.querySelectorAll('[data-ult]'))b.onclick=()=>{c.ult.t=b.dataset.ult;sfx('ui');renderOffice();};
+  for(const b of B.querySelectorAll('[data-ult]'))b.onclick=()=>{c.ult.t=b.dataset.ult;if(c.ult.s&&!ultFits(ULTS[c.ult.s],c.ult.t))c.ult.s='';if(c.ult.w&&!ultFits(ULTW[c.ult.w],c.ult.t))c.ult.w='';sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
+  for(const b of B.querySelectorAll('[data-ults]'))b.onclick=()=>{c.ult.s=b.dataset.ults;sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
+  for(const b of B.querySelectorAll('[data-ultw]'))b.onclick=()=>{c.ult.w=b.dataset.ultw;sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
   $('#oUltN').oninput=e=>{c.ult.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-unl]'))b.onclick=()=>{if(c.exp<XP.eq)return;c.exp-=XP.eq;c.unlW=[...(c.unlW||[]),b.dataset.unl];oMsg(`${TRIG[b.dataset.unl].n}を習得（保存で確定）`);renderOffice();};
   for(const b of B.querySelectorAll('[data-skv]'))b.onclick=()=>{OF.skSel=OF.skSel===b.dataset.skv?null:b.dataset.skv;sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);const p=B.querySelector('.skpanel');if(p&&OF.skSel)p.scrollIntoView({block:'nearest',behavior:'smooth'});};
@@ -5087,7 +5128,7 @@ function showNotices(M){fxLoop();const list=[];const B=M.barks||{};
   if(G.scn&&!M.startBark&&M.bkey==='main'&&G.scn.req)list.push({mid:G.scn.pcMid,name:'土地神の声',sub:'神の頼み（務め）',main:REQ[G.scn.req].n,side:'P'});
   if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(M.units.some(u=>u.mid===l[0]))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
-    const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&(pc.kg||0)>=100&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
+    const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&ultReady(pc)&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
   for(const n of(M.notices||[]))list.push({mid:n.mid,name:n.name,sub:n.sub||'刃をこちらに向けた',main:n.text,side:n.side||'G',big:n.big??1,snd:n.snd||'roar'});
   M.notices=[];playCuts(list);}
 // 戦闘の結果：成功・失敗・ロスト、経験点
@@ -5464,7 +5505,7 @@ const GLOSS=[
     ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える回数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。'],
     ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
     ['式神・召喚','式神札を持つ人と祀りの家は、戦闘中に「召喚」で式神（祀りの家は神の使い）を1体、隣のマスに呼び出せる（1戦闘に1回）。名前と型（獣・鳥・盾）は名簿で決める。呼び出した式神は、あなたが動かす。'],
-    ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を1回だけ使える。切り札の種類と名前は名簿で決める。'],
+    ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を使える（使うと0に戻り、また溜まれば使える）。切り札は名簿で、形（一撃・掃射・遠当て・再起・守護）と、強み・弱み（強みを付けたら弱みも1つ）と、名前を決める。'],
     ['妖気の鎧・崩し','怪異がまとう鎧。鎧があるうちはダメージが減る。削り切ると「崩し」になり、少しのあいだ動けず、大きなダメージを受ける。'],
     ['弱点','怪異が嫌う攻撃の種類（刃物・術・銃など）。調査で分かると、その攻撃で鎧が大きく削れる。'],
     ['親玉・本性','その戦いの親玉を倒すと勝ち。親玉はHPが半分を切ると「本性」を現して強くなる。'],
