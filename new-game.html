@@ -298,6 +298,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .fchead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fchead .btn{margin-left:auto}
 .fctk{display:inline-block;min-width:1.6em;margin-right:6px;padding:0 4px;border-radius:8px;background:#2a3346;color:#fff;text-align:center;font-weight:700}
 .fc-o b{color:#ffb38a}.fc-e b{color:#ff8aa0}
+.pcpick[disabled]{opacity:.45;cursor:not-allowed}.lockt{color:var(--warn)}
 .hitpv{border-left:3px solid var(--warn);padding:2px 8px;margin:6px 0}
 .hitpv b{font-size:12.5px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
@@ -3623,7 +3624,14 @@ const PN=Object.fromEntries(MK_P.map(x=>[x[0],x[1]]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const portSrc=k=>'images/'+k+'.png';
 const chars=()=>loadCustomStore().chars;
-function putChar(c){const st=loadCustomStore();const i=st.chars.findIndex(x=>x.id===c.id);if(i>=0)st.chars[i]=c;else st.chars.push(c);const ok=saveCustomStore(st);registerCustom();return ok;}
+// 名簿の上限：生きているキャラは CHX.max 人まで（いっぱいなら引退させて空ける）。ロストしたキャラは新しい順に CHX.lost 人まで名前を残す
+const CHX={max:12,lost:20};
+const aliveCount=()=>chars().filter(c=>!c.lost).length;
+function putChar(c){const st=loadCustomStore();const i=st.chars.findIndex(x=>x.id===c.id);
+  if(i>=0)st.chars[i]=c;else{if(st.chars.filter(x=>!x.lost).length>=CHX.max)return'full';st.chars.push(c);}
+  const lost=st.chars.filter(x=>x.lost).sort((a,b)=>(b.lostAt||0)-(a.lostAt||0));if(lost.length>CHX.lost){const drop=new Set(lost.slice(CHX.lost).map(x=>x.id));st.chars=st.chars.filter(x=>!drop.has(x.id));}
+  const ok=saveCustomStore(st);registerCustom();return ok;}
+const FULLMSG=`名簿がいっぱいです（生きているキャラクターは${CHX.max}人まで）。名簿で誰かを引退させると、空きができます`;
 const wPool=c=>[...new Set([...AFF[c.aff].w,...(c.unlW||[])])];
 const allW=()=>[...new Set(Object.values(AFF).flatMap(a=>a.w))];
 const pCostXP=k=>XP.param;
@@ -3666,9 +3674,9 @@ const skTag=k=>{const s=SKILL[k];return s.type==='P'?'常時':(s.type==='X'?'攻
 /* ---- ホーム ---- */
 function initHub(){
   const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.length-alive.length;
-  $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}人${lost?`（ロスト ${lost}人）`:''}`:'まずは名簿でキャラクターを作りましょう';
+  $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}／${CHX.max}人${lost?`（ロスト ${lost}人）`:''}`:'まずは名簿でキャラクターを作りましょう';
   $('#hScn').onclick=()=>openScnList();$('#hOffice').onclick=()=>openOffice();
-  $('#hQuick').onclick=()=>{const c=randomChar();putChar(c);startScenario(SCENARIOS[0].id,c.id);};
+  $('#hQuick').onclick=()=>{const c=randomChar(),r=putChar(c);if(r==='full'){alert(FULLMSG);return;}startScenario(SCENARIOS[0].id,c.id);};
   $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">武器：${a.w.map(t=>TRIG[t].n).join('・')}　下位流派：${Object.values(a.subs).map(s=>s.n).join('・')}</span></div>`).join('');
 }
 
@@ -3699,7 +3707,7 @@ function renderOffice(){
     Fo.innerHTML='<button type="button" class="btn grow" id="oHome">ホームへ</button>';
     $('#oHome').onclick=()=>{show('home');initHub();};
     $('#oNew').onclick=()=>{OF={mode:'new',c:newChar('kyuka',PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]),msg:''};renderOffice();};
-    $('#oRand').onclick=()=>{const c=randomChar();putChar(c);OF.msg=`${c.name}（${AFF[c.aff].n}）を作りました`;renderOffice();};
+    $('#oRand').onclick=()=>{const c=randomChar(),r=putChar(c);OF.msg=r==='full'?FULLMSG:`${c.name}（${AFF[c.aff].n}）を作りました`;renderOffice();};
     $('#oCodex').onclick=()=>{OF={mode:'codex',c:null,msg:''};renderOffice();};
     for(const b of B.querySelectorAll('.cbtn'))b.onclick=()=>{const c=chars().find(x=>x.id===b.dataset.id);OF={mode:'view',c:JSON.parse(JSON.stringify(c)),msg:''};renderOffice();};
     return;}
@@ -3780,7 +3788,7 @@ function renderOffice(){
   if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（名簿から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
   $('#oSave').onclick=()=>{const w=charWarn(c);if(isNew&&tot>XP.createCap)w.push(`能力の合計が${XP.createCap}を超えています`);if(w.length){oMsg(w[0]);return;}
     if(!c.s)c.s=[...c.name.replace(/\s/g,'')].slice(-1).join('');delete c._sT;
-    if(!putChar(c)){oMsg('この端末に保存できませんでした');return;}
+    {const r=putChar(c);if(r==='full'){oMsg(FULLMSG);return;}if(!r){oMsg('この端末に保存できませんでした');return;}}
     OF={mode:'list',c:null,msg:isNew?`${c.name}を名簿に登録しました`:'保存しました'};renderOffice();};
 }
 
@@ -4825,17 +4833,21 @@ SCENARIOS.push({
 
 /* ---- シナリオの選択 ---- */
 // 編：つながった物語の流れ。別の流れを足すときは、新しい名前の編にする（「単発」は1話で完結する話）
-const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。第1話から順に遊ぶと、話のつながりが分かる。','単発':'1話で完結する話。どのキャラクターでも、気軽に遊べる。'};
+const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
+// 遊べるかどうか：同じシナリオはキャラ1人につき1回まで。編の話は、前の話を遊んでから（達成でも失敗でもよい）。中断した回は数えない
+function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
+  if((S.arc||'単発')!=='単発'){const L=SCENARIOS.filter(x=>x.arc===S.arc),i=L.indexOf(S);if(i>0&&!h[L[i-1].id])return(L[i-1].n.split('　')[0]||'前の話')+'がまだ';}
+  return'';}
 const scnTitle=S=>`${S.arc||'単発'}　${S.n}`;
 function openScnList(){
   show('scn');const alive=chars().filter(c=>!c.lost);
   const arcs=[...new Set(SCENARIOS.map(S=>S.arc||'単発'))];
   $('#scList').innerHTML=arcs.map(a=>`<div class="archead"><b>${a}</b><span class="note">${ARCS[a]||''}</span></div>`+SCENARIOS.filter(S=>(S.arc||'単発')===a).map(S=>`<div class="card"><div class="row"><b class="grow">${S.n}</b><span class="tag">${S.type}</span><span class="tag">危険度 ${S.diff}</span></div>
     <p class="note">${S.d}</p><p class="note">目標：${S.goal}</p>
-    ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map((c,i)=>`<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${i===0}"><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${AFF[c.aff].n}${isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`).join('')}</div></div>
-    <button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')).join('')+
-    '<p class="note">シナリオは、どれから遊んでもよい。</p>';
-  for(const b of document.querySelectorAll('.pcpick'))b.onclick=()=>{for(const x of document.querySelectorAll(`.pcpick[data-s="${b.dataset.s}"]`))x.setAttribute('aria-pressed',x===b);};
+    ${alive.length?(()=>{const ok=alive.filter(c=>!scnLock(S,c)),first=ok[0];return `<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.map(c=>{const lk=scnLock(S,c);return `<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${c===first}"${lk?' disabled':''}><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${lk?`<b class="lockt">${lk}</b>`:AFF[c.aff].n}${!lk&&isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`;}).join('')}</div></div>
+    ${first?`<button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note">いま連れていけるキャラクターがいない。</p>`}`;})():`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn" id="scToOffice">名簿へ</button>`}</div>`).join('')).join('')+
+    '<p class="note">同じシナリオに行けるのは、キャラクター1人につき1回。編の話は、第1話から順に（失敗しても次へ進める）。</p>';
+  for(const b of document.querySelectorAll('.pcpick'))b.onclick=()=>{if(b.disabled)return;for(const x of document.querySelectorAll(`.pcpick[data-s="${b.dataset.s}"]`))x.setAttribute('aria-pressed',x===b);};
   for(const b of document.querySelectorAll('[data-go]'))b.onclick=()=>{const p=document.querySelector(`.pcpick[data-s="${b.dataset.go}"][aria-pressed="true"]`);if(p)startScenario(b.dataset.go,p.dataset.id);};
   if($('#scToOffice'))$('#scToOffice').onclick=()=>openOffice();
   $('#scBack').onclick=()=>{show('home');initHub();};
@@ -4850,7 +4862,7 @@ const fallenList=()=>{try{const a=JSON.parse(localStorage.getItem(FKEY)||'[]');r
 const fallenSave=a=>{try{localStorage.setItem(FKEY,JSON.stringify(a));}catch(e){}};
 const kariBar=n=>'●'.repeat(n)+'○'.repeat(Math.max(0,KRX.max-n))+`（${n}／${KRX.max}）`;
 function startScenario(sid,cid){
-  const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c)return;
+  const S=SCENARIOS.find(x=>x.id===sid),c=chars().find(x=>x.id===cid);if(!S||!c||scnLock(S,c))return;
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
   G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));if(S.startBond)G.scn.bond+=S.startBond(G.scn);
