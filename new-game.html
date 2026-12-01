@@ -318,6 +318,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
       <div class="kicker">現代伝奇・戦術TRPG</div>
       <h1>夜境<em>奇譚</em></h1>
       <p class="note">現代の街に入り込んだ怪異。いくつもの勢力が、同じ夜に同じ獲物を狙う。</p>
+      <button type="button" class="btn sm" id="hSnd"></button>
     </div>
     <img class="heroimg" src="images/yk_oni.png" alt="">
   </div>
@@ -380,7 +381,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <div class="kicker" id="stKick"></div>
   <div class="vn bg-street" id="stStage" role="button" aria-label="タップで次へ"><img id="stImg" alt=""><div class="vnbox"><b id="stWho"></b><div id="stText"></div><span class="vnnext" aria-hidden="true">▼</span></div></div>
   <div id="stCh" class="stch"></div>
-  <div class="row vnctl"><button type="button" class="btn sm" id="stAuto" aria-pressed="false">オート</button><button type="button" class="btn sm" id="stSkipB">早送り</button><button type="button" class="btn sm" id="stLog">ログ</button><span class="grow"></span><button type="button" class="btn sm" id="stQuit">中断</button></div>
+  <div class="row vnctl"><button type="button" class="btn sm" id="stAuto" aria-pressed="false">オート</button><button type="button" class="btn sm" id="stSkipB">早送り</button><button type="button" class="btn sm" id="stLog">ログ</button><span class="grow"></span><button type="button" class="btn sm" id="stSnd"></button><button type="button" class="btn sm" id="stQuit">中断</button></div>
   <div class="card" id="stLogBox" hidden></div>
 </section>
 
@@ -2425,7 +2426,7 @@ const $=s=>document.querySelector(s);
 const LKEY='wtsim-league-v1';
 function saveLeague(){try{if(G.L)localStorage.setItem(LKEY,JSON.stringify(G.L));else localStorage.removeItem(LKEY);}catch(e){}}
 function loadLeague(){try{const s=localStorage.getItem(LKEY);return s?JSON.parse(s):null;}catch(e){return null;}}
-function show(id){G.scr=id;for(const s of document.querySelectorAll('#app > .scr'))s.hidden=s.id!=='scr-'+id;window.scrollTo(0,0);}
+function show(id){G.scr=id;for(const s of document.querySelectorAll('#app > .scr'))s.hidden=s.id!=='scr-'+id;window.scrollTo(0,0);try{musScene(id);}catch(e){}}
 function segInit(id,key,cb){
   const el=$(id);
   const sync=()=>{for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',String(String(G.cfg[key])===b.dataset.v));};
@@ -2889,7 +2890,7 @@ const TEMPO={hit:460,hitF:200,move:200,moveF:90,idle:15,idleF:5};
 function runTicks(){
   const M=G.M;if(!M||M.phase!=='exec')return;
   if(M.tick>=TICKS||!anyAction(M)){finishTurn();return;}
-  const ev=stepTick(M);recFrame(M,ev,false);ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');remember(M,'P',ui.vis);
+  const ev=stepTick(M);recFrame(M,ev,false);if(ev.some(e=>e.k==='phase')){M.phasedBoss=1;musPlay('boss');}ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');remember(M,'P',ui.vis);
   try{logEvents(ev);renderHud();}catch(er){console.error(er);}// 表示の失敗で戦闘が止まらないように
   const big=ev.some(e=>e.k!=='mv'),dur=big?(ui.speed>1?TEMPO.hitF:TEMPO.hit):ev.length?(ui.speed>1?TEMPO.moveF:TEMPO.move):(ui.speed>1?TEMPO.idleF:TEMPO.idle);
   playCuts(cutsFrom(M,ev,'pre'),()=>animate(ev,dur,()=>playCuts(cutsFrom(M,ev,'post'),runTicks)));
@@ -3143,7 +3144,75 @@ const SOUNDS={
   skill:(c,t)=>{tn(c,t,'sine',1320,1760,.12,.14);tn(c,t+.06,'sine',1980,2200,.14,.1);},// スキルが効いた：短く澄んだ2音
 };
 function sfx(n,delay){if(!SFX.on||!SOUNDS[n])return;const c=ac();if(!c)return;try{SOUNDS[n](c,c.currentTime+(delay||0));}catch(e){}}
-document.addEventListener('pointerdown',()=>{if(SFX.on)ac();},{once:true});
+document.addEventListener('pointerdown',()=>{if(SFX.on){ac();musKick();}});
+
+/* ---- BGM と環境音：外部の音源を使わず、ブラウザの中で合成する ----
+   都節（みやこぶし）音階の和の響き。場面ごとに曲を切り替える（会話・調査・戦闘・親玉・ホーム）。
+   環境音は無音にしない（桜井流）：雨・雪の風・夜の街・部屋。戦闘中は控えめに */
+const MUSX={bgm:.17,amb:.13,battle:.13,fade:.9,look:.3,tick:60};
+// 曲：bpm（8分音符で刻む）、和音の根音（小節ごと）、旋律の出やすさ、太鼓・低音の型
+const TRK={
+  home:{bpm:58,roots:[0,-4,-2,-5],mel:.18,pad:1},
+  story:{bpm:66,roots:[0,-4,-7,-2],mel:.32,pad:1},
+  hub:{bpm:80,roots:[0,0,-4,-2],mel:.22,pad:1,tick:1},
+  battle:{bpm:104,roots:[0,0,-2,-4],mel:.26,pad:.6,drum:[1,0,0,1,0,0,1,0],bass:[0,0,7,0,5,0,7,8]},
+  boss:{bpm:116,roots:[0,1,0,-1],mel:.3,pad:.7,drum:[1,0,1,0,1,0,1,1],bass:[0,0,1,0,0,0,1,-1],tense:1},
+};
+const MSC=[0,1,5,7,8,12,13,17,19,20];// 都節：D Eb G A Bb（半音）
+const MUS={cur:null,want:null,amb:null,ambWant:null,timer:null,next:0,step:0,ambN:[],last:5};
+const mf=n=>146.83*Math.pow(2,n/12);// D3 からの半音
+function musBus(){const c=ac();if(!c)return null;if(!MUS.bus){MUS.bus=c.createGain();MUS.bus.gain.value=0;MUS.bus.connect(SFX.master);MUS.ambBus=c.createGain();MUS.ambBus.gain.value=0;MUS.ambBus.connect(SFX.master);
+    MUS.dl=c.createDelay(1);MUS.dl.delayTime.value=.34;const fb=c.createGain();fb.gain.value=.33;const wet=c.createGain();wet.gain.value=.35;MUS.dl.connect(fb);fb.connect(MUS.dl);MUS.dl.connect(wet);wet.connect(MUS.bus);}return c;}
+// 音色
+function mVoice(c,t,f,dur,type,vol,atk,rel,toDelay){const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);g.gain.exponentialRampToValueAtTime(.0005,t+atk+dur+rel);
+  o.connect(g);g.connect(MUS.bus);if(toDelay)g.connect(MUS.dl);o.start(t);o.stop(t+atk+dur+rel+.05);}
+function mPluck(c,t,n,vol){const f=mf(n);mVoice(c,t,f,.05,'triangle',vol,.004,1.3,1);mVoice(c,t,f*2,.02,'sine',vol*.35,.003,.5,0);}// 琴のような撥弦
+function mPad(c,t,n,dur,vol){for(const[k,d]of[[0,-4],[7,4],[12,0]]){const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();o.type='sawtooth';o.frequency.value=mf(n+k-12);o.detune.value=d;f.type='lowpass';f.frequency.value=520;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+dur*.35);g.gain.linearRampToValueAtTime(0,t+dur*1.05);o.connect(f);f.connect(g);g.connect(MUS.bus);o.start(t);o.stop(t+dur*1.1);}}
+function mTaiko(c,t,vol){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(42,t+.35);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+.45);o.connect(g);g.connect(MUS.bus);o.start(t);o.stop(t+.5);
+  const s=c.createBufferSource(),fl=c.createBiquadFilter(),g2=c.createGain();s.buffer=nbuf(c);fl.type='lowpass';fl.frequency.value=900;g2.gain.setValueAtTime(vol*.35,t);g2.gain.exponentialRampToValueAtTime(.0005,t+.08);s.connect(fl);fl.connect(g2);g2.connect(MUS.bus);s.start(t);s.stop(t+.1);}
+function mTick(c,t,vol){const s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=nbuf(c);fl.type='highpass';fl.frequency.value=5000;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+.04);s.connect(fl);fl.connect(g);g.connect(MUS.bus);s.start(t);s.stop(t+.06);}
+// 1つの8分音符ぶんを鳴らす
+function musStep(c,T,i,t){const sp=60/T.bpm/2,bar=Math.floor(i/8)%T.roots.length,r=T.roots[bar],b=i%8;
+  if(b===0&&T.pad)mPad(c,t,r+(T.tense&&bar%2?1:0),sp*8,.05*T.pad);
+  if(T.drum&&T.drum[b])mTaiko(c,t,b===0?.5:.32);
+  if(T.bass&&(b%2===0)){const n=r+T.bass[b]-12;mVoice(c,t,mf(n),sp*1.2,'triangle',.16,.01,.15,0);}
+  if(T.tick&&b%2===0)mTick(c,t,.05);
+  if(Math.random()<T.mel){let k=MUS.last+Math.round((Math.random()-.5)*3);k=clamp(k,0,MSC.length-1);MUS.last=k;mPluck(c,t,MSC[k]+r*0+12,.11+(b===0?.04:0));}}
+function musLoop(){const c=SFX.ctx;if(!c||!MUS.cur||!SFX.on)return;const T=TRK[MUS.cur],sp=60/T.bpm/2;if(MUS.next<c.currentTime)MUS.next=c.currentTime+.05;
+  while(MUS.next<c.currentTime+MUSX.look){try{musStep(c,T,MUS.step,MUS.next);}catch(e){}MUS.next+=sp;MUS.step++;}}
+// 曲を切り替える（ゆっくり入れ替える）
+function musPlay(name){MUS.want=name;if(!SFX.on)return;const c=musBus();if(!c)return;if(MUS.cur===name&&MUS.timer)return;
+  const vol=name==='battle'||name==='boss'?MUSX.battle:MUSX.bgm,g=MUS.bus.gain,now=c.currentTime;
+  g.cancelScheduledValues(now);g.setValueAtTime(g.value,now);g.linearRampToValueAtTime(0,now+(MUS.cur?MUSX.fade*.5:0.01));
+  clearTimeout(MUS.sw);MUS.sw=setTimeout(()=>{MUS.cur=name;MUS.step=0;MUS.next=0;const t=c.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.linearRampToValueAtTime(vol,t+MUSX.fade);
+    if(!MUS.timer)MUS.timer=setInterval(musLoop,MUSX.tick);},MUS.cur?MUSX.fade*500:10);}
+// 環境音：雨・雪の風・夜の街・部屋
+function ambBuf(c){if(!MUS.nb){const b=c.createBuffer(1,c.sampleRate*4,c.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;last=(last+.02*w)/1.02;d[i]=w*.6+last*3;}MUS.nb=b;}return MUS.nb;}
+function ambPlay(kind){MUS.ambWant=kind;if(!SFX.on)return;const c=musBus();if(!c||MUS.amb===kind)return;MUS.amb=kind;const now=c.currentTime,g=MUS.ambBus.gain;
+  for(const n of MUS.ambN){try{n.g.gain.cancelScheduledValues(now);n.g.gain.setValueAtTime(n.g.gain.value,now);n.g.gain.linearRampToValueAtTime(0,now+1);n.s.stop(now+1.1);}catch(e){}}MUS.ambN=[];
+  g.cancelScheduledValues(now);g.setValueAtTime(MUSX.amb,now);if(!kind)return;
+  const layer=(type,freq,q,vol,lfo)=>{const s=c.createBufferSource(),f=c.createBiquadFilter(),lg=c.createGain();s.buffer=ambBuf(c);s.loop=true;s.loopStart=Math.random();f.type=type;f.frequency.value=freq;f.Q.value=q;
+    lg.gain.setValueAtTime(0,now);lg.gain.linearRampToValueAtTime(vol,now+1.5);s.connect(f);f.connect(lg);lg.connect(MUS.ambBus);
+    if(lfo){const o=c.createOscillator(),og=c.createGain();o.frequency.value=lfo;og.gain.value=vol*.6;o.connect(og);og.connect(lg.gain);o.start(now);MUS.ambN.push({s:o,g:og});}
+    s.start(now,Math.random()*3);MUS.ambN.push({s,g:lg});};
+  if(kind==='rain'){layer('bandpass',1800,.4,.55);layer('lowpass',350,.7,.35);}
+  else if(kind==='snow'){layer('lowpass',420,1.2,.5,.08);layer('bandpass',900,2,.12,.13);}
+  else if(kind==='city'){layer('lowpass',160,.7,.5);layer('bandpass',700,3,.05,.05);}
+  else if(kind==='room'){layer('lowpass',260,.5,.22);}}
+function musStop(){clearInterval(MUS.timer);MUS.timer=null;MUS.cur=null;MUS.amb=null;const c=SFX.ctx;if(!c||!MUS.bus)return;const now=c.currentTime;
+  for(const b of[MUS.bus,MUS.ambBus]){b.gain.cancelScheduledValues(now);b.gain.setValueAtTime(b.gain.value,now);b.gain.linearRampToValueAtTime(0,now+.3);}
+  setTimeout(()=>{for(const n of MUS.ambN){try{n.s.stop();}catch(e){}}MUS.ambN=[];},400);}
+// 最初のタップ（ブラウザは触るまで音を出せない）で、いまの場面の音を鳴らし始める
+function musKick(){if(!SFX.on)return;if(MUS.want&&!MUS.timer)musPlay(MUS.want);if(MUS.ambWant!=null&&MUS.amb!==MUS.ambWant)ambPlay(MUS.ambWant);}
+// 場面ごとの曲と環境音
+const WEATHER_AMB={storm:'rain',kitsune:'rain',snow:'snow',sunny:'city'};
+function musScene(id){
+  if(id==='battle'){const M=G.M;if(!M)return;musPlay(M.phasedBoss?'boss':'battle');ambPlay(WEATHER_AMB[M.weather]||'city');return;}
+  if(id==='story'){const S=G.scn&&SCENARIOS.find(x=>x.id===G.scn.sid);musPlay('story');ambPlay((S&&S.amb)||'rain');return;}
+  musPlay('home');ambPlay('rain');}
+function sndSync(){for(const id of['bSfx','stSnd','hSnd']){const b=$('#'+id);if(b)b.textContent=SFX.on?'音：オン':'音：オフ';}}
+function sndToggle(){SFX.on=!SFX.on;localStorage.setItem('yakyo-sfx',SFX.on?'1':'0');sndSync();if(SFX.on){sfx('ui');musScene(G.scr);}else musStop();}
 
 /* ================= 描画 ================= */
 let FN=null;function fn(k){if(!FN){const cs=getComputedStyle(document.documentElement);FN={num:cs.getPropertyValue('--font-num'),body:cs.getPropertyValue('--font-body')};}return FN[k];}
@@ -4652,7 +4721,7 @@ const BONDY={guard:2,betray:1};// 絆がこれ以上で雪乃がかばう／こ�
 const canSaveY=R=>!!(R.confessed&&R.nameOk);
 const pcAff=R=>{const c=(R.charObj)||chars().find(x=>x.id===R.cid);return c?c.aff:'';};
 SCENARIOS.push({
-  id:'ex2',arc:'単発',n:'雪の降る銭湯',type:'対立型（単発）',diff:'★★☆',
+  id:'ex2',arc:'単発',n:'雪の降る銭湯',type:'対立型（単発）',diff:'★★☆',amb:'snow',
   d:'八月なのに、雪が降った。銭湯「月の湯」のまわりでだけ。互助会の世話役・源三から、かくまっている娘を守ってほしいと頼まれる。……対策室の鷲尾が、銭湯を囲んでいるという。',
   goal:'銭湯を襲う雪の怪異を鎮める。源三が戦場にいれば、源三を守る',
   hubText:'日付が変わる前に',
@@ -4815,6 +4884,7 @@ function storyRun(){
   }
 }
 function showLine(it){
+  if(MUS.want==='hub')musPlay('story');
   const R=G.scn,S=scnDef(),txt=it.t.replace(/\{pc\}/g,R.pcName),who=it.w?CAST[it.w]:null;
   if(it.w&&PROFILE[it.w]&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
     if(!R.skip){const img=$('#stImg');img.src=who.img(it.f);img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
@@ -4911,7 +4981,7 @@ function placeZones(M,Z,ids,seed){
 }
 function startScnBattle(key,next){
   const R=G.scn;R.next=next;G.M=buildScnMatch(R,key);recInit(G.M);
-  ui.sel=null;ui.touched={};$('#log').innerHTML='';show('battle');enterPlan();
+  ui.sel=null;ui.touched={};$('#log').innerHTML='';show('battle');try{musScene('battle');}catch(e){}enterPlan();
 }
 // 作戦開始のたびに：開戦の掛け合い・チュートリアルの助言（相棒が教えてくれる）・裏切り
 function showNotices(M){fxLoop();const list=[];const B=M.barks||{};
@@ -5254,7 +5324,7 @@ Object.assign(PROFILE.oni,{notes:[...PROFILE.oni.notes,{id:'oni_core',t:'胸の�
 Object.assign(PROFILE.washio,{notes:[...PROFILE.washio.notes,{id:'washio_order',t:'第三班への命令は「民間人の排除を優先」。怪異よりも、目撃者を消すことを急いでいる。'}]});
 function hoList(R){return HOS[R.sid]||[];}
 function hoAvail(R,h){return !(R.ho&&R.ho[h.id])&&(h.req||[]).every(id=>R.hoOk&&R.hoOk[id]);}
-function showHoHub(it){
+function showHoHub(it){musPlay('hub');
   const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
   $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
   $('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}、できることは <b class="num" style="color:var(--warn)">${R.hoLeft}</b> つ。何を調べる？`;
@@ -5321,7 +5391,7 @@ function bindBattle(){
 }
 function start(){
   G.cfg.timer=0;G.cfg.lvl=1;registerCustom();renderGloss();initHub();bindBattle();bindStory();show('home');
-  const sb=$('#bSfx'),syn=()=>{sb.textContent=SFX.on?'音：オン':'音：オフ';};syn();sb.onclick=()=>{SFX.on=!SFX.on;localStorage.setItem('yakyo-sfx',SFX.on?'1':'0');syn();if(SFX.on)sfx('ui');};
+  for(const id of['bSfx','stSnd','hSnd']){const b=$('#'+id);if(b)b.onclick=sndToggle;}sndSync();
 }
 start();
 window.__ng={AIX,SK,TRIG,AFF,MEM,SCENARIOS,simScn,buildScnMatch,randomChar,G,ui};
