@@ -3714,7 +3714,8 @@ function histCard(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
   return`<details class="card histc"><summary><b>これまでの物語</b><span class="note">（${list.length}話）</span></summary>${list.map(S=>{const h=H[S.id],L=h.last||{},X=HTX[S.id]||{p:'',f:()=>[]};
     const lines=X.f(L).filter(Boolean);if(L.bond!=null&&X.p)lines.push(`${X.p}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
     if(L.ho&&L.ho.length)lines.push(`開けた手がかり：${L.ho.map(id=>hoN(S.id,id)).join('・')}`);if(L.rescued)lines.push('倒れて、運び出された（重傷）');
-    return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('')}</details>`;}
+    return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('')}
+    ${(()=>{const W=worldOf({hist:H}),met=Object.keys(WORLD).filter(k=>W[k]!=='none'&&WORLD[k].t[W[k]]);return met.length?`<div class="histrow"><b>この世界の人々</b>${met.map(k=>`<p class="note">・<b>${WORLD[k].n}</b>：${WORLD[k].t[W[k]]}</p>`).join('')}</div>`:'';})()}</details>`;}
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
 function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
@@ -4403,7 +4404,7 @@ const BOND4={seal:1};// 打ち明けず（宵宮②）絆がこれ以下なら�
 const ARRIVE4=[
   ['npc_narumi',3,'……待たせたな。灯の礼だ。手を貸す',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['npc_shirasagi',5,'古地図、持ってきました。……今度は、わたしも戦います',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'……呼んだな。俺の番号に',R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard||R.callOk],
+  ['tai_washio',4,'……呼んだな。俺の番号に',R=>worldOf(R).washio==='trust'||R.callOk],
 ];
 const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
 SCENARIOS.push({
@@ -4540,7 +4541,7 @@ const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4')
 const ARRIVE5=[
   ['npc_narumi',3,'……灯を返してくれた礼だ。最後まで付き合う',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['npc_shirasagi',4,'湊のことは……もう、いいんです。あの子を止めましょう',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'……俺の番号は、まだ有効だ',R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard],
+  ['tai_washio',4,'……俺の番号は、まだ有効だ',R=>worldOf(R).washio==='trust'],
 ];
 SCENARIOS.push({
   id:'ep5',arc:'灯籠編',n:'第5話　送り火',type:'最終話',diff:'★★★',
@@ -4879,6 +4880,11 @@ const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の�
 // 遊べるかどうか：同じシナリオはキャラ1人につき1回まで。編の話は、前の話を遊んでから（達成でも失敗でもよい）。中断した回は数えない
 function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
   if((S.arc||'単発')!=='単発'){const L=SCENARIOS.filter(x=>x.arc===S.arc),i=L.indexOf(S);if(i>0&&!h[L[i-1].id])return(L[i-1].n.split('　')[0]||'前の話')+'がまだ';}
+  // 時期：era='before:編' はその編を始める前のキャラだけ、'after:編' はその編を終えたキャラだけ
+  if(S.era){const[w,arc]=S.era.split(':'),L=SCENARIOS.filter(x=>x.arc===arc);
+    if(w==='before'&&L.some(x=>h[x.id]))return arc+'の前の話';if(w==='after'&&L.length&&!h[L[L.length-1].id])return arc+'を終えてから';}
+  // シナリオごとの条件：need(世界の状態, キャラ) が理由を返したら行けない
+  if(S.need){const r=S.need(worldOf({hist:h}),c);if(r)return r;}
   return'';}
 const scnTitle=S=>`${S.arc||'単発'}　${S.n}`;
 function openScnList(){
@@ -4906,6 +4912,22 @@ const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
 const played=(R,sid)=>!!(R.hist&&R.hist[sid]);
 const cleared=(R,sid)=>!!(R.hist&&R.hist[sid]&&R.hist[sid].clears>0);
 const lastOf=(R,sid)=>(R.hist&&R.hist[sid]&&R.hist[sid].last)||{};
+/* ---- 世界の状態：キャラごとに分かれた世界で、枠の人物がいまどうなっているか ----
+   台本はフラグを直接読まず、worldOf(R).人物 で分ける。'none'＝まだ会っていない。
+   人物を足したら WORLD に、状態の決め方（f）と言葉（t）を書く */
+const WORLD={
+  narumi:{n:'鳴海 衛',f:R=>!played(R,'ep1')?'none':lastOf(R,'ep1').betrayed?'cult':'ally',t:{ally:'味方。灯を取り戻した',cult:'黒百合の側にいる（第1話で裏切った）'}},
+  suzu:{n:'すず',f:R=>!(played(R,'ep1')||played(R,'ep2')||played(R,'ep4'))?'none':lastOf(R,'ep2').suzuLeft&&!played(R,'ep4')?'left':'office',t:{office:'宵宮調査事務所の情報屋',left:'第2話で去ったまま、戻っていない'}},
+  shirasagi:{n:'白鷺 栞',f:R=>!played(R,'ep3')?'none':lastOf(R,'ep3').shiraLeft?'left':'ally',t:{ally:'民俗学研究会。味方',left:'灯籠の封を解いて去った'}},
+  yoimiya:{n:'宵宮 蒼一郎',f:R=>{if(!played(R,'ep1'))return'none';if(played(R,'ep5')&&lastOf(R,'ep5').win)return'office';return{ally:'office',sealed:'sleep',taken:'taken'}[yoiState(R)]||'office';},t:{office:'事務所の所長',sleep:'灯籠の封になり、眠ったまま',taken:'黒百合の側に連れて行かれた'}},
+  kuroyuri:{n:'黒百合',f:R=>!['ep3','ep4','ep5'].some(x=>played(R,x))?'none':!played(R,'ep5')?'active':lastOf(R,'ep5').saved?'saved':lastOf(R,'ep5').win?'gone':'free',t:{active:'灯籠を壊して回っている',saved:'百合として救われた',gone:'光になって消えた',free:'境を開いたまま、どこかにいる'}},
+  tamamo:{n:'玉藻前',f:R=>!played(R,'ep2')?'none':lastOf(R,'ep2').win?'gone':'free',t:{gone:'異界へ帰った',free:'まだ灯守市のどこかにいる'}},
+  washio:{n:'鷲尾 剛',f:R=>{const b=Math.max(lastOf(R,'ex1').washioBond||0,lastOf(R,'ex2').deal?BONDW.guard:0);return b>=BONDW.guard?'trust':anyPlayedAll(R)?'known':'none';},t:{trust:'背中を預け合った。個人の番号を知っている',known:'顔見知り（対策室の班長）'}},
+  yukino:{n:'卯月 雪乃',f:R=>{if(!played(R,'ex2'))return'none';const l=lastOf(R,'ex2');return l.yukiGo?'friend':l.yukiStay||l.win?'sento':'gone';},t:{sento:'月の湯の二階で暮らしている',friend:'「雪が降ったら、それが合図」――あなたを頼りにしている',gone:'姉と一緒に、氷の霧の向こうへ消えた'}},
+  genzo:{n:'月岡 源三',f:R=>played(R,'ex2')?'known':'none',t:{known:'互助会の世話役。月の湯の主人'}},
+};
+const anyPlayedAll=R=>SCENARIOS.some(S=>played(R,S.id));
+function worldOf(R){const o={};for(const k in WORLD){try{o[k]=WORLD[k].f(R);}catch(e){o[k]='none';}}return o;}
 const FKEY='yakyo-fallen-v1';
 const fallenList=()=>{try{const a=JSON.parse(localStorage.getItem(FKEY)||'[]');return Array.isArray(a)?a:[];}catch(e){return[];}};
 const fallenSave=a=>{try{localStorage.setItem(FKEY,JSON.stringify(a));}catch(e){}};
