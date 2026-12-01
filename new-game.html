@@ -1628,7 +1628,7 @@ const ULTN={kogetsu:'一閃',spear:'穿光',tekko:'百烈拳',hg_ast:'速射・�
 const BRX={armorMul:.6,hitShred:2,weakShred:2.2,brokenMul:1.5,regen:.6,ultShred:3};// 切り札は鎧を無視し、大きく削る
 const ARMOR={kai_oni:34,kai_kamaitachi:12,kai_tengu:12,kai_nekomata:12};
 // 首魁の変身：HPが半分を切ると本性を現す
-const PHX={at:.5,atk:3,ap:2};
+const PHX={at:.5,atk:5,ap:3,heal:.35,roarR:2.5,roarHit:.12};// 本性：HP半分で。攻撃+5・行動力+3・最大HPの35%回復・鎧が戻る・周り2.5マスの相手に最大HPの12%（倒れはしない）
 // 怪異の弱点：調べて分かっていれば、自分の陣営の攻撃がその種類で強くなる
 function weakMul(M,a,e,P){const W=M.weak;if(!W||!W.known||a.side!=='P'||!W.mids.includes(e.mid))return 1;return W.kinds.includes(P.k)?W.mul:1;}
 function doAttack(M,a,pl,ev,dmg,reg,link){
@@ -1920,7 +1920,9 @@ function stepTick(M){
       else if(a.side==='P')ev.push({k:'note',uid:a.uid,side:'P',txt:`${lbl(a)} 気配の◇は${d.by==='fox'?'狐の幻':'囮'}だった`});}
     M.dummies=keep;}
   for(const u of U){if(!u.alive||u.mid!==M.boss||u.phased||u.hp>u.maxhp*PHX.at)continue;
-    u.phased=1;u.atk+=PHX.atk;u.ap+=PHX.ap;u.cur+=PHX.ap;if(u.armorMax){u.armor=u.armorMax;u.broken=0;u.stunNow=0;}u.name=u.name.replace('（親玉）','')+'（本性）';ev.push({k:'phase',uid:u.uid,side:u.side});if(M.onPhase)M.onPhase(M,u,ev);}
+    u.phased=1;u.atk+=PHX.atk;u.ap+=PHX.ap;u.cur+=PHX.ap;u.phHeal=Math.min(u.maxhp-u.hp,Math.round(u.maxhp*PHX.heal));u.hp+=u.phHeal;if(u.armorMax){u.armor=u.armorMax;u.broken=0;u.stunNow=0;}u.name=u.name.replace('（親玉）','')+'（本性）';ev.push({k:'phase',uid:u.uid,side:u.side});if(M.onPhase)M.onPhase(M,u,ev);
+    if(u.alive&&!u.calm)for(const o of U){if(!o.alive||o.side===u.side||o.pending||Math.hypot(o.x-u.x,o.y-u.y)>PHX.roarR)continue;const d=Math.min(o.hp-1,Math.round(o.maxhp*PHX.roarHit));if(d<=0)continue;o.hp-=d;o.lastHit=u.side;o.lastHitU=u.uid;
+      ev.push({k:'atk',a:u.uid,e:o.uid,as:u.side,t:'claw',n:'本性の咆哮',kind:'blade',ax:u.x,ay:u.y,ex:o.x,ey:o.y,r:'hit',d,splash:1});}}
   M.tick++;
   return ev;
 }
@@ -3914,7 +3916,7 @@ SCENARIOS.push({
     const sz=M.units.find(u=>u.mid==='npc_suzu');if(sz){sz.maxhp+=BOND2.hp;sz.hp=sz.maxhp;}if(R.suzuConf&&sz&&pc){sz.guardFor=pc.uid;sz.kg=BOND.startKg;}
     // 玉藻が本性（九尾）を現したとき：打ち明けたすずは説得し、迷ったままのすずは去る
     M.onPhase=(M,u)=>{u.portMid='kai_kyubi';u.name='九尾の狐';const s2=M.units.find(x=>x.mid==='npc_suzu'&&x.alive);
-      if(R.suzuConf&&s2){u.atk-=PHX.atk;u.ap-=PHX.ap;u.cur=Math.max(0,u.cur-PHX.ap);if(u.armorMax)u.armor=Math.round(u.armorMax*.3);
+      if(R.suzuConf&&s2){u.atk-=PHX.atk;u.ap-=PHX.ap;u.cur=Math.max(0,u.cur-PHX.ap);u.hp=Math.max(1,u.hp-(u.phHeal||0));u.calm=1;if(u.armorMax)u.armor=Math.round(u.armorMax*.3);
         (M.notices=M.notices||[]).push({mid:'npc_suzu',name:'すず',sub:'玉藻に呼びかけた',text:'玉藻、もうやめて！　あんたが帰りたい場所は、そんなとこじゃないでしょ！',side:'P',big:1,snd:'fu'});}
       else if(s2&&R.bond<=BOND2.leave)leaveBattle(M,s2,'戦場を去った','ごめん。あたしには、無理だ');};},
   after(M,R,key){if(key!=='main')return;const L=M.lantern;
@@ -5151,7 +5153,7 @@ function buildScnMatch(R,key,o){
   addFamiliars(M);
   addContract(M);
   for(const u of M.units)if(u.alive&&u.pk&&u.pk.jinbo)for(const o of M.units)if(o.side===u.side)o.kg=(o.kg||0)+10;
-  M.pve=1;for(const u of M.units){u.slots.S=u.slots.S.filter(t=>!HIDE_T.includes(t));if(HIDE_T.includes(u.sub))u.sub=null;if(u.side!=='P'){u.atk+=SCNX.foe;u.tr+=SCNX.foe;}}
+  M.pve=1;for(const u of M.units){u.slots.S=u.slots.S.filter(t=>!HIDE_T.includes(t));if(HIDE_T.includes(u.sub))u.sub=null;if(u.side!=='P'&&!/^tai_in/.test(u.mid)){u.atk+=SCNX.foe;u.tr+=SCNX.foe;}}
   const pc=M.units.find(u=>u.mid===R.pcMid);
   if(B.weather==='kitsune'){M.foxSide=ids.includes('kai')?RW_SIDES[ids.indexOf('kai')]:null;M.foxFake=true;M.foxSeed=o.seed||7;}
   if(B.escape){M.escape=1;M.goalText='目標：若者たちを、上の出口まで逃がす';const es=M.units.filter(u=>B.escape.includes(u.mid)),foes=M.units.filter(u=>u.side!=='P');
