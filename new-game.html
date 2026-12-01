@@ -46,6 +46,7 @@ select{font:inherit;font-size:15px;color:var(--text);background:var(--panel2);bo
 .seg button:first-child{border-left:0}
 .seg button[aria-pressed="true"]{background:var(--own);color:#1b0b04;font-weight:700}
 .btn{font:inherit;font-weight:700;font-size:15px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;cursor:pointer}
+.btn.danger{border-color:var(--bad);color:var(--bad)}
 .btn.pri{background:var(--own);border-color:var(--own);color:#1b0b04}
 .btn.sm{padding:7px 10px;font-size:13px}
 .btn:disabled{opacity:.45}
@@ -377,6 +378,9 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <summary>所属の一覧</summary>
     <div id="hAff" class="afflist"></div>
   </details>
+  <details class="card"><summary>データの管理</summary>
+    <p class="note">この端末に保存されている、キャラクター・人物録・遊び方の既読・見返しの記録を、すべて消して最初からにする。元には戻せない。（音のオン・オフは残る）</p>
+    <button type="button" class="btn danger" id="hReset">全部リセットする</button></details>
   <p class="foot">立ち絵：ななみゆき</p>
 </section>
 
@@ -3771,6 +3775,11 @@ function initHub(){
   const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.length-alive.length;
   $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}／${CHX.max}人${lost?`（ロスト ${lost}人）`:''}`:'まずは名簿でキャラクターを作りましょう';
   $('#hScn').onclick=()=>openScnList();$('#hOffice').onclick=()=>openOffice();
+  // 全リセット：2回確かめてから、この端末の記録を消す
+  $('#hReset').onclick=()=>{const n=chars().length;if(!confirm(`この端末の記録をすべて消します（キャラクター${n}人・人物録・既読・見返し）。元には戻せません。よろしいですか？`))return;
+    if(prompt('本当に消す場合は「リセット」と入力してください')!=='リセット'){alert('リセットはやめました');return;}
+    for(const k of[CKEY,CODEX_KEY,FKEY,TUTKEY,RKEY,LKEY])try{localStorage.removeItem(k);}catch(e){}
+    alert('リセットしました。最初から始まります');location.reload();};
   $('#hQuick').onclick=()=>{const c=randomChar(),r=putChar(c);if(r==='full'){alert(FULLMSG);return;}startScenario(SCENARIOS[0].id,c.id);};
   $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">武器：${a.w.map(t=>TRIG[t].n).join('・')}　下位流派：${Object.values(a.subs).map(s=>s.n).join('・')}</span></div>`).join('');
 }
