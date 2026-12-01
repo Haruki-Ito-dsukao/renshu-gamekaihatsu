@@ -1450,6 +1450,7 @@ function profiles(u){
       if(ut==='tooate'){p.r=Math.max(p.r,U.r);p.homing=1;p.arc=Math.max(p.arc,120);}
       if(u.ultS==='hirogari'&&ut!=='sousha'){p.multi=2;p.line=1;p.ultMulti=1;}
       if(u.ultS==='haga')p.ultBreak=1;if(u.ultS==='fuuji')p.ultStun=1;
+      if(u.ultW==='tegen'){p.pw*=ULTX.tegenPw;p.r=Math.max(1.5,p.r-1);}
       if(T.ammo){const am=u.ammo==null?T.ammo:u.ammo;p.pw*=1+ULT.ammoK*Math.max(0,am-1);}}
     if(ot==='silencer'&&(T.k==='gun'||T.k==='shoot')){p.silenced=1;p.n+='（消音）';}
     out.push(p);
@@ -1615,6 +1616,7 @@ const ULTW={
   tame:{n:'溜め',d:'構えたターンは、その場から動けない',for:'all'},
   fuantei:{n:'不確か',d:'必中でなくなる（命中+20だけ）',for:['ichigeki','tooate']},
   makikomi:{n:'巻き込み',d:'範囲の味方にも当たる',for:['sousha']},
+  tegen:{n:'手加減',d:'威力-15%・射程-1（近接は1.5より短くならない）',for:'atk'},
   omoi:{n:'重い覚悟',d:'撃つのに必要な覚悟が+30（130%で撃てる）',for:'all'},
 };
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
@@ -1628,7 +1630,7 @@ const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
 for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.png';}
 const kpDef=c=>{const L=(KPS[c.sub]||KPS.k_akuma).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
-const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80,heavy:30};
+const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80,heavy:30,tegenPw:.85};
 const ultNeed=u=>(u.ultS==='hayauchi'?ULTX.needFast:ULTX.need)+(u.ultW==='omoi'?ULTX.heavy:0);
 const ultReady=u=>(u.kg||0)>=ultNeed(u)&&(u.ultLeft==null||u.ultLeft>0);
 // 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
