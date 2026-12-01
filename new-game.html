@@ -311,6 +311,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .fctk{display:inline-block;min-width:1.6em;margin-right:6px;padding:0 4px;border-radius:8px;background:#2a3346;color:#fff;text-align:center;font-weight:700}
 .fc-o b{color:#ffb38a}.fc-e b{color:#ff8aa0}
 .pcpick[disabled]{opacity:.45;cursor:not-allowed}.lockt{color:var(--warn)}
+.tchip.cur{outline:2px solid var(--warn);outline-offset:1px}.tchip.cant{opacity:.55}
+.skpanel{border-left:3px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--panel2);border-radius:0 8px 8px 0}.skpanel p{margin:2px 0}
 .hitpv{border-left:3px solid var(--warn);padding:2px 8px;margin:6px 0}
 .hitpv b{font-size:12.5px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
@@ -3751,11 +3753,18 @@ function renderOffice(){
   const pool=skillPool(c);
   const grp=(cat,title)=>{const ks=pool.filter(k=>SKILL[k].cat===cat);return `<p class="sl">${title}</p><div class="tchips">${ks.map(k=>{const s=SKILL[k],has=c.sk.includes(k),uses=skillUses(k,c.p.sp,skillMods(c));
     const tag=s.type==='P'?'常時':`${s.type==='X'?'攻撃':'発動'}・${uses}回${s.jutsu?'・術':''}`;
-    if(isNew)return `<button type="button" class="tchip sk${s.type}" data-s="${k}" aria-pressed="${has}" title="${s.d}">${s.n}<small>${tag}</small></button>`;
-    return has?`<button type="button" class="tchip on sk${s.type}" data-forget="${k}" title="タップで忘れる">${s.n}<small>${tag}</small></button>`:`<button type="button" class="tchip sk${s.type}" data-s="${k}"${c.exp<skillCost(k)||c.sk.length>=slots?' disabled':''}>${s.n}<small>${skillCost(k)}点・${tag}</small></button>`;}).join('')}</div>`;};
+    // タップは「効果を見る」だけ。覚える・忘れるは下の説明のボタンで
+    const cant=!isNew&&!has&&(c.exp<skillCost(k)||c.sk.length>=slots);
+    return `<button type="button" class="tchip sk${s.type}${has?' on':''}${OF.skSel===k?' cur':''}${cant?' cant':''}" data-skv="${k}" aria-pressed="${has}">${s.n}<small>${isNew||has?tag:skillCost(k)+'点・'+tag}</small></button>`;}).join('')}</div>`;};
+  // 選んだスキルの説明と、覚える・忘れるボタン
+  const skPanel=(()=>{const k=OF.skSel;if(!k||!pool.includes(k))return'<div class="skpanel"><p class="note">スキルをタップすると、ここに効果が出る。</p></div>';const s=SKILL[k],has=c.sk.includes(k),cost=skillCost(k);
+    let btn='';if(isNew)btn=has?`<button type="button" class="btn" id="skAct">外す</button>`:`<button type="button" class="btn pri" id="skAct"${c.sk.length>=slots?' disabled':''}>選ぶ</button>${c.sk.length>=slots?`<span class="note">スキルは${slots}つまで</span>`:''}`;
+    else btn=has?`<button type="button" class="btn" id="skAct">忘れる（経験点は戻らない）</button>`:`<button type="button" class="btn pri" id="skAct"${c.exp<cost||c.sk.length>=slots?' disabled':''}>覚える（${cost}点）</button>${c.sk.length>=slots?'<span class="note warnt">枠がいっぱい（昇格で増える）</span>':c.exp<cost?`<span class="note warnt">経験点が足りない（あと${cost-c.exp}点）</span>`:''}`;
+    return `<div class="skpanel"><p><b>${s.n}</b>（${skTag(k)}${isNew?'':`・${cost}点`}）${has?'<span class="tag">覚えている</span>':''}</p><p class="note">${s.d}</p><div class="row">${btn}</div></div>`;})();
   h+=`<div class="card"><div class="row"><b class="grow">スキル</b><span class="num">${c.sk.length}／${slots}枠（${rankName(c)}）</span></div>
-    <p class="note">${isNew?`作成時は${slots}つまで選べる。`:`汎用は${skillCost('ganken')}点・流派は${skillCost('seiatsu')}点・下位流派は${skillCost('iai')}点で覚えられる（枠は階級で増える。覚えたスキルをタップすると忘れる）。`}「発動」「攻撃」は1戦闘ごとの回数制。「攻撃」は武器と同時に撃つ。</p>
+    <p class="note">${isNew?`作成時は${slots}つまで選べる。`:`汎用は${skillCost('ganken')}点・流派は${skillCost('seiatsu')}点・下位流派は${skillCost('iai')}点で覚えられる（枠は階級で増える）。`}スキルをタップすると効果が見られる。「発動」「攻撃」は1戦闘ごとの回数制。「攻撃」は武器と同時に撃つ。</p>
     ${grp('gen','汎用')}${grp('aff','流派：'+a.n)}${grp('sub','下位流派：'+(a.subs[c.sub]?a.subs[c.sub].n:''))}
+    ${skPanel}
     <div class="skdesc">${c.sk.map(k=>`<p class="note"><b>${SKILL[k].n}</b>（${skTag(k)}）：${SKILL[k].d}</p>${SKILL[k].kei?keiPick(c,k):''}`).join('')}</div></div>`;
   // 切り札：効果を選び、自分で名前を付ける（いつでも無料で変えられる）
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'zetsugi',n:''};
@@ -3791,11 +3800,12 @@ function renderOffice(){
   for(const b of B.querySelectorAll('[data-ult]'))b.onclick=()=>{c.ult.t=b.dataset.ult;sfx('ui');renderOffice();};
   $('#oUltN').oninput=e=>{c.ult.n=e.target.value.trim();};
   for(const b of B.querySelectorAll('[data-unl]'))b.onclick=()=>{if(c.exp<XP.eq)return;c.exp-=XP.eq;c.unlW=[...(c.unlW||[]),b.dataset.unl];oMsg(`${TRIG[b.dataset.unl].n}を習得（保存で確定）`);renderOffice();};
-  for(const b of B.querySelectorAll('[data-s]'))b.onclick=()=>{const k=b.dataset.s;
-    if(isNew){if(c.sk.includes(k))c.sk=c.sk.filter(x=>x!==k);else if(c.sk.length<slots)c.sk.push(k);else{oMsg(`スキルは${slots}つまでです`);return;}}
+  for(const b of B.querySelectorAll('[data-skv]'))b.onclick=()=>{OF.skSel=OF.skSel===b.dataset.skv?null:b.dataset.skv;sfx('ui');const y=window.scrollY;renderOffice();window.scrollTo(0,y);const p=B.querySelector('.skpanel');if(p&&OF.skSel)p.scrollIntoView({block:'nearest',behavior:'smooth'});};
+  if($('#skAct'))$('#skAct').onclick=()=>{const k=OF.skSel,has=c.sk.includes(k),y=window.scrollY;
+    if(isNew){if(has)c.sk=c.sk.filter(x=>x!==k);else if(c.sk.length<slots)c.sk.push(k);else{oMsg(`スキルは${slots}つまでです`);return;}}
+    else if(has){if(!confirm(`${SKILL[k].n}を忘れます（経験点は戻りません）`))return;c.sk=c.sk.filter(x=>x!==k);if(c.kei)delete c.kei[k];}
     else{const cost=skillCost(k);if(c.exp<cost||c.sk.length>=slots)return;c.sk.push(k);c.exp-=cost;oMsg(`${SKILL[k].n}を覚えた（保存で確定）`);}
-    renderOffice();};
-  for(const b of B.querySelectorAll('[data-forget]'))b.onclick=()=>{const k=b.dataset.forget;if(!confirm(`${SKILL[k].n}を忘れます（経験点は戻りません）`))return;c.sk=c.sk.filter(x=>x!==k);if(c.kei)delete c.kei[k];renderOffice();};
+    renderOffice();window.scrollTo(0,y);};
   $('#oCancel').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};
   if($('#oDel'))$('#oDel').onclick=()=>{if(!confirm(`${c.name}を引退させます（名簿から消えます）。よろしいですか？`))return;const st=loadCustomStore();st.chars=st.chars.filter(x=>x.id!==c.id);saveCustomStore(st);registerCustom();OF={mode:'list',c:null,msg:'引退させました'};renderOffice();};
   $('#oSave').onclick=()=>{const w=charWarn(c);if(isNew&&tot>XP.createCap)w.push(`能力の合計が${XP.createCap}を超えています`);if(w.length){oMsg(w[0]);return;}
