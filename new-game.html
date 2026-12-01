@@ -313,6 +313,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .pcpick[disabled]{opacity:.45;cursor:not-allowed}.lockt{color:var(--warn)}
 .tchip.cur{outline:2px solid var(--warn);outline-offset:1px}.tchip.cant{opacity:.55}
 .skpanel{border-left:3px solid var(--warn);padding:6px 10px;margin:8px 0;background:var(--panel2);border-radius:0 8px 8px 0}.skpanel p{margin:2px 0}
+.histc summary{cursor:pointer}.histrow{border-top:1px solid var(--line);padding:6px 0}.histrow p{margin:2px 0}.tag.ok{color:#9ad6a0}.tag.ng{color:var(--warn)}
 .hitpv{border-left:3px solid var(--warn);padding:2px 8px;margin:6px 0}
 .hitpv b{font-size:12.5px}
 .ultsel{display:grid;gap:6px;margin:6px 0}
@@ -3696,6 +3697,24 @@ function initHub(){
 
 /* ---- 名簿（キャラクターの保管・成長） ---- */
 let OF={mode:'list',c:null,msg:''};
+/* ---- キャラごとの「これまでの物語」：c.hist の記録を、ふつうの言葉で振り返る ----
+   シナリオを足したら、HTX に相棒の名前と、記録（histFlags）の読み方を書く */
+const HTX={
+  ep1:{p:'鳴海',f:L=>[L.betrayed==null?'':L.betrayed?'鳴海に裏切られた':'鳴海は、最後まで隣で戦った',L.confessed&&'鳴海から、妹をめぐる取引のことを打ち明けられた']},
+  ep2:{p:'すず',f:L=>[L.suzuLeft?'すずは、玉藻が本性を現したときに去った':'すずは、最後まで一緒にいた',L.suzuConf&&'すずから、玉藻との三百年前の話を聞いた',L.groomGo&&'花婿の誠を、狐の嫁入りに見送った',L.groomStay&&'花婿の誠を、引き止めた',L.lanternBroken&&'商店街の灯籠が壊された']},
+  ep3:{p:'白鷺',f:L=>[L.shiraLeft?'白鷺は、灯籠の封を解いて去った':'白鷺は、最後まで一緒にいた',L.shiraConf&&'白鷺から、黒い服の少女との取引を打ち明けられた',L.kuonLost&&'久遠を守れなかった']},
+  ep4:{p:'宵宮',f:L=>[L.yoiSealed&&'宵宮が、自分の身を灯籠の封にした',L.lilyName&&'黒百合の本当の名前――百合を知った',L.lanternBroken&&'地下の灯籠が壊され、宵宮が連れて行かれた']},
+  ep5:{p:'',f:L=>[L.saved?'黒百合――百合を、救った':L.win?'黒百合は、契約の代償で光になって消えた':'',L.lanternBroken&&'最後の灯籠が壊された']},
+  ex1:{p:'鷲尾',f:L=>[(L.washioBond||0)>=BONDW.guard&&'鷲尾に背中を預けられ、個人の番号をもらった']},
+  ex2:{p:'雪乃',f:L=>[L.saved?'六花を、雪のまま送った':L.win?'六花の氷を砕いた':'',L.yukiStay&&'雪乃は、月の湯の二階で暮らすことになった',L.yukiGo&&'雪乃に「困ったら呼んでくれ」と言った',L.deal&&'鷲尾と話をつけ、対策室と手を組んだ',L.washioRikka&&'七年前、鷲尾の班が雪乃の姉を処理したことを知った']},
+};
+function histCard(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
+  if(!list.length)return`<div class="card"><b>これまでの物語</b><p class="note">まだどのシナリオも遊んでいない。</p></div>`;
+  const hoN=(sid,id)=>{const x=(HOS[sid]||[]).find(h=>h.id===id);return x?x.n:id;};
+  return`<details class="card histc"><summary><b>これまでの物語</b><span class="note">（${list.length}話）</span></summary>${list.map(S=>{const h=H[S.id],L=h.last||{},X=HTX[S.id]||{p:'',f:()=>[]};
+    const lines=X.f(L).filter(Boolean);if(L.bond!=null&&X.p)lines.push(`${X.p}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
+    if(L.ho&&L.ho.length)lines.push(`開けた手がかり：${L.ho.map(id=>hoN(S.id,id)).join('・')}`);if(L.rescued)lines.push('倒れて、運び出された（重傷）');
+    return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('')}</details>`;}
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
 function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
@@ -3739,6 +3758,7 @@ function renderOffice(){
       <p class="note">${a.subs[c.sub]?a.subs[c.sub].d:''}　専用スキル：${Object.keys(SKILL).filter(k=>SKILL[k].sub===c.sub).map(k=>SKILL[k].n).join('・')}</p></div>`;
   }else{const nc=nextRankCost(c),nx=nc!=null?a.ranks[rankOf(c)+1]:'';
     h+=`<div class="card">${charCard(c)}${nc!=null?`<div class="row rankrow"><span class="grow note">次の階級「${nx}」：スキル枠が${RANKX.slots[rankOf(c)+1]}つに</span><button type="button" class="btn sm pri" id="oRank"${c.exp<nc?' disabled':''}>昇格する（${nc}点）</button></div>`:'<p class="note">最高の階級</p>'}</div>`;}
+    h+=histCard(c);
   // 能力
   h+=`<div class="card"><div class="row"><b class="grow">能力</b>${isNew?`<span class="num ${tot>XP.createCap?'warnt':''}">合計 ${tot}／${XP.createCap}</span>`:`<span class="num">経験点 ${c.exp}</span>`}</div><div class="mkparams">${MK_P.map(([k,n,lo])=>{const hi=pMax(c,k),v=c.p[k];
     const canUp=isNew?(v<hi&&tot<XP.createCap):(v<hi&&c.exp>=pCostXP(k));
@@ -5068,7 +5088,7 @@ function scnResult(){
   const SR=S.result?S.result(R,o):{cx:[],bond:''},cx=SR.cx||[];
   const cxGot=R.done?[]:codexUnlock(cx);
   if(c&&!R.done){R.undo=JSON.parse(JSON.stringify(c));R.done=1;c.runs=(c.runs||0)+1;
-    {c.hist=c.hist||{};const h=c.hist[R.sid]=c.hist[R.sid]||{runs:0,clears:0};h.runs++;if(o.win)h.clears++;h.last=Object.assign({win:!!o.win},S.histFlags?S.histFlags(R,o):{});}
+    {c.hist=c.hist||{};const h=c.hist[R.sid]=c.hist[R.sid]||{runs:0,clears:0};h.runs++;if(o.win)h.clears++;h.last=Object.assign({win:!!o.win,bond:R.bond,ho:Object.keys(R.hoOk||{}),rescued:!!o.rescued,at:Date.now()},S.histFlags?S.histFlags(R,o):{});}
     if(o.fallenBeat&&M&&M.fallen){fallenSave(fallenList().filter(f=>f.id!==M.fallen));R.fallenBeat=1;}
     if(o.pcAlive&&isKeiyaku(c)){c.taboo=null;c.kari=Math.min(KRX.max,(c.kari||0)+(R.kari||0));
       if(c.kari>=KRX.max){o.pcAlive=false;o.nomare=1;fallenSave([{id:c.id,name:c.name,s:c.s,port:c.port,p:c.p,w:c.w,sk:c.sk,aff:c.aff,sub:c.sub},...fallenList().filter(f=>f.id!==c.id)].slice(0,3));}}
