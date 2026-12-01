@@ -3920,7 +3920,7 @@ const SCENARIOS=[{
     inv:[{bg:'office'},
       NR('鳴海が上着を羽織る。出発まで、ほんの少しだけ時間がある。'),
       SL('yoimiya','n','乗り込む前に、調べられることは調べておくといい。……ただし、時間はない。できることは二つだ'),
-      {ho:'hub',turns:2,next:'s4'}],
+      {ho:'hub',turns:3,next:'s4'}],
     // 4. 神社への道：相棒の過去。絆が深ければ、隠していたことを打ち明ける
     s4:[{bg:'street rain'},
       NR('高台へ続く石段。雨はまだ止まない。'),
@@ -4094,7 +4094,7 @@ SCENARIOS.push({
     inv:[{bg:'sunrain'},
       NR('日が傾きはじめた。行列が出るのは、雨が上がる直前――夕暮れだ。'),
       SL('suzu','n','調べられることは調べとこう。……時間は、三つ分くらいかな'),
-      {ho:'hub',turns:3,next:'s4'}],
+      {ho:'hub',turns:4,next:'s4'}],
     // 4. 夕暮れ：すずの迷い
     s4:[{bg:'dusk'},
       NR('夕暮れ。雨は細く、金色に光っている。'),
@@ -4291,7 +4291,7 @@ SCENARIOS.push({
     inv:[{bg:'office'},
       NR('夜まで、まだ時間がある。'),
       SL('shirasagi','n','……調べておけることは、調べておきましょう。三つくらいなら、なんとか'),
-      {ho:'hub',turns:3,next:'s4'}],
+      {ho:'hub',turns:4,next:'s4'}],
     // 3. 夜の病院：白鷺の迷い
     s4:[{bg:'ward'},
       NR('夜。市立病院の旧館。消灯した廊下に、非常灯だけが緑に光っている。'),
@@ -4444,7 +4444,7 @@ SCENARIOS.push({
     inv:[{bg:'office'},
       NR('夜明けまで、あと数時間。'),
       SL('yoimiya','n','包囲が狭まる前に、できることをしておこう。……三つくらいなら、間に合う'),
-      {ho:'hub',turns:3,next:'s4'}],
+      {ho:'hub',turns:4,next:'s4'}],
     // 3. 午前三時
     s4:[{bg:'office'},
       NR('午前三時。地下の灯籠が、青く脈打っている。'),
@@ -4583,7 +4583,7 @@ SCENARIOS.push({
     // 2.5 調査パート：手番3つ
     inv:[{bg:'night'},
       NR('灯籠が開くまで、まだ少し時間がある。'),
-      {ho:'hub',turns:3,next:'s4'}],
+      {ho:'hub',turns:4,next:'s4'}],
     // 3. 最後の夜
     s4:[{bg:'night'},
       NR('送り火が、ひとつ、またひとつと川を流れていく。'),
@@ -4680,7 +4680,7 @@ SCENARIOS.push({
     // 1.5 調査パート：手番2つ
     inv:[{bg:'night'},
       SL('washio',null,'突入は零時だ。それまでに、調べられることは調べておけ'),
-      {ho:'hub',turns:2,next:'s2'}],
+      {ho:'hub',turns:3,next:'s2'}],
     // 2. 突入前
     s2:[{bg:'night'},
       NR('零時。倉庫の奥から、鉄を引きずるような音が聞こえてくる。'),
@@ -4798,7 +4798,7 @@ SCENARIOS.push({
     // 1.5 調査：3つまで
     inv:[{bg:'night'},
       SL('genzo',null,'連中が踏み込んでくるのは、日付が変わる頃だ。それまでに、できることをやってくれ'),
-      {ho:'hub',turns:3,next:'s2'}],
+      {ho:'hub',turns:4,next:'s2'}],
     // 2. 零時：三つ巴
     s2:[{bg:'night'},
       NR('零時。銭湯の外に、黒いバンが三台止まった。'),
@@ -4957,6 +4957,7 @@ function buildScnMatch(R,key,o){
   startTurn(M);
   if(key==='main'&&R.weak&&S.weakMids){M.weak={mids:S.weakMids,kinds:R.weak.kinds,mul:1.5,known:!!R.weakKnown};applyCharMods(M,R);}
   if(S.after)S.after(M,R,key,pc);
+  if(key==='main'&&pc&&R.hpCost)pc.hp=Math.max(1,pc.hp-R.hpCost);// 調査で無理をした分
   return M;
 }
 // 式神：式神札を持つ者と祀りの家は、戦闘中に「召喚」で1体呼び出せる（1戦闘に1回）。名前と型は名簿で決める（c.fam）
@@ -5336,23 +5337,34 @@ Object.assign(PROFILE.oni,{notes:[...PROFILE.oni.notes,{id:'oni_core',t:'胸の�
 Object.assign(PROFILE.washio,{notes:[...PROFILE.washio.notes,{id:'washio_order',t:'第三班への命令は「民間人の排除を優先」。怪異よりも、目撃者を消すことを急いでいる。'}]});
 function hoList(R){return HOS[R.sid]||[];}
 function hoAvail(R,h){return !(R.ho&&R.ho[h.id])&&(h.req||[]).every(id=>R.hoOk&&R.hoOk[id]);}
+// 調査の判定：命中と同じく、2つのサイコロ（1〜100）の平均が成功率以下なら成功。画面には実際の成功率を出す
+// 振り直し：失敗したら「無理をする」で、その場でもう一度。1シナリオ HOPX.max 回まで。1回ごとに本戦をHP-HOPX.hpで始める（契約者は代わりに借り+1も選べる）
+const HOPX={max:2,hp:3,kari:1};
+const hoEff=(c,h,R)=>Math.round(twoRN(hoChance(c,h,R))*100);
+const hoRoll=()=>{const a=1+Math.floor(Math.random()*100),b=1+Math.floor(Math.random()*100);return[a,b,(a+b)/2];};
 function showHoHub(it){musPlay('hub');
   const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
   $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
   $('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}、できることは <b class="num" style="color:var(--warn)">${R.hoLeft}</b> つ。何を調べる？`;
-  $('#stCh').innerHTML=list.map(h=>{const done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoChance(c,h,R),C=CAST[h.who];
+  $('#stCh').innerHTML=list.map(h=>{const done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoEff(c,h,R),C=CAST[h.who];
     const lock=!done&&!av?`<span class="holock">🔒 ${(h.req||[]).map(id=>list.find(x=>x.id===id).n).join('・')}を開けると調べられる</span>`:'';
     const st=done?(R.hoOk[h.id]?'<span class="hook">調査済み</span>':'<span class="hong">失敗</span>'):!av?'<span></span>':`<span class="hopc"><b class="num">${pc}%</b>${PN[h.stat]}</span>`;
     return `<button type="button" class="hocard${done?' done':''}${!av&&!done?' locked':''}" data-ho="${h.id}"${done||!av?' disabled':''}><img src="${C.img()}" alt=""><span class="hotxt"><b>${h.n}</b><span class="note">${h.hint}</span>${h.risk?`<span class="horisk">危険：${h.risk}</span>`:''}${lock}</span>${st}</button>`;}).join('')+
-    `<p class="note">成功率は能力で決まる。失敗しても手がかりの断片は手に入る。1回の調査では、全部は開けられない。</p>`;
+    `<p class="note">成功率は能力で決まる（戦闘の命中と同じく、高いほど確実・低いほどめったに成功しない）。失敗したら、HPを削って無理をすれば振り直せる（あと${HOPX.max-(R.push||0)}回）。失敗しても手がかりの断片は手に入る。全部は開けられない。</p>`;
   for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>hoPick(list.find(h=>h.id===b.dataset.ho),c);
 }
-function hoPick(h,c){
-  const R=G.scn,pc=hoChance(c,h,R),roll=1+Math.floor(Math.random()*100),ok=roll<=pc;sfx(ok?'block':'miss');
-  R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;if(ok)R.hoOk[h.id]=1;R.hoLeft--;
-  R.log.push(['',`▶ 調査：${h.n}（${ok?'成功':'失敗'}）`]);
-  $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${pc}%</span><span class="dd">${roll}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':'断片だけが残った'}</span></div><button type="button" class="btn pri" id="hoNext">続ける</button>`;
-  $('#hoNext').onclick=()=>{$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
+function hoPick(h,c){const R=G.scn;R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;R.hoLeft--;hoTry(h,c,0);}
+function hoTry(h,c,n){
+  const R=G.scn,pc=hoChance(c,h,R),eff=hoEff(c,h,R),[a,b,avg]=hoRoll(),ok=avg<=pc;sfx(ok?'block':'miss');
+  R.log.push(['',`▶ 調査：${h.n}（${n?'無理をして、':''}${ok?'成功':'失敗'}）`]);
+  const left=HOPX.max-(R.push||0),kei=isKeiyaku(c);
+  const fin=()=>{if(ok)R.hoOk[h.id]=1;$('#stCh').innerHTML='';R.q.unshift(...(ok?h.ok:h.ng),R.hub);storyRun();};
+  $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${eff}%</span><span class="dd">${a}</span><span class="dd">${b}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':avg-pc<=10?'あと一歩、届かなかった':'届かなかった'}（2つのサイコロの平均で判定）</span></div>`+
+    (ok?`<button type="button" class="btn pri" id="hoNext">続ける</button>`:
+      `${left>0?`<button type="button" class="btn pri" id="hoPush">無理をして、もう一度（本戦のHP-${HOPX.hp}）</button>${kei?`<button type="button" class="btn" id="hoKari">借りを作って、もう一度（借り+${HOPX.kari}）</button>`:''}<p class="note">無理できるのは、このシナリオであと${left}回</p>`:'<p class="note">もう無理はきかない</p>'}<button type="button" class="btn" id="hoNext">あきらめる（断片だけ手に入る）</button>`);
+  $('#hoNext').onclick=fin;
+  if($('#hoPush'))$('#hoPush').onclick=()=>{R.push=(R.push||0)+1;R.hpCost=(R.hpCost||0)+HOPX.hp;sfx('kill');hoTry(h,c,n+1);};
+  if($('#hoKari'))$('#hoKari').onclick=()=>{R.push=(R.push||0)+1;R.kari=(R.kari||0)+HOPX.kari;sfx('kill');hoTry(h,c,n+1);};
 }
 
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
@@ -5377,6 +5389,7 @@ const GLOSS=[
     ['相棒','シナリオで一緒に戦う仲間（鳴海・すず・白鷺・鷲尾など）。戦闘では、あなたが指示を出して動かす。'],
     ['絆','相棒との信頼。会話での態度と調査で深まる。深いと相棒がかばってくれ、浅いと……相棒が離れていくこともある。'],
     ['調査・手がかり','戦いの前に、決まった回数だけ手がかりを調べられる。全部は調べられないので、何を優先するかを選ぶ。調べた手がかりで、戦闘や物語が変わる。'],
+    ['調査の判定','成功率は能力で決まり、戦闘の命中と同じ計算（2つのサイコロの平均）。高いほど確実で、低いほどめったに成功しない。失敗したら「無理をする」で振り直せる（1シナリオ2回まで。1回ごとに本戦をHP-3で始める。契約者は借り+1でもよい）。'],
     ['勢力','同じ戦場にいる組織。あなたたちのほかに、怪異・特異事案対策室・黒百合の結社などがいて、たがいに争う。'],
   ]],
   ['キャラクターの成長',[
