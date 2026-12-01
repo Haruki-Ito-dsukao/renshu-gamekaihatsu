@@ -207,6 +207,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .stch .btn small{font-weight:400;color:var(--muted);margin-left:4px}
 .dice{flex-direction:row;align-items:center;flex-wrap:wrap;gap:8px}
 .dice.ok{border-color:var(--warn)}.dice.ng{border-color:var(--line)}
+.contbox{border:1px solid var(--own);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .dd.ddw{width:auto;min-width:40px;padding:0 6px}
 .dd{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:6px;background:var(--text);color:var(--ink);font-family:var(--font-num);font-weight:700;font-size:17px}
 .outcome{margin:0;font-size:14px;line-height:1.7}
@@ -350,6 +351,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <button type="button" class="btn" id="hOffice">名簿（キャラクターの作成・成長・人物録）</button>
     <button type="button" class="btn sm" id="hQuick">おまかせで今すぐ出撃（キャラを1人作って、すぐ戦う）</button>
     <p class="note" id="hSum"></p>
+    <div id="hCont"></div>
   </div>
   <details class="card rules">
     <summary>遊び方</summary>
@@ -3778,12 +3780,16 @@ const skTag=k=>{const s=SKILL[k];return s.type==='P'?'常時':(s.type==='X'?'攻
 /* ---- ホーム ---- */
 function initHub(){
   const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.length-alive.length;
+  {const sv=loadScnSave(),el=$('#hCont'),S=sv&&SCENARIOS.find(x=>x.id===sv.sid),c=sv&&cs.find(x=>x.id===sv.cid);
+    if(sv&&S&&c&&!c.lost){el.innerHTML=`<div class="contbox"><p class="note">遊びかけのシナリオがあります：<b>${esc(c.name)}</b>　${scnTitle(S)}（${sv.kind==='battle'?'戦闘の始まりから':'場面の頭から'}）</p><div class="row"><button type="button" class="btn pri grow" id="hContGo">続きから</button><button type="button" class="btn" id="hContDel">やめる</button></div></div>`;
+      $('#hContGo').onclick=resumeScn;$('#hContDel').onclick=()=>{if(!confirm('遊びかけのシナリオを捨てます（経験点なし・ロストなし）'))return;clearScnSave();initHub();};}
+    else{if(sv)clearScnSave();el.innerHTML='';}}
   $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}／${CHX.max}人${lost?`（ロスト ${lost}人）`:''}`:'まずは名簿でキャラクターを作りましょう';
   $('#hScn').onclick=()=>openScnList();$('#hOffice').onclick=()=>openOffice();
   // 全リセット：2回確かめてから、この端末の記録を消す
   $('#hReset').onclick=()=>{const n=chars().length;if(!confirm(`この端末の記録をすべて消します（キャラクター${n}人・人物録・既読・見返し）。元には戻せません。よろしいですか？`))return;
     if(prompt('本当に消す場合は「リセット」と入力してください')!=='リセット'){alert('リセットはやめました');return;}
-    for(const k of[CKEY,CODEX_KEY,FKEY,TUTKEY,RKEY,LKEY])try{localStorage.removeItem(k);}catch(e){}
+    for(const k of[CKEY,CODEX_KEY,FKEY,TUTKEY,RKEY,LKEY,SAVEKEY])try{localStorage.removeItem(k);}catch(e){}
     alert('リセットしました。最初から始まります');location.reload();};
   $('#hQuick').onclick=()=>{const c=randomChar(),r=putChar(c);if(r==='full'){alert(FULLMSG);return;}startScenario(SCENARIOS[0].id,c.id);};
   $('#hAff').innerHTML=Object.values(AFF).map(a=>`<div class="affrow"><b style="color:${a.c}">${a.n}</b><span class="note">${a.d}</span><span class="note">武器：${a.w.map(t=>TRIG[t].n).join('・')}　下位流派：${Object.values(a.subs).map(s=>s.n).join('・')}</span></div>`).join('');
@@ -5045,6 +5051,7 @@ function startScenario(sid,cid){
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
   G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));if(S.startBond)G.scn.bond+=S.startBond(G.scn);
+  G.scn.sec='s1';saveScn('story');
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
@@ -5054,7 +5061,24 @@ function snapScn(R){const o={};for(const k in R){if(SNAP_SKIP.includes(k)||typeo
 function retryBattle(){const R=G.scn;if(!R||!R.lastBattle||!R.snap)return;
   if(R.undo){const st=loadCustomStore(),i=st.chars.findIndex(x=>x.id===R.undo.id);if(i>=0){st.chars[i]=R.undo;saveCustomStore(st);registerCustom();}}
   const lb=R.lastBattle,snap=R.snap;for(const k of Object.keys(R))if(!SNAP_SKIP.includes(k))delete R[k];Object.assign(R,JSON.parse(JSON.stringify(snap)));
-  R.snap=snap;R.lastBattle=lb;R.undo=null;R.out=null;R.done=0;R.inBattle=1;R.q=[];closeModal();startScnBattle(lb.key,lb.next);}
+  R.snap=snap;R.lastBattle=lb;R.undo=null;R.out=null;R.done=0;R.inBattle=1;R.q=[];closeModal();saveScn('battle');startScnBattle(lb.key,lb.next);}
+/* ---- シナリオの自動保存：場面の区切り・調査で1つ調べるごと・戦闘の始まりに保存し、ホームの「続きから」で戻る ----
+   台本の途中（関数を含む待ち行列）は保存できないので、場面（R.sec）の頭から読み直す。戦闘は、その戦闘の始まりからやり直す */
+const SAVEKEY='yakyo-scn-save-v1';
+const SAVE_SKIP=['q','hub','tm','am','full','battleM','snap','typing','undo','lastBattle','charObj'];
+function saveScn(kind){const R=G.scn;if(!R||R.done)return;const o={};
+  for(const k in R){if(SAVE_SKIP.includes(k)||typeof R[k]==='function')continue;try{o[k]=JSON.parse(JSON.stringify(R[k]??null));}catch(e){}}
+  o.log=(R.log||[]).slice(-40);
+  const sv={v:1,cid:R.cid,sid:R.sid,sec:R.sec||'s1',kind,R:o,at:Date.now()};
+  if(kind==='battle'){sv.snap=R.snap;sv.lastBattle=R.lastBattle;}
+  try{localStorage.setItem(SAVEKEY,JSON.stringify(sv));}catch(e){}}
+const loadScnSave=()=>{try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'null');return s&&s.v===1?s:null;}catch(e){return null;}};
+const clearScnSave=()=>{try{localStorage.removeItem(SAVEKEY);}catch(e){}};
+function resumeScn(){const sv=loadScnSave();if(!sv)return;const S=SCENARIOS.find(x=>x.id===sv.sid),c=chars().find(x=>x.id===sv.cid);
+  if(!S||!c||c.lost){clearScnSave();initHub();return;}
+  const R=G.scn=Object.assign({},sv.R);R.inBattle=0;R.skip=false;R.auto=false;R.log=R.log||[];
+  if(sv.kind==='battle'&&sv.lastBattle&&sv.snap){Object.assign(R,JSON.parse(JSON.stringify(sv.snap)));R.snap=sv.snap;R.lastBattle=sv.lastBattle;R.log=sv.R.log||[];R.inBattle=1;R.q=[];show('story');startScnBattle(sv.lastBattle.key,sv.lastBattle.next);return;}
+  R.q=(S.script[sv.sec]||S.script.s1).slice();show('story');$('#stLogBox').hidden=true;storyRun();}
 /* ---- 会話劇の再生：1行ずつ。オート・早送り・ログ・中断 ---- */
 const VNX={type:22,auto:1500,autoPer:45};// 1文字の表示間隔（ミリ秒）・オートの待ち
 function storyRun(){
@@ -5062,11 +5086,11 @@ function storyRun(){
   for(let guard=0;guard<500;guard++){
     const it=R.q.shift();
     if(!it)return;// 台本の終わりは {result} で明示する
-    if(it.go){R.q=S.script[it.go].slice();continue;}
+    if(it.go){R.q=S.script[it.go].slice();R.sec=it.go;saveScn('story');continue;}
     if(it.bg){$('#stStage').className='vn '+it.bg.split(' ').map(x=>'bg-'+x).join(' ');continue;}
     if(it.set){it.set(R);continue;}
     if(it.if){const ok=it.if(R);R.q.unshift(...((ok?it.then:it.else)||[]));continue;}
-    if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);R.lastBattle={key:it.battle,next:it.next};R.snap=snapScn(R);startScnBattle(it.battle,it.next);return;}
+    if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);R.lastBattle={key:it.battle,next:it.next};R.snap=snapScn(R);saveScn('battle');startScnBattle(it.battle,it.next);return;}
     if(it.result){scnResult();return;}
     if(it.choice){R.skip=false;showChoice(it);return;}
     if(it.ho){if(R.hoLeft==null)R.hoLeft=it.turns;R.hub=it;if(R.hoLeft<=0||hoList(R).every(h=>!hoAvail(R,h))){R.q=S.script[it.next].slice();continue;}R.skip=false;showHoHub(it);return;}
@@ -5102,7 +5126,7 @@ function bindStory(){
   $('#stAuto').onclick=()=>{const R=G.scn;if(!R)return;R.auto=!R.auto;$('#stAuto').setAttribute('aria-pressed',R.auto);if(R.auto&&!R.typing&&!$('#stCh').children.length)storyRun();};
   $('#stSkipB').onclick=()=>{const R=G.scn;if(!R||$('#stCh').children.length||!$('#intro').hidden)return;R.skip=true;if(R.typing)R.full();storyRun();};
   $('#stLog').onclick=()=>{const R=G.scn,b=$('#stLogBox');if(!R)return;b.hidden=!b.hidden;if(!b.hidden){b.innerHTML=R.log.slice(-40).map(([w,t])=>`<p class="note">${w?`<b>${esc(w)}</b>　`:''}${esc(t)}</p>`).join('');b.scrollIntoView({block:'nearest'});}};
-  $('#stQuit').onclick=()=>{if(!confirm('シナリオを中断してホームに戻ります（経験点なし・ロストなし）'))return;clearTimeout(G.scn&&G.scn.tm);G.scn=null;show('home');initHub();};
+  $('#stQuit').onclick=()=>{if(!confirm('シナリオを中断してホームに戻ります（経験点なし・ロストなし。続きからには戻れない）'))return;clearScnSave();clearTimeout(G.scn&&G.scn.tm);G.scn=null;show('home');initHub();};
 }
 
 /* ---- 戦闘の組み立て ---- */
@@ -5223,10 +5247,11 @@ function scnBattleEnd(){
   stopTimer();const M=G.M,R=G.scn,o=scnOutcome(M,R);
   R.inBattle=0;
   {const pc=M.units.find(u=>u.mid===R.pcMid);if(pc){R.kari=(R.kari||0)+(pc.kariGain||0);if(pc.fumiDone)R.fumiUsed=1;}}
-  if(M.tutorial){R.lastWin=o.win;R.q=scnDef().script[R.next].slice();G.M=null;show('story');storyRun();return;}
-  R.out=o;R.betrayed=o.betrayed;R.battleM=M;R.q=scnDef().script[R.next].slice();G.M=null;show('story');storyRun();
+  if(M.tutorial){R.lastWin=o.win;R.q=scnDef().script[R.next].slice();R.sec=R.next;saveScn('story');G.M=null;show('story');storyRun();return;}
+  R.out=o;R.betrayed=o.betrayed;R.battleM=M;R.q=scnDef().script[R.next].slice();R.sec=R.next;saveScn('story');G.M=null;show('story');storyRun();
 }
 function scnResult(){
+  clearScnSave();
   const R=G.scn,S=scnDef(),o=R.out||{pcAlive:true,win:false,exp:0,kills:0},M=R.battleM;
   const st=loadCustomStore(),c=st.chars.find(x=>x.id===R.cid);
   const SR=S.result?S.result(R,o):{cx:[],bond:''},cx=SR.cx||[];
@@ -5535,7 +5560,7 @@ function hoAvail(R,h){return !(R.ho&&R.ho[h.id])&&(h.req||[]).every(id=>R.hoOk&&
 const HOPX={max:2,hp:3,kari:1};
 const hoEff=(c,h,R)=>Math.round(twoRN(hoChance(c,h,R))*100);
 const hoRoll=()=>{const a=1+Math.floor(Math.random()*100),b=1+Math.floor(Math.random()*100);return[a,b,(a+b)/2];};
-function showHoHub(it){musPlay('hub');
+function showHoHub(it){musPlay('hub');saveScn('story');
   const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
   $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
   $('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}、できることは <b class="num" style="color:var(--warn)">${R.hoLeft}</b> つ。何を調べる？`;
