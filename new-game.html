@@ -936,7 +936,7 @@ function migrateChar(c){
   // 切り札：古い種類は新しい形へ（名前はそのまま）
   if(c.ult&&!ULTT[c.ult.t]){const o={zetsugi:{t:'ichigeki'},hani:{t:'sousha'},haga:{t:'ichigeki',s:'haga',w:'tame'},fushi:{t:'shugo'},iyashi:{t:'shugo'},fuuji:{t:'sousha',s:'fuuji',w:'tame'}}[c.ult.t]||{t:'ichigeki'};c.ult=Object.assign({n:c.ult.n||''},o);}
   if(!c.ult)c.ult={t:'ichigeki',n:''};
-  if(!Array.isArray(c.bg))c.bg=[];if(c.pp==null)c.pp=0;
+  if(!Array.isArray(c.bg))c.bg=[];c.bg=c.bg.filter(k=>BG[k]);if(c.pp==null)c.pp=0;
   if(!c.ppMig){c.pp+=(c.rank|0)*PCAP.pts;c.ppMig=1;}// 能力点の仕組みより前に昇格していたキャラには、その分の能力点をさかのぼって渡す
   if(c.ult.t==='kengen'&&c.aff!=='keiyaku')c.ult.t='ichigeki';
   // 記録がない古いキャラ：それまでの出撃は第1話とみなす（第2話より前に作られたキャラがほとんど）
@@ -3776,10 +3776,6 @@ const BG={
   yame:{n:'夜目',good:1,cost:4,d:'暗がりにいる相手にも、命中が下がらない'},
   kimo:{n:'肝が据わっている',good:1,cost:5,d:'危険な手がかりの成功率+15%',syn:['kimodameshi','肝試しと合わせて、さらに+5%']},
   sente:{n:'先手必勝',good:1,cost:5,d:'最初のターンの行動力+2',syn:['harikomi','張り込みと合わせて、さらに+1']},
-  shakkin:{n:'借金',good:0,cost:4,d:'シナリオでもらう経験点が、毎回-2'},
-  nerawa:{n:'目を付けられている',good:0,cost:5,d:'人の敵（対策室・結社）に狙われやすい'},
-  furukizu:{n:'古傷',good:0,cost:4,d:'最初のターンの行動力-3'},
-  kaiyose:{n:'怪異を引き寄せる',good:0,cost:5,d:'怪異に狙われやすい'},
 };
 const BGX={good:3,bad:2,removeMul:2};
 const hasBg=(c,k)=>(c.bg||[]).includes(k);
@@ -3938,10 +3934,9 @@ function renderOffice(){
     const row=k=>{const b=BG[k],has=hasBg(c,k),syn=b.syn?`<span class="note">${(c.sk||[]).includes(b.syn[0])?'<b class="tierok">組み合わせ中</b> ':''}${b.syn[1]}</span>`:'';
       const btn=has?`<button type="button" class="btn sm" data-bgx="${k}">${b.good?'外す':'外す（'+b.cost*BGX.removeMul+'点）'}</button>`:`<button type="button" class="btn sm" data-bgo="${k}">${b.good?'取る（'+b.cost+'点）':'取る（+'+b.cost+'点）'}</button>`;
       return `<div class="bgrow${has?' on':''}"><div class="grow"><b>${b.n}</b>　<span class="note">${b.d}</span>${syn?'<br>'+syn:''}</div>${btn}</div>`;};
-    h+=`<div class="card"><div class="row"><b class="grow">背景</b><span class="note">長所 ${nG}／${BGX.good}・短所 ${nB}／${BGX.bad}</span></div>
-      <p class="note">キャラの過去や性格。長所は経験点で買う。短所は取ると経験点が戻る（外すには、戻った点の${BGX.removeMul}倍がいる）。似たスキルと合わせると、さらに強くなるものもある。</p>
-      <p class="sl">長所</p>${Object.keys(BG).filter(k=>BG[k].good).map(row).join('')}
-      <p class="sl">短所</p>${Object.keys(BG).filter(k=>!BG[k].good).map(row).join('')}</div>`;}
+    h+=`<div class="card"><div class="row"><b class="grow">背景</b><span class="note">${nG}／${BGX.good}</span></div>
+      <p class="note">キャラの過去や得意なこと。経験点で買う（${BGX.good}つまで）。似たスキルと合わせると、さらに強くなるものもある。</p>
+      ${Object.keys(BG).filter(k=>BG[k].good).map(row).join('')}</div>`;}
   // 切り札：効果を選び、自分で名前を付ける（いつでも無料で変えられる）
   if(!c.ult||!ULTT[c.ult.t])c.ult={t:'ichigeki',n:''};
   {const U=c.ult,dn=(U.t==='ichigeki'&&ULTN[c.w])||ULTT[U.t].n,okS=Object.keys(ULTS).filter(k=>ultFits(ULTS[k],U.t)),okW=Object.keys(ULTW).filter(k=>ultFits(ULTW[k],U.t));
@@ -5706,7 +5701,7 @@ const GLOSS=[
     ['経験点','シナリオの結果でもらえる。名簿で、昇格する・スキルを覚える・背景の長所を買うのに使う。'],
     ['昇格・能力点','経験点を払って昇格すると、スキル枠が増え、能力の上限が上がり、能力点をもらえる。能力は能力点で上げる。'],
     ['能力の段','能力の値が決まった数に届くと、その能力の特典が付く（例：白兵11で「踏み込み」＝近接の攻撃の行動力-1）。名簿の能力の欄で、次の段まであといくつか見られる。'],
-    ['背景','キャラの過去や性格。長所は経験点で買い、短所は取ると経験点が戻る。似たスキルと合わせると、さらに強くなるものもある。'],
+    ['背景','キャラの過去や得意なこと。経験点で買う（3つまで）。似たスキルと合わせると、さらに強くなるものもある。'],
     ['階級・昇格','キャラの格。経験点を払って昇格すると、スキルを覚えられる数（スキル枠）が増える。'],
     ['所属・下位流派','キャラが属する組織と、その中の流派。使える武器と、覚えられるスキルが変わる。'],
     ['ロスト・重傷','作ったキャラが倒れ、味方が誰も残っていないとロスト（二度と使えない）。味方が残っていれば、連れ帰ってもらえる（重傷：経験点は半分）。'],
