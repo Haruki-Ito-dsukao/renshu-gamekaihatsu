@@ -6435,7 +6435,7 @@ function startScenario(sid,cid){
   G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));G.scn.imp=JSON.parse(JSON.stringify(c.imp||{}));G.scn.tc=[];
   {const W0=worldOf(G.scn),pk=pkOf(sid,{yg:W0.yukino==='gone'}),im=pk&&G.scn.imp[pk];G.scn.bond+=im==='good'?1:im==='bad'?-1:0;
     const p2=IMPPK2[sid],im2=p2&&G.scn.imp[p2];if(p2)G.scn.bond2=im2==='good'?1:im2==='bad'?-1:0;}// 相棒の印象で、始まりの絆が変わる
-  G.scn.sec='s1';saveScn('story');
+  G.scn.sec='s1';saveScn('story');scnPreload(S,'s1');
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
 
@@ -6460,7 +6460,7 @@ const loadScnSave=()=>{try{const s=JSON.parse(localStorage.getItem(SAVEKEY)||'nu
 const clearScnSave=()=>{try{localStorage.removeItem(SAVEKEY);}catch(e){}};
 function resumeScn(){const sv=loadScnSave();if(!sv)return;const S=SCENARIOS.find(x=>x.id===sv.sid),c=chars().find(x=>x.id===sv.cid);
   if(!S||!c||c.lost){clearScnSave();initHub();return;}
-  const R=G.scn=Object.assign({},sv.R);R.inBattle=0;R.skip=false;R.auto=false;R.log=R.log||[];
+  scnPreload(S,sv.sec);const R=G.scn=Object.assign({},sv.R);R.inBattle=0;R.skip=false;R.auto=false;R.log=R.log||[];
   if(sv.kind==='battle'&&sv.lastBattle&&sv.snap){Object.assign(R,JSON.parse(JSON.stringify(sv.snap)));R.snap=sv.snap;R.lastBattle=sv.lastBattle;R.log=sv.R.log||[];R.inBattle=1;R.q=[];show('story');startScnBattle(sv.lastBattle.key,sv.lastBattle.next);return;}
   R.q=(S.script[sv.sec]||S.script.s1).slice();show('story');$('#stLogBox').hidden=true;storyRun();}
 /* ---- 会話劇の再生：1行ずつ。オート・早送り・ログ・中断 ---- */
@@ -6482,14 +6482,26 @@ function storyRun(){
     showLine(it);return;
   }
 }
+/* ---- 立ち絵の先読み：シナリオを始めたときに、その話で使う立ち絵を全部読みこんでおく（スマホで切り替えが遅れないように）。
+   読みこみ中の立ち絵は、読み終わるまで前の立ち絵を出しておく（真っ白にならないように） ---- */
+const PORTC={};
+function portPreload(src){if(!src||PORTC[src])return;const im=new Image();im.decoding='async';im.src=src;PORTC[src]=im;}
+function setPort(img,src){if(!src||img.getAttribute('src')===src){img.dataset.want=src||'';return;}img.dataset.want=src;
+  const c=PORTC[src];if(c&&c.complete&&c.naturalWidth){img.src=src;return;}
+  portPreload(src);const im=PORTC[src],go=()=>{if(img.dataset.want===src)img.src=src;};im.addEventListener('load',go,{once:true});im.addEventListener('error',go,{once:true});}
+function scnPreload(S,sec){const seen=new Set(),add=src=>{if(src&&!seen.has(src)){seen.add(src);portPreload(src);}};
+  const walk=a=>{for(const it of a||[]){if(!it||typeof it!=='object')continue;const w=it.w||it.show;if(w&&CAST[w]){try{add(CAST[w].img(it.f));}catch(e){}}
+    if(it.choice)for(const c of it.choice)walk(c.then);if(it.if){walk(it.then);walk(it.else);}}};
+  if(sec)walk(S.script[sec]);for(const k in S.script)walk(S.script[k]);
+  for(const h of HOS[S.id]||[]){walk(h.ok);walk(h.ng);if(CAST[h.who])try{add(CAST[h.who].img());}catch(e){}}}
 function showLine(it){
   if(MUS.want==='hub')musPlay('story');
   const R=G.scn,S=scnDef(),txt=it.t.replace(/\{pc\}/g,R.pcName),who=it.w?CAST[it.w]:null;
   if(it.w&&PROFILE[it.w]&&!it.away&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
-    if(!R.skip){const img=$('#stImg');img.src=who.img(it.f);img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
+    if(!R.skip){const img=$('#stImg');setPort(img,who.img(it.f));img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
   $('#stKick').textContent=scnTitle(S);
-  $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
-  if(!who&&it.show&&CAST[it.show]){const src=CAST[it.show].img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.remove('dim');}
+  $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){setPort(img,who.img(it.f));img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
+  if(!who&&it.show&&CAST[it.show]){setPort(img,CAST[it.show].img(it.f));img.hidden=false;img.classList.remove('dim');}
   $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
   R.log.push([who?who.n:'',txt]);
   const el=$('#stText');clearTimeout(R.tm);clearTimeout(R.am);
@@ -6604,7 +6616,7 @@ function placeZones(M,Z,ids,seed){
     us.forEach((u,j)=>{const k=got[j];if(k==null)return;used.add(k);u.x=k%W;u.y=(k/W)|0;const f=dirTo(Math.round(W/2)-u.x,Math.round(H/2)-u.y);u.f=f==null?0:f;u.f2=u.f;});});
 }
 function startScnBattle(key,next){
-  const R=G.scn;R.next=next;G.M=buildScnMatch(R,key);recInit(G.M);
+  const R=G.scn;R.next=next;G.M=buildScnMatch(R,key);recInit(G.M);for(const u of G.M.units){portPreload(PORT[u.mid]);portPreload(PORT[u.mid+'2']);}
   ui.sel=null;ui.touched={};$('#log').innerHTML='';show('battle');try{musScene('battle');}catch(e){}enterPlan();
 }
 // 作戦開始のたびに：開戦の掛け合い・チュートリアルの助言（相棒が教えてくれる）・裏切り
