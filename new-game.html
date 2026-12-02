@@ -5175,6 +5175,8 @@ Object.assign(PORT,{npc_tatsu:oldmanSvg('#5d6b55'),npc_matsu:oldmanSvg('#6b5a4a'
 Object.assign(FACE,{npc_tatsu:{cx:.48,cy:.21,s:.3},npc_matsu:{cx:.48,cy:.21,s:.3},kai_chochin:{cx:.5,cy:.55,s:.62},kai_ochochin:{cx:.5,cy:.5,s:.75},kai_ochochin2:{cx:.5,cy:.5,s:.75}});
 Object.assign(ARMOR,{kai_chochin:6,kai_ochochin:30});
 Object.assign(KAI_KEI,{kai_chochin:'kami',kai_ochochin:'kami'});
+const YGTIP={'あの子、上の端へ逃げる。先回りして':'あの小僧、上の端へ逃げる気だ。先回りしろ','覚悟、溜まってる。使って':'覚悟が満ちたな。使え'};
+function ygTips(T){const o={};for(const k in T){const t=T[k];o[k]=t&&t[0]==='npc_yukino'?['npc_genzo',YGTIP[t[1]]||'……わしが見とる。行け',t[2]]:t;}return o;}
 const GZX={ap:0,atk:0,hp:0};// 雪乃のいない世界で相棒になる源三の上乗せ（源三の土台を強くしたので、いまは0）
 const BONDD={guard:2};// 絆がこれ以上なら、その子があなたをかばう（雪乃は R.bond、七瀬は R.bond2）
 const ARCX='出口と夜市';// 第2章の編の名前（仮）。決まったらここと ARCS を直す
@@ -5839,7 +5841,7 @@ SCENARIOS.push({
     if(yk&&na){yk.guard2=na.uid;na.guard2=yk.uid;}
     if(yk&&yk.mid==='npc_genzo'){yk.ap+=GZX.ap;yk.cur+=GZX.ap;yk.atk+=GZX.atk;yk.maxhp+=GZX.hp;yk.hp=yk.maxhp;}
     if(key!=='main'&&R.nt)M.barks=Object.assign({},M.barks,{start:[['npc_yukino','あれ、預かってるの。返さなきゃいけないの'],['npc_genzo','足もとを杖で払う。転べばいい']]});
-    if(key!=='main'){if(R.yg&&M.tips)M.tips=Object.assign({},M.tips,{2:['npc_genzo','屋台の陰を抜けろ。この路地は、昔の通りのまんまだ']});return;}
+    if(key!=='main'){if(R.yg&&M.tips)M.tips=Object.assign({},M.tips,{1:['npc_genzo','屋台の陰を抜けろ。この路地は、昔の通りのまんまだ','run']});return;}
     if(yk&&pc&&R.bond>=BONDD.guard){yk.guardFor=pc.uid;yk.kg=BOND.startKg;}
     if(na&&pc&&(R.bond2||0)>=BONDD.guard){na.guardFor=pc.uid;na.kg=BOND.startKg;}
     const leave=!!(yk&&yk.mid==='npc_yukino'&&!R.yconf&&R.bond<=BOND23.leave);
@@ -6540,7 +6542,7 @@ function buildScnMatch(R,key,o){
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
-  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.bossEnd=!!B.bossEnd;M.barks=Object.assign({},M.barks,{lampOut:B.lampOut,cover:B.cover});M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
+  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;if(R.yg&&M.tips)M.tips=ygTips(M.tips);M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.bossEnd=!!B.bossEnd;M.barks=Object.assign({},M.barks,{lampOut:B.lampOut,cover:B.cover});M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
   if(G.scn===R)for(const u of M.units)if(isKai(u)&&MEM[u.mid])tcAdd('k:'+u.mid);
@@ -7355,7 +7357,7 @@ Object.assign(PROFILE,{
 });
 PROFILE.yukino.notes.push({id:'yukino_deguchi',t:'出口の場所を知っていた。源三に「いざとなったら、ここから逃げろ」と教えられていた。出口の向こうに、姉がいるかもしれないと思っている。'});
 HOS.dg4=[
-  {id:'shimekata',n:'閉め方',who:'genzo',stat:'jin',hint:'桟橋の付け根で、源三の話を聞く。源三が一人で抱えていることを知る（雪乃が源三の背中を守る）',
+  {id:'shimekata',n:'閉め方',who:'genzo',stat:'jin',hint:'桟橋の付け根で、源三の話を聞く。源三が一人で抱えていることを知る（雪乃が源三の背中を守る）',alt:R=>R.yg?{hint:'桟橋の付け根で、源三の話を聞く。源三が一人で抱えていることを知る（源三との絆が深まる）'}:null,
     ok:[NR('桟橋の付け根で、源三が杭に背中を預けて、煙管をくわえていた。火は、つけていない。'),
       SL('genzo',null,'帳面の閉め方が、白紙だったろう'),
       SL('genzo',null,'三人とも、書けなかった。書いたら、誰かがそれをやらにゃならんからな'),
