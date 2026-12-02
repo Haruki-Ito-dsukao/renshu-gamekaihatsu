@@ -1989,8 +1989,8 @@ const lampsOf=M=>M.units.filter(u=>u.alive&&u.lamp).length;
 function guideStep(M){const G2=M.guide;if(!G2||G2.stopped)return 0;const n=lampsOf(M);if(!n)return 0;return Math.max(1,Math.min(n,G2.max)-(G2.slow||0));}
 function guideCheck(M){const G2=M.guide;if(!G2||G2.taken||G2.stopped)return;const g=byId(M,G2.uid);if(!g)return;
   const boss=M.boss&&M.units.find(u=>u.mid===M.boss);
-  if(!lampsOf(M)||(boss&&!boss.alive)){G2.stopped=1;g.path=[];(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'足を止めた',text:G2.stopLine||'はて。わしゃ、なんでこんなとこに',side:'P',big:1,snd:'fu'});return;}
-  if(g.y===0){G2.taken=1;g.alive=false;g.gone=1;g.path=[];(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'提灯に連れて行かれた',text:'……ああ、そこにおったんか',side:'E',big:1,snd:'roar'});}}
+  if(!lampsOf(M)||(boss&&!boss.alive)){G2.stopped=1;g.path=[];if(G2.onStop)G2.onStop(M,g);(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'足を止めた',text:G2.stopLine||'はて。わしゃ、なんでこんなとこに',side:'P',big:1,snd:'fu'});return;}
+  if(G2.to?(g.x===G2.to.x&&g.y===G2.to.y):g.y===0){G2.taken=1;if(G2.onTake)G2.onTake(M,g);g.alive=false;g.gone=1;g.path=[];(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'提灯に連れて行かれた',text:'……ああ、そこにおったんか',side:'E',big:1,snd:'roar'});}}
 const FOGX={r:2,rClear:1};
 const inFog=(M,u)=>!!(M.fog&&M.units.some(f=>f.alive&&f.fogger&&f.side!=='P'&&Math.hypot(f.x-u.x,f.y-u.y)<=M.fog.r+1e-6));
 // 持ち逃げ（u.runner）：品を持った敵が上の端へ逃げる。逃げきったら失敗、倒せば取り返す
@@ -2059,8 +2059,8 @@ function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
     for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
     if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,ESCX.step);}
   for(const u of M.units)if(u.alive&&u.side===side&&u.guided&&(!onlyUid||u.uid===onlyUid)){u.path=[];const st=guideStep(M);if(!st)continue;const dj=dijkstra(M,u);let best=null,bd=Infinity;
-    for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
-    if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,st);}
+    const to=M.guide.to;if(to){best=[to.x,to.y];}else for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
+    if(best&&!(u.x===best[0]&&u.y===best[1]))u.path=pathTo(M,dj,best[0],best[1]).slice(0,st);}
   for(const u of M.units)if(u.alive&&u.side===side&&u.runner&&(!onlyUid||u.uid===onlyUid)){u.path=[];const dj=dijkstra(M,u);let best=null,bd=Infinity;
     for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
     const held=M.units.some(o=>o.alive&&o.side!==u.side&&!o.ward&&Math.hypot(o.x-u.x,o.y-u.y)<=1.5);// 隣に立たれると、足が鈍る
@@ -2113,7 +2113,7 @@ function startTurn(M){
 function endTurn(M){
   escapeCheck(M);guideCheck(M);runCheck(M);walkCheck(M);boltCheck(M);
   const live=sidesOf(M).filter(sd=>aliveN(M,sd)>0);
-  const done=M.rw?((M.guide&&(M.guide.taken||M.guide.stopped))||M.ranAway||(M.runEnd&&!M.units.some(u=>u.runner&&u.alive))||(M.walk&&M.walk.taken)||(M.bolt&&(M.bolt.done||M.bolt.fail))||(M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
+  const done=M.rw?((M.guide&&!M.guide.noEnd&&(M.guide.taken||M.guide.stopped))||M.ranAway||(M.runEnd&&!M.units.some(u=>u.runner&&u.alive))||(M.walk&&M.walk.taken)||(M.bolt&&(M.bolt.done||M.bolt.fail))||(M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
   if(done){M.over=true;M.phase='end';if(M.rw)rwFinish(M);return true;}
   M.turn++;startTurn(M);return false;
 }
@@ -3600,7 +3600,7 @@ const HTX={
   ex3:{p:'日下部',f:L=>[L.kusaLeft?'日下部は、0番線の電車に乗っていった':'日下部は、最後まで一緒にいた',L.kusaConf&&'日下部から、最初の記事を書いたのは自分だと打ち明けられた',L.nanaseAlly&&'七瀬に本部の命令を見せ、味方になってもらった',L.memWiped&&'七瀬に記憶を消された',L.sakuBack&&'朔の名前を呼んで、連れ帰った',L.article==='raw'?'記事は、そのまま出した':L.article==='none'?'記事は、出さなかった':L.article==='rewrite'?'記事を「帰りの電車も来る」と書き換えて出した':'']},
   dg2:{p:L=>L.yg?'源三':'雪乃',p2:'七瀬',f:L=>[L.nanaTaken?'七瀬は、回収班に連れていかれた':'七瀬を、提灯の輪から取り戻した',L.nconf&&'七瀬の手帳の一行目に、七瀬自身の名前があった',L.nanaStopped&&'七瀬に記憶を消されかけた。一人で行こうとした七瀬を止めた',L.yg&&'雪乃のいない月の湯で、源三と動いた']},
   dg3:{p:L=>L.yg?'源三':'雪乃',p2:'七瀬',f:L=>[L.book?'「出口　一式」の帳面を、ラウフから取り返した':'帳面は、ラウフに持ち去られた',L.yconf&&!L.yg&&'雪乃は、出口の場所を知っていると打ち明けた',L.yukiLeft&&'雪乃は、雪の壁の向こうへ一人で出口へ向かった',L.meibo&&'担保の名簿を見た。年明け最初の満月の晩',L.nt&&'七瀬のいない夜市だった']},
-  dg4:{p:L=>L.yg?'源三':'雪乃',p2:'七瀬',f:L=>[L.bolt==='gin'?'銀が閂を引き受けて、向こう岸に残った':L.bolt==='genzo'?'源三が向こう岸に残り、内側から閂をかけた':'出口は、開いたままになった',L.nanaBack&&'担保の列から、七瀬を取り返した',L.gconf&&'源三から、出口の閉め方を聞いた']},
+  dg4:{p:L=>L.yg?'源三':'雪乃',p2:'七瀬',f:L=>[L.bolt==='gin'?'銀が閂を引き受けて、向こう岸に残った':L.bolt==='genzo'?'源三が向こう岸に残り、内側から閂をかけた':'出口は、開いたままになった',L.nanaBack2?'渡し場で、担保の列から七瀬を取り返した':L.nanaBack&&'担保の列から、七瀬を取り返した',L.nanaGone&&'七瀬は、霧の向こうへ渡っていった',L.gconf&&'源三から、出口の閉め方を聞いた']},
   dg1:{p:L=>L.yg?'源三':'雪乃',p2:'七瀬',f:L=>[L.tatsuBack?'辰を、迎え提灯から取り返した':'辰は、迎え提灯の列に連れて行かれた',L.amiAlly&&'網の若い衆が、七瀬への誤解を解いて手を貸した',L.amiNg&&'網を嗅ぎまわって、若い衆に目をつけられた',L.yg&&'雪乃のいない月の湯で、源三と動いた']},
   ex2:{p:'雪乃',f:L=>[L.saved?'六花を、雪のまま送った':L.win?'六花の氷を砕いた':'',L.yukiStay&&'雪乃は、月の湯の二階で暮らすことになった',L.yukiGo&&'雪乃に「困ったら呼んでくれ」と言った',L.deal&&'鷲尾と話をつけ、対策室と手を組んだ',L.washioRikka&&'七年前、鷲尾の班が雪乃の姉を処理したことを知った']},
 };
@@ -6083,10 +6083,14 @@ SCENARIOS.push({
   party:{PC:['npc_yukino','tai_nanase','npc_genzo'],'PC+':['npc_yukino','tai_nanase','npc_genzo']},
   weakMids:['kai_decarabia','kou_lauf'],
   preTeams(R,key,T){if(!T.pc)return;if(R.yg)T.pc.m=T.pc.m.filter(m=>m!=='npc_yukino');
-    if(R.nt&&!(key==='main'&&R.nanaBack))T.pc.m=T.pc.m.filter(m=>m!=='tai_nanase');
+    if(R.nt&&key!=='main')T.pc.m=T.pc.m.filter(m=>m!=='tai_nanase');// 本戦：取り返していれば仲間として、まだなら担保の列の中にいる
     if(key==='pre')T.pc.m.push(R.nt?'tai_nanase':'npc_rojin');
-    if(key==='main'&&R.orderOk&&T.ks)T.ks.m=T.ks.m.filter(m=>!m.startsWith('kai_'));},
+    if(key==='main'&&R.orderOk&&T.ks&&!(R.nt&&!R.nanaBack))T.ks.m=T.ks.m.filter(m=>!m.startsWith('kai_'));},
   setup(M,R,key,ids,B,pc){
+    if(key==='main'&&R.nt&&!R.nanaBack){const g=M.units.find(u=>u.mid==='tai_nanase');if(g){g.ward=1;g.guided=1;g.noTgt=1;g.ap=g.cur=14;
+      M.guide={uid:g.uid,max:GUIDEX.max,slow:0,known:1,noEnd:1,to:{x:8,y:2},stopLine:'……雪乃さん？',
+        onStop:(M,u)=>{u.ward=0;u.guided=0;u.noTgt=0;u.ap=u.ap0;R.nanaBack=1;R.nanaBack2=1;},onTake:()=>{R.nanaGone=1;}};
+      for(const u of M.units)if(u.mid==='kai_chochin')u.lamp=1;}}
     const yk=M.units.find(u=>u.mid==='npc_yukino'),na=M.units.find(u=>u.mid==='tai_nanase'&&!u.guided),gz=M.units.find(u=>u.mid==='npc_genzo');
     if(yk&&na){yk.guard2=na.uid;na.guard2=yk.uid;}
     if(key!=='main'){
@@ -6101,7 +6105,7 @@ SCENARIOS.push({
     for(const u of M.units)if(u.side!=='P'&&gz)u.goalU=gz.uid;
     const lf=M.units.find(u=>u.mid==='kou_lauf');if(lf){lf.ward=1;lf.noTgt=1;}// ラウフは出口を開けにかかるだけで、攻撃はしない
     const gin=M.units.find(u=>u.mid==='npc_gin');if(gin){gin.ward=1;gin.noTgt=1;gin.goalU=null;}// 銀は渡し場の手前で見ているだけ（攻撃もされない）
-    M.goalText=`目標：源三が出口のマスで閂をかけ終えるまで（${need}ターン）守りきる`;
+    M.goalText=`目標：源三が出口のマスで閂をかけ終えるまで（${need}ターン）守りきる`+(M.guide?'。提灯を消して、列の中の七瀬を取り返す':'');
     M.onTurnStart=M=>{
       if(M.turn===2&&M.bolt&&!M.bolt.said&&gz&&gz.alive){M.bolt.said=1;(M.notices=M.notices||[]).push({mid:'npc_genzo',name:'月岡 源三',sub:'閂をかけはじめた',text:'まったく、年寄りに立ち仕事をさせやがる',side:'P',big:0,snd:'fu'});}
       if(R.photo&&gin&&gin.alive&&M.turn===BOLTX.ginT&&M.bolt&&!M.bolt.done){R.ginStay=1;M.bolt.auto=1;gin.portMid='npc_gin2';
@@ -6112,12 +6116,13 @@ SCENARIOS.push({
     const gz=M.units.find(u=>u.mid==='npc_genzo');if(gz){gz.x=8;gz.y=1;gz.f=4;gz.f2=4;}
     const D=M.units.find(u=>u.mid==='kai_decarabia'),dp=D&&freeNear(M,8,6);if(dp){D.x=dp[0];D.y=dp[1];}
     const L=M.units.find(u=>u.mid==='kou_lauf'),lp=L&&freeNear(M,8,4);if(lp){L.x=lp[0];L.y=lp[1];}
+    if(M.guide){const g=byId(M,M.guide.uid),gp=g&&freeNear(M,3,14);if(gp){g.x=gp[0];g.y=gp[1];}}
     if(R.orderNg)for(const u of M.units)if(String(u.mid).startsWith('ks_'))u.cur+=3;
     if(R.orderOk){const{W,H}=M.map;for(const u of M.units)if(String(u.mid).startsWith('ks_')){u.alive=false;u.pending=1;u.arriveT=3;u.arriveX=W-2;u.arriveY=5;u.arriveSub='沢の上流から駆け下りてきた';u.arriveLine='担保の引き渡しを、続行します';}}},
   result(R,o){const cx=[];if(R.gconf)cx.push('genzo_shimekata');if(R.ginStay&&o.win)cx.push('gin_stay');if(o.win&&!R.ginStay)cx.push('genzo_across');if(!o.win)cx.push('deguchi_open');
     const r=!o.win?'出口は、開いたままになった':R.ginStay?'銀が閂を引き受け、向こう岸に残った':'源三が向こう岸に残り、内側から閂をかけた';
     return{cx,bond:r};},
-  histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,nt:!!R.nt,nanaBack:!!R.nanaBack,gconf:!!R.gconf,bolt:!o.win?'open':R.ginStay?'gin':'genzo',faustOpen:!o.win};},
+  histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,nt:!!R.nt,nanaBack:!!R.nanaBack,nanaBack2:!!R.nanaBack2,nanaGone:!!R.nanaGone,gconf:!!R.gconf,bolt:!o.win?'open':R.ginStay?'gin':'genzo',faustOpen:!o.win};},
   simHo(i,R){const k=i%5;if(k===0){R.gconf=1;R.bond=2;}if(k===1)R.photo=1;if(k===2){R.kui=1;R.weakKnown=1;}if(k===3)R.orderOk=1;if(k===4){R.orderNg=1;R.nt=1;}},
   battles:{
     pre:{map:'yamamichi',size:13,weather:'snow',turns:7,guide:R=>R.nt?'tai_nanase':'npc_rojin',guideName:'担保の列',
@@ -6262,6 +6267,10 @@ SCENARIOS.push({
     // 5. 結末
     end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('満月の渡し場で、あなたは倒れた。'),NR('霧の向こうから、誰かが名前を数える声が、遠く聞こえていた。'),{result:1}],
       else:[
+        {if:R=>R.nanaBack2,then:[NR('戦いのさなかのことだった。'),NR('提灯の灯が消えると、七瀬の足が、桟橋の手前で止まった。雪の上で、ゆっくりとこちらを振り返る。'),
+          YG([SL('nanase',null,'……雪乃さん？'),SL('yukino','exasp','遅い。待たせすぎ')],[SL('nanase',null,'……源三さん？'),SL('genzo',null,'遅いぞ。年を越した')])]},
+        {if:R=>R.nanaGone,then:[NR('戦いのさなかのことだった。'),NR('紺のコートの背中は、提灯の灯に導かれて、霧の切れ目の向こうへ渡っていった。一度も、振り返らなかった。'),
+          YG([SL('yukino','down','澪……')],[SL('genzo',null,'……お嬢さん')])]},
         {if:R=>R.ginStay,then:[NR('戦いのさなかのことだった。'),
           NR('源三が、懐の写真を、銀のほうへ放った。写真は、雪の上を滑って、河童の面の男の足もとで止まった。'),
           NR('男は、しばらく写真を見下ろしていた。それから、ゆっくりと拾い上げて、裏を返した。'),
@@ -6606,7 +6615,7 @@ function scnOutcome(M,R){
   let win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const pw=M.protect?byId(M,M.protect):null,protectLost=!!(M.protect&&!(pw&&pw.alive));if(protectLost)win=false;
   if(M.escape)win=M.units.filter(u=>u.escaper).every(u=>u.alive||u.escaped);
-  if(M.guide){guideCheck(M);win=!M.guide.taken&&!!M.guide.stopped;}
+  if(M.guide&&!M.guide.noEnd){guideCheck(M);win=!M.guide.taken&&!!M.guide.stopped;}
   if(M.runEnd){runCheck(M);win=!M.ranAway&&!M.units.some(u=>u.runner&&u.alive);}
   if(M.walk&&M.walk.taken)win=false;
   if(M.bolt){boltCheck(M);win=!!M.bolt.done||(!M.bolt.fail&&!M.units.some(u=>u.alive&&u.side!=='P'&&!u.noTgt));}
