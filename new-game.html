@@ -1490,7 +1490,7 @@ function canHit(M,u,p,e,v){
 }
 // 対策室は怪異を優先して撃つ（それが仕事）
 const TAIX={kaiPref:5,lampPref:6};// lampPref：こちら側のCPUは、迎え提灯の灯を先に消す
-function scoreAtk(u,p,e){if(p.esc)return 1+(e.engaged?.5:0)-pCost(u,p)*.3;const pw=p.pw*DMG;return ((e.lamp||e.runner)&&u.side==='P'?TAIX.lampPref:0)+(String(u.mid).startsWith('tai_')&&isKai(e)?TAIX.kaiPref:0)+Math.min(pw,e.hp)/Math.max(1,e.hp)*10+(aware(e,u)?0:4)+(e.help?1:0)-pCost(u,p)*.3+(p.lead?(e.cur>=6?2.5:.3):0)+(p.fa?1:0);}
+function scoreAtk(u,p,e){if(p.esc)return 1+(e.engaged?.5:0)-pCost(u,p)*.3;const pw=p.pw*DMG;return ((e.lamp||e.runner||e.rope||e.onibi)&&u.side==='P'?TAIX.lampPref:0)+(String(u.mid).startsWith('tai_')&&isKai(e)?TAIX.kaiPref:0)+Math.min(pw,e.hp)/Math.max(1,e.hp)*10+(aware(e,u)?0:4)+(e.help?1:0)-pCost(u,p)*.3+(p.lead?(e.cur>=6?2.5:.3):0)+(p.fa?1:0);}
 function combine(u,a,b){
   const both=pre=>a.t.startsWith(pre)&&b.t.startsWith(pre),mix=has(u,'mixFA')&&((a.k==='blade')!==(b.k==='blade'));
   const mul=((has(u,'wshot')&&both('sg_'))||(has(u,'dpistol')&&both('hg_'))||(has(u,'twinSnipe')&&both('egret'))||(has(u,'nitoryu')&&isKog(a.t)&&isKog(b.t))||mix)?1:FA_PW;
@@ -2030,6 +2030,19 @@ function boundCheck(M){const B=M.bound;if(!B||B.fail||B.cleared)return;const{W}=
       if(B.gone>=B.need)B.fail=1;continue;}
     }
   if(!M.units.some(u=>u.kaeri&&u.alive)&&B.pairs.length)B.cleared=1;}
+// 沈んだ鐘（M.bell、第3章 第3話）：ターンの初め（2ターン目から）に鐘が鳴り、残っている綱のそばに控えの海のもの（spare）を1体出す。
+//  綱（u.rope。動かず攻撃しない）を全部切ると鳴らなくなり、達成（done）。show なら、次に出る場所を前のターンから見せる
+const BELLX={first:2,every:2,hp:10};
+function bellInit(M,o){const ropes=M.units.filter(u=>u.rope);M.bell={ropes:ropes.map(u=>u.uid),i:0,show:!!o.show,next:null,done:0};bellPlan(M);}
+function bellPlan(M){const B=M.bell,live=B.ropes.map(id=>byId(M,id)).filter(u=>u&&u.alive);if(!live.length){B.next=null;return;}const r=live[B.i%live.length];B.next=[r.x,r.y];}
+function bellTick(M){const B=M.bell;if(!B||B.done)return;const live=B.ropes.map(id=>byId(M,id)).filter(u=>u&&u.alive);
+  if(!live.length){B.done=1;return;}if(M.turn<BELLX.first||(M.turn-BELLX.first)%BELLX.every){bellPlan(M);return;}
+  const at=B.next||[live[0].x,live[0].y],sp=freeNear(M,at[0],at[1]),x=M.units.find(u=>u.bellSpare&&!u.alive&&u.pending);
+  if(sp&&x){x.x=sp[0];x.y=sp[1];x.alive=true;x.pending=0;x.hp=x.maxhp;x.armor=x.armorMax||0;x.path=[];x.arriveT=null;
+    (M.notices=M.notices||[]).push({mid:'kai_kane',name:'沈んだ鐘',sub:'鐘が鳴った。泥の下から、海のものが身を起こす',text:'――ゴォン',side:'E',big:0,snd:'roar'});}
+  B.i++;bellPlan(M);}
+function bellCheck(M){const B=M.bell;if(!B||B.done)return;if(!B.ropes.some(id=>{const u=byId(M,id);return u&&u.alive;})){B.done=1;
+  (M.notices=M.notices||[]).push({mid:'kai_kane',name:'沈んだ鐘',sub:'最後の綱が切れた',text:'鐘は、鳴りかけた音の途中で止まった',side:'P',big:1,snd:'kill'});}}
 // 彼岸講の契約悪魔（2026-12-02 作者の決定：A＝顕現の演出、B＝予告つきの大技）
 //  A：戦闘の始まり（と本性）に、悪魔の足もとに魔法陣と印が浮かび、全画面のカットインで名乗る（playCuts の demon）
 //  B：決まったターンの初めに、大技で焼くマスを光らせて予告し、そのターンの終わりに落とす（守りも鎧も関係なし。悪魔の側は無事）
@@ -2172,7 +2185,7 @@ function arrivals(M){for(const u of M.units){if(!u.pending||u.arriveT!==M.turn)c
   u.alive=true;u.pending=0;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:u.arriveSub||'駆けつけた',text:u.arriveLine||'……待たせたな',side:u.side==='P'?'P':'G',big:1,snd:u.side==='P'?'fu':'roar'});}}
 function startTurn(M){
   M.tick=0;M.phase='plan';arrivals(M);if(M.onTurnStart)M.onTurnStart(M);
-  lanternTick(M);foxIllusion(M);trainTick(M);demonTick(M);tideTick(M);
+  lanternTick(M);foxIllusion(M);trainTick(M);demonTick(M);tideTick(M);bellTick(M);
   if(M.map.f)for(const u of M.units)if(u.alive&&isKai(u)&&u.armorMax&&!u.stunNow&&cellFlag(M,u.x,u.y)==='r')u.armor=Math.min(u.armorMax,u.armor+TERX.riftArmor);
   if(M.turn===1)for(const u of M.units)if(u.alive&&u.firstAp)u.cur+=u.firstAp;
   for(const u of M.units){if(u.f%2)u.f=(u.f+1)%8;if(u.f2!=null&&u.f2%2)u.f2=(u.f2+1)%8;}
@@ -2196,9 +2209,9 @@ function startTurn(M){
   for(const sd of sidesOf(M))remember(M,sd,sideVision(M,sd));
 }
 function endTurn(M){
-  escapeCheck(M);guideCheck(M);runCheck(M);walkCheck(M);boltCheck(M);boundCheck(M);
+  escapeCheck(M);guideCheck(M);runCheck(M);walkCheck(M);boltCheck(M);boundCheck(M);bellCheck(M);
   const live=sidesOf(M).filter(sd=>aliveN(M,sd)>0);
-  const done=M.rw?((M.bound&&(M.bound.fail||M.bound.cleared))||M.retreated||(M.guide&&!M.guide.noEnd&&(M.guide.taken||M.guide.stopped))||M.ranAway||(M.runEnd&&!M.units.some(u=>u.runner&&u.alive))||(M.walk&&M.walk.taken)||(M.bolt&&(M.bolt.done||M.bolt.fail))||(M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
+  const done=M.rw?((M.bell&&M.bell.done)||(M.bound&&(M.bound.fail||M.bound.cleared))||M.retreated||(M.guide&&!M.guide.noEnd&&(M.guide.taken||M.guide.stopped))||M.ranAway||(M.runEnd&&!M.units.some(u=>u.runner&&u.alive))||(M.walk&&M.walk.taken)||(M.bolt&&(M.bolt.done||M.bolt.fail))||(M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
   if(done){M.over=true;M.phase='end';if(M.rw)rwFinish(M);return true;}
   M.turn++;startTurn(M);return false;
 }
@@ -2752,7 +2765,7 @@ function hitPreview(M,u){if(!M.pve)return[];const d=destOf(u),me={x:d[0],y:d[1],
     if(best)out.push({e,...best});}
   return out;}
 function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
-  const role=u.town?(u.sat?'糸が切れて、座りこんでいる':'糸で結ばれた町の人（海へ歩いていく。近くの帰り人をかばう。倒れない）'):u.kaeri?'帰り人（倒すと、結ばれた町の人の糸が切れる）':u.runner?'品を持って逃げている（上の端へ）':own?(u.walker?'一人で歩いていく（隣に立てば止まる）':u.guided?'導かれている人（攻撃は当たらない）':u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
+  const role=u.rope?'鐘の綱（動かない。切れば鐘が鳴らなくなる）':u.possessed?'ビフロンスに乗っ取られている（攻撃できない。鬼火を消せば戻る）':u.onibi?'ビフロンスの鬼火（消せばブリジットが我に返る）':u.town?(u.sat?'糸が切れて、座りこんでいる':'糸で結ばれた町の人（海へ歩いていく。近くの帰り人をかばう。倒れない）'):u.kaeri?'帰り人（倒すと、結ばれた町の人の糸が切れる）':u.runner?'品を持って逃げている（上の端へ）':own?(u.walker?'一人で歩いていく（隣に立てば止まる）':u.guided?'導かれている人（攻撃は当たらない）':u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
   return `<div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge">${lbl(u)}</span><b>${u.name}</b><span class="src">${role}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
     ${u.mid===M.boss?'<p class="note warnt">親玉：倒すと勝ち。HPが半分を切ると本性を現して強くなる</p>':''}
     ${u.armorMax?`<p class="note">妖気の鎧 ${Math.max(0,Math.round(u.armor))}／${u.armorMax}${u.stunNow?'（崩れて動けない）':''}　鎧があるうちはダメージが減る。削り切ると崩れる</p>`:''}
@@ -3388,6 +3401,8 @@ function drawTerrainFlags(ctx,M,cs){const f=M.map.f;if(!f)return;const W=M.map.W
   const T=M.train;if(T&&T.lane&&T.at===M.turn){const pu=.26+.12*Math.sin(Date.now()/180);ctx.fillStyle=`rgba(255,60,50,${pu})`;
     for(let i=0;i<f.length;i++)if(f[i]==='t'&&T.lane.includes((i/W)|0))ctx.fillRect((i%W)*cs,((i/W)|0)*cs,cs,cs);
     ctx.font=`700 ${Math.round(cs*.5)}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,220,210,.95)';ctx.fillText('回送 ▶',2,(T.lane[0]+(T.lane.length>1?1:.5))*cs);}
+  if(M.bell&&!M.bell.done){for(const id of M.bell.ropes){const u=byId(M,id);if(!u||!u.alive)continue;ctx.strokeStyle='rgba(120,230,160,.85)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(u.x*cs+cs/2,u.y*cs+cs/2,cs*.62,0,Math.PI*2);ctx.stroke();}
+    if(M.bell.show&&M.bell.next){const[x,y]=M.bell.next,pu=.3+.2*Math.sin(Date.now()/220);ctx.fillStyle=`rgba(120,230,160,${pu})`;ctx.fillRect(x*cs-cs,y*cs-cs,cs*3,cs*3);ctx.font=`700 ${Math.round(cs*.45)}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillStyle='#c8ffd8';ctx.strokeStyle='rgba(0,0,0,.85)';ctx.lineWidth=3;ctx.strokeText('鐘',x*cs-cs,y*cs-cs);ctx.fillText('鐘',x*cs-cs,y*cs-cs);}}
   if(M.bound&&M.bound.show){ctx.lineWidth=1.6;for(const[ku,tu]of M.bound.pairs){const k=byId(M,ku),t=byId(M,tu);if(!k||!t||!k.alive||!t.alive||t.sat)continue;
       const a=.55+.25*Math.sin(Date.now()/300);ctx.strokeStyle=`rgba(255,210,235,${a})`;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(k.x*cs+cs/2,k.y*cs+cs/2);ctx.lineTo(t.x*cs+cs/2,t.y*cs+cs/2);ctx.stroke();ctx.setLineDash([]);}
     const E=M.bound.exit;ctx.strokeStyle='rgba(120,200,255,.8)';ctx.lineWidth=2;ctx.strokeRect(E.x*cs-cs+2,E.y*cs-cs+2,cs*3-4,cs*3-4);}
@@ -5256,7 +5271,7 @@ SCENARIOS.push({
   },
 });
 
-/* ================= 出口と夜市（仮）第1話「湯けむりの尋ね人」（仮）　対立型・三つ巴 =================
+/* ================= 夜市編第1話「湯けむりの尋ね人」（仮）　対立型・三つ巴 =================
    灯籠編のあと。主人公はヒロイン2人（雪乃・七瀬）と動く。絆はヒロインごと（R.bond＝雪乃、R.bond2＝七瀬）。
    雪乃が姉と消えた世界（R.yg）では、源三が相棒になって雪乃の台詞を受け持つ（台本の末尾「差し替え：雪乃が姉と消えた世界」）。
    三つ巴：あなたと雪乃・七瀬／迎え提灯（大提灯と小さな提灯）／互助会の若い衆。台本は docs/プロット/台本/2-1_湯けむりの尋ね人.md
@@ -5303,7 +5318,7 @@ const YGTIP={'あの子、上の端へ逃げる。先回りして':'あの小僧
 function ygTips(T){const o={};for(const k in T){const t=T[k];o[k]=t&&t[0]==='npc_yukino'?['npc_genzo',YGTIP[t[1]]||'……わしが見とる。行け',t[2]]:t;}return o;}
 const GZX={ap:0,atk:0,hp:0};// 雪乃のいない世界で相棒になる源三の上乗せ（源三の土台を強くしたので、いまは0）
 const BONDD={guard:2};// 絆がこれ以上なら、その子があなたをかばう（雪乃は R.bond、七瀬は R.bond2）
-const ARCX='出口と夜市';// 第2章の編の名前（仮）。決まったらここと ARCS を直す
+const ARCX='夜市編';// 第2章の編の名前（2026-12-03 作者が決定）
 // 雪乃の台詞。雪乃が姉と消えた世界では、源三が受け持つ（g が空なら何も言わない）。源三の台詞は台本の「差し替え」の節から
 const YS=(f,t,g)=>({if:R=>!R.yg,then:[SL('yukino',f,t)],else:g?[SL('genzo',null,g)]:[]});
 SCENARIOS.push({
@@ -5623,7 +5638,7 @@ SCENARIOS.push({
   },
 });
 
-/* ================= 出口と夜市（仮）第2話「手帳の一行目」　三つ巴（回収班は提灯を守る側） =================
+/* ================= 夜市編第2話「手帳の一行目」　三つ巴（回収班は提灯を守る側） =================
    台本 docs/プロット/台本/2-2_手帳の一行目.md。仕掛けは「記憶の霧」（M.fog：班長のまわりの敵は行動予定が見えない）。
    七瀬の離れ方：七瀬との絆が1以下で七瀬②を開けていないと、本戦3ターン目に主人公の記憶を消して提灯の輪へ歩く（M.walk）。
    開けた手がかりの効き目が消える。輪にたどり着く前に、こちらの駒が隣に立てば止まる。失敗＝七瀬は回収班に連れていかれる（第3話以降、七瀬のいない世界）。 */
@@ -5937,7 +5952,7 @@ SCENARIOS.push({
   },
 });
 
-/* ================= 出口と夜市（仮）第3話「夜市」　三つ巴 =================
+/* ================= 夜市編第3話「夜市」　三つ巴 =================
    台本 docs/プロット/台本/2-3_夜市.md。仕掛けは「持ち逃げを止める」（u.runner：品を持った敵が上の端へ逃げる）。
    前哨戦＝掏摸が手帳を、本戦＝ラウフが「出口　一式」の帳面を持って逃げる。デカラビアは本性を現す。
    雪乃の離れ方：雪乃との絆が1以下で雪乃②を開けていないと、本戦3ターン目に雪の壁で盤面を分けて去る（snowWall）。
@@ -6188,7 +6203,7 @@ SCENARIOS.push({
   },
 });
 
-/* ================= 出口と夜市（仮）第4話「満月の出口」　最終話・四つ巴 =================
+/* ================= 夜市編第4話「満月の出口」　最終話・四つ巴 =================
    台本 docs/プロット/台本/2-4_満月の出口.md。仕掛けは「出口の閂」（M.bolt：源三が出口のマスでターンを終えるたびに1進む）。
    前哨戦：担保の列（迎え提灯の仕掛け）。七瀬が連れていかれた世界では、列の中の七瀬を取り返せる（R.nanaBack で本戦に加わる）。
    手がかり「三人の写真」を開けていれば、本戦3ターン目に銀が閂を引き継いで向こうへ渡る（以後、閂は毎ターン進む）。
@@ -6491,7 +6506,7 @@ SCENARIOS.push({
 
 /* ---- シナリオの選択 ---- */
 // 編：つながった物語の流れ。別の流れを足すときは、新しい名前の編にする（「単発」は1話で完結する話）
-const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','出口と夜市':'記憶を消された人が、一人ずつ消えていく。灯籠編を終えたキャラクターで、第1話から順に遊ぶ。（編の名前は仮）','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
+const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','夜市編':'記憶を消された人が、一人ずつ消えていく。灯籠編を終えたキャラクターで、第1話から順に遊ぶ。','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
 // 遊べるかどうか：同じシナリオはキャラ1人につき1回まで。編の話は、前の話を遊んでから（達成でも失敗でもよい）。中断した回は数えない
 function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
   if((S.arc||'単発')!=='単発'){const L=SCENARIOS.filter(x=>x.arc===S.arc),i=L.indexOf(S);if(i>0&&!h[L[i-1].id])return(L[i-1].n.split('　')[0]||'前の話')+'がまだ';}
@@ -6693,6 +6708,7 @@ function buildScnMatch(R,key,o){
   if(key==='main'&&R.weak&&S.weakMids){M.weak={mids:S.weakMids,kinds:R.weak.kinds,mul:1.5,known:!!R.weakKnown};applyCharMods(M,R);}
   if(S.after)S.after(M,R,key,pc);
   if(B.bound)boundInit(M,typeof B.bound==='function'?B.bound(R):B.bound);
+  if(B.bell){for(const u of M.units){if(u.mid==='kai_tsuna'){u.rope=1;u.ward=1;u.maxhp=u.hp=BELLX.hp;}if(B.bellSpare&&u.mid===B.bellSpare&&u.side!=='P'){}}bellInit(M,typeof B.bell==='function'?B.bell(R):B.bell);}
   if(S.hard){const h=S.hard(R,key);if(h)hardAid(M,h);}
   if(key==='main'&&pc&&R.hpCost)pc.hp=Math.max(1,pc.hp-R.hpCost);// 調査で無理をした分
   return M;
@@ -6765,6 +6781,7 @@ function scnOutcome(M,R){
   let win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const pw=M.protect?byId(M,M.protect):null,protectLost=!!(M.protect&&!(pw&&pw.alive));if(protectLost)win=false;
   if(M.bound){if(M.bound.cleared||M.retreated||M.turn>=maxT(M))win=true;if(M.bound.fail)win=false;}
+  if(M.bell&&M.bell.done)win=true;
   {const S0=SCENARIOS.find(x=>x.id===R.sid);if(S0&&S0.onEnd)try{S0.onEnd(M,R,{win});}catch(e){}}
   if(M.escape)win=M.units.filter(u=>u.escaper).every(u=>u.alive||u.escaped);
   if(M.guide&&!M.guide.noEnd){guideCheck(M);win=!M.guide.taken&&!!M.guide.stopped;}
@@ -7547,12 +7564,12 @@ PROFILE.genzo.notes.push({id:'genzo_shimekata',t:'出口は内側からしか閉
   {id:'genzo_across',t:'満月の晩、出口の向こう岸に残り、内側から閂をかけた。月の湯には、煙管が一本残された。'});
 PROFILE.gin.notes.push({id:'deguchi_open',t:'満月の晩、出口は閉まらなかった。担保の何人かが、提灯の灯に導かれて霧の向こうへ渡った。'});
 /*@CH3*/
-/* ================= 第3章（仮）「灯台守の娘」 =================
+/* ================= 第3章「返し火編」 =================
    台本は docs/プロット/台本/3-1〜3-4、筋は docs/プロット/07_第3章_灯台守の娘.md。
    絆は二人分：R.bond＝ブリジット、R.bond2＝ツバサ。鳴海は世界の状態しだいで出る（R.nar＝味方の世界、R.narc＝講の側の世界） */
-const ARC3='灯台守の娘';
+const ARC3='返し火編';// 第3章の編の名前（2026-12-03 作者が決定）
 const TUTQ=[];// 説明ページ（TUT は後ろで定義されるので、ここに積んでおいて TUT の定義のあとで足す）// 第3章の編の名前（仮）
-ARCS[ARC3]='潮見町の岬の灯台を、悪魔と契約した少女が一人で守っていた。出口と夜市を終えたキャラクターで、第1話から順に遊ぶ。（編の名前は仮）';
+ARCS[ARC3]='潮見町の岬の灯台を、悪魔と契約した少女が一人で守っていた。夜市編を終えたキャラクターで、第1話から順に遊ぶ。';
 // 海坊主：立ち絵の素材がないので、海から頭を出した黒い坊主頭を描く（顔はない）
 function umibozuSvg(ph){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
   <defs><radialGradient id="g" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="${ph?'#3a2c48':'#2a3038'}"/><stop offset=".7" stop-color="#0c0f14"/><stop offset="1" stop-color="#05070a"/></radialGradient></defs>
@@ -7626,7 +7643,7 @@ HOS.sh1=[
   {id:'tomyo',n:'燈明堂の記録',who:'bri',stat:'sp',mod:15,aff:'minzoku',hint:'郷土資料館の古文書を読む',ok:[NR('郷土資料館の古文書に、灯台の前身の「燈明堂」の記録があった。「堂守、灯の前にて身を捧ぐ。以後、灯絶えず」。')],ng:[NR('それらしい話は、霧の向こうに隠れたまま出てこなかった。')]},
 ];
 SCENARIOS.push({
-  id:'sh1',arc:ARC3,era:'after:出口と夜市',n:'第1話　岬の灯',type:'導入（第3章）',diff:'★★☆',amb:'rain',
+  id:'sh1',arc:ARC3,era:'after:夜市編',n:'第1話　岬の灯',type:'導入（第3章）',diff:'★★☆',amb:'rain',
   d:'二月の終わり。彼岸講の名前を追って、海沿いの港町・潮見町へ。霧の夜、岬の浅瀬で、赤い外套の少女が一人で海のものと戦っていた。',
   goal:'大潮の夜、港の堤防に上がってくる海坊主を倒す',
   hubText:'大潮の夜までに',
@@ -7960,7 +7977,7 @@ HOS.sh2=[
   {id:'bon',n:'盆の歌',who:'bri',stat:'sp',mod:15,aff:'minzoku',hint:'潮見の古い盆の歌を調べる',ok:[NR('潮見の古い盆の歌に、こういう節があった。「迎え火焚けば　海から来やる　顔は借り物　手はつめたい」。')],ng:[NR('霧が濃すぎて、何も見つからなかった。')]},
 ];
 SCENARIOS.push({
-  id:'sh2',arc:ARC3,era:'after:出口と夜市',n:'第2話　満ち潮の契約',type:'対立型（第3章）',diff:'★★★',amb:'rain',
+  id:'sh2',arc:ARC3,era:'after:夜市編',n:'第2話　満ち潮の契約',type:'対立型（第3章）',diff:'★★★',amb:'rain',
   d:'港町で、三十年前に死んだ漁師の息子が帰ってきた。十八のまま、海の匂いをさせて。死んだ人が帰ってきた家は、一軒だけではなかった。',
   goal:'海へ連れていかれる町の人を引きとめる（帰り人を全部倒すか、アネットを退かせる。三人入られたら失敗）',
   hubText:'次の満ち潮までに',
@@ -8201,6 +8218,266 @@ SCENARIOS.push({
       SL('tsu','n','それ、今夜焼くか'),
       SL('bri','smile','刺身じゃろ、こんなええ鯛'),
       NR('ブリジットは、坂を駆け上がっていった。長靴の足音が、朝の坂に軽く響いた。'),
+      {result:1}],
+  },
+});
+
+
+// ---- 第3章 第3話「沈んだ鐘」 ----
+// 鐘の綱：素材がないので、緑の綱を描く
+function tsunaSvg(){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <path d="M100 10 C60 60 140 100 100 150 C60 200 140 240 100 290" stroke="#2f6b46" stroke-width="22" fill="none" stroke-linecap="round"/>
+  <path d="M100 10 C60 60 140 100 100 150 C60 200 140 240 100 290" stroke="#7fe0a0" stroke-width="6" fill="none" stroke-dasharray="10 12" opacity=".8"/></svg>`);}
+function kaneSvg(){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <path d="M100 30 V70" stroke="#4a3a2a" stroke-width="8"/><path d="M50 210 Q50 80 100 70 Q150 80 150 210 Z" fill="#6b5a3a" stroke="#2a2014" stroke-width="5"/>
+  <rect x="38" y="205" width="124" height="18" rx="6" fill="#5a4a30" stroke="#2a2014" stroke-width="4"/><circle cx="100" cy="240" r="12" fill="#3a2e20"/>
+  <path d="M70 120 Q80 100 96 96" stroke="#c8b080" stroke-width="5" fill="none" opacity=".5"/></svg>`);}
+function onibiSvg(){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <defs><radialGradient id="o" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#9fe8ff"/><stop offset="1" stop-color="#2a6aff" stop-opacity="0"/></radialGradient></defs>
+  <path d="M100 40 C140 110 170 150 150 200 C135 240 65 240 50 200 C30 150 60 110 100 40Z" fill="url(#o)"/></svg>`);}
+Object.assign(CAST,{kane:{n:'沈んだ鐘',img:()=>kaneSvg()}});
+Object.assign(MEM,{
+  kai_tsuna:['鐘の綱','綱',[10,4,1,8,2,4,4],['tekko'],[],[],3,3],
+  kai_onibi:['ビフロンスの鬼火','鬼',[14,10,7,5,10,6,8],['hidama'],['youki'],[],3,3],
+  kai_musuko:['帰ってきた息子','息',[14,8,7,6,8,5,6],['claw'],['youki'],[],3,3],
+  npc_ryoshi:['老漁師','老',[12,4,3,5,4,4,4],['tekko'],[],[],3,3],
+});
+Object.assign(PORT,{kai_tsuna:tsunaSvg(),kai_kane:kaneSvg(),kai_onibi:onibiSvg(),kai_musuko:'images/youth1.webp',npc_ryoshi:'images/npc_ryoshi.webp',bri_bif:'images/yk_bifrons.webp'});
+Object.assign(FACE,{kai_tsuna:{cx:.5,cy:.5,s:.6},kai_onibi:{cx:.5,cy:.55,s:.6},npc_ryoshi:{cx:.5,cy:.1,s:.14}});
+Object.assign(ARMOR,{kai_onibi:9,kai_musuko:6});
+const BIFX={atk:4};// 乗っ取られたブリジットは、本気では殴れない（攻撃-4）
+Object.assign(KAI_KEI,{kai_onibi:'ma',kai_musuko:'uwasa',kai_tsuna:'uwasa'});
+SEAM.kai_musuko=1;
+PROFILE.bri.notes.push({id:'bri_nagi',t:'本名は、灘崎 凪（なださき なぎ）。風のない海のこと。ビフロンスと約束してから、町の人はみな「ブリジット」と呼ぶようになった。借りが満ちたら、ビフロンスのものになる。'},
+  {id:'bri_sobo',t:'三十年前、灯を消したのは凪の祖母だった。自分が灯の前で呑まれれば、灯が死者を呼ぶ灯になると知っていて、自分で灯を消し、海へ歩いていった。その暗がりで、第八潮丸が沈んだ。'});
+PLACE.sh3={n:'第八潮丸の干潟',d:'大潮の夜、三十年前に沈んだ船の鐘が、干潟で鳴りはじめた'};
+HTX.sh3={p:'ブリジット',p2:'ツバサ',f:L=>[L.win?'大潮の干潟で、鐘の綱を断った':'鐘は鳴りやまず、帰ってきた者が町に増えた',L.possessed&&'ブリジットが、ビフロンスに体を乗っ取られかけた',L.nagi&&'ブリジットの本当の名前は、灘崎凪だった',L.yoru&&'三十年前、灯を消したのは凪の祖母だった',L.keiOk&&'祖母の契約書を見つけた（灯を消せば、約束は解ける）',L.tsuOut&&'ツバサは灯台で眠ったままだった']};
+IMPPK.sh3='bri';IMPPK2.sh3='tsu';
+Object.assign(SCN_MAPS,{
+  // 第3章 第3話 前哨戦：霧の海の上。真ん中が老漁師の船（甲板）、まわりは海と浅い岩場
+  kirium:['WWWWWWWWWWWWW','WWW..WWWWW.WW','WW....WWW..WW','WWW.WWWWWWWWW','WWWWWW.WWWWWW','WW.WW...WW.WW','WW..W...W..WW','WWW.W...W.WWW','WWWWWWWWWWWWW','WW..WWWWW..WW','WWW..WWW..WWW','WWWWW...WWWWW','WWWWWWWWWWWWW'],
+  // 第3章 第3話 本戦：大潮の干潟。真ん中に第八潮丸の骨（#）、上は海（W）
+  higata:['WWWWWWWWWWWWWWWWW','WWWWWWWWWWWWWWWWW','WWWW.........WWWW','W...............W','..:...........:..','.......###.......','......#####......','.....#######.....','......#####......','.......###.......','..:...........:..','.................','...=.........=...','.................','::.............::','.....,,,,,,,.....','.................'],
+});
+Object.assign(RW_MAPS,{kirium:{n:'霧の海の上',d:'老漁師の船と浅い岩場',gen(){return asciiMap(SCN_MAPS.kirium);}},higata:{n:'大潮の干潟',d:'第八潮丸の骨と鐘',gen(){return asciiMap(SCN_MAPS.higata);}}});
+TUTQ.push(['bell',{t:'沈んだ鐘',b:['ターンの初めに鐘が鳴るたび、鐘の綱のそばに海のものが1体現れる。','緑の輪の駒が、鐘の綱。動かないし攻撃もしない。3本とも切れば鐘は鳴らなくなり、達成。','親玉（海坊主）を倒しても達成。']}]);
+HOS.sh3=[
+  {id:'nagi',n:'本当の名前',who:'bri',stat:'jin',reqF:R=>!!lastOf(R,'sh1').diary,reqT:'第1話で「灯台の日誌」を開けたキャラだけ',hint:'灯の部屋で、日誌のいちばん古い一冊を見せてもらう。ブリジットは打ち明け、乗っ取られずにすむ',
+    ok:[NR('灯の部屋で、ブリジットは、日誌のいちばん下の段から、一冊を抜き出した。'),NR('最初の頁の、漢字の署名を、指でなぞった。'),SL('bri','n','灘崎、凪。うちの名前'),SL('bri','n','風のない海のこと。母ちゃんが、つけてくれたんよ'),SL('bri','down','ビフロンスと約束してから、みんな、ブリジットって呼ぶようになった'),SL('bri','down','消えない火を守る女の名前じゃって。ビフロンスが、そう言うた'),NR('ブリジットは、日誌を閉じた。'),SL('bri','down','借りが満ちたら、うちは、ビフロンスのものになる'),SL('bri','down','そしたら、この灯は、海のもんを押し返す灯じゃなくなる'),SL('bri','n','呼ぶ灯になる。ばあちゃんのときと、同じ'),NR('レンズの奥の青白い炎が、ブリジットの顔を、下から照らしていた。'),SL('bri','n','凪って、呼んで。覚えとってくれたら、それでいいけ'),{set:R=>{R.nagi=1;R.bond++;codexUnlock(['bri_nagi']);}}],ng:[SL('bri','n','わたしの名前は、ブリジットです'),NR('ブリジットは、自分の言葉に、少しだけ眉を寄せた。')]},
+  {id:'yoru',n:'三十年前の夜',who:'ryoshi',stat:'jin',hint:'桟橋で、老漁師の話を聞く。第4話で、老漁師に話をしに行ける',
+    ok:[NR('港の桟橋で、年寄りの漁師は、網の浮き球を磨いていた。'),NR('「あの夜はの、灯が、急に消えたんじゃ」'),NR('「真っ暗な中で、岬の岩場に、ちいさい明かりが一つ見えた。手提げのランプじゃった」'),NR('「ランプを提げた婆さんが、海の中へ歩いていきよった。灯台守の婆さんじゃ」'),NR('年寄りは、浮き球を磨く手を止めた。'),NR('「あとで、婆さんの書き置きが出てきた。わしにだけ、見せてくれた人がおっての」'),NR('「灯の前でわたしが呑まれたら、この灯は死んだ者を呼ぶ灯になる。だから、わたしが消す」'),NR('「そう書いてあった。その暗がりで、第八潮丸は岩に乗り上げたんじゃ」'),NR('年寄りは、桟橋の板の節を、じっと見ていた。'),NR('「恨んだよ。三十年、恨んだ。婆さんが何を止めたんか、知っとってもの」'),{set:R=>{R.yoru=1;codexUnlock(['bri_sobo']);}}],ng:[NR('「昔の話は、せん」。年寄りは、浮き球を抱えて、船に戻っていった。')]},
+  {id:'kane',n:'沈んだ鐘',who:'funa',stat:'tec',hint:'岩場から、船の骨と鐘の綱を見る。本戦で、次に海のものが出る場所が前のターンから見える',
+    ok:[NR('干潟の手前の岩場から、船の骨を見た。鐘は、三本の綱で吊られていた。'),NR('綱は、海藻を編んだように緑色で、骨の別々のところに結ばれている。'),NR('鐘が鳴ると、綱の一本が、かすかに光った。次に鳴ると、別の一本が。'),NR('光る順番は、決まっていた。右舷、左舷、舳先。'),SL('bri','n','綱を切ったら、鳴らんようになる'),{set:R=>{R.kaneOk=1;}}],ng:[NR('干潟に近づこうとすると、足が泥に膝まで沈んだ。引き抜くのに、半時間かかった。')]},
+  {id:'bif',n:'ビフロンス',who:'bri',stat:'sp',hint:'灯の部屋の炎に話しかける。乗っ取られても、ビフロンスの鬼火の鎧が薄い',
+    ok:[NR('灯の部屋の炎に、話しかけた。答えは、すぐに返ってきた。'),NR('「わたしは墓の上に灯をともす者。死者の居場所を照らすのが、わたしの役目です」'),NR('「ブリジットとの約束は、灯を絶やさぬこと。わたしは、約束を違えたことがありません」'),NR('「借りが満ちれば、ブリジットはわたしと一つになる。灯は、死者の居場所を照らす灯に戻る」'),NR('「戻る、と言いました。もともと、この岬の灯は、そういうものでした」'),NR('炎は、少し間をおいた。'),NR('「わたしの火は、娘の頭の上に宿っています。娘の体を借りるときは、そこが、わたしの心臓です」'),NR('なぜ教えるのかと聞くと、炎は笑った。'),NR('「娘が、あなたを気に入っているからです」'),{set:R=>{R.bifOk=1;}}],ng:[NR('炎は、答えなかった。ただ、少し強く燃えた。')]},
+  {id:'keiyakusho',n:'祖母の契約書',who:'bri',stat:'tec',risk:'ビフロンスに気づかれ、乗っ取りが1ターン早まる',hint:'灯台の地下の物置を探す。第4話の結末で「灯を消す」道が選べる',
+    ok:[NR('灯台の地下の物置に、錆びた缶があった。中に、古い紙が一枚、油紙に包まれていた。'),NR('祖母の字だった。ビフロンスとの約束の文言が、細かく書いてある。'),NR('最後の行に、祖母が後から書き足したらしい一行があった。'),NR('「灯台守は、自らの手で灯を消すとき、この約束を解くことができる」'),NR('「ただし、灯を消した岬は、二度と栓にはならない」'),NR('紙の端が、焦げていた。誰かが、燃やしかけて、やめたようだった。'),{set:R=>{R.keiOk=1;}}],ng:[NR('缶の蓋を開けた瞬間、地下の暗がりが、青白く光った。'),NR('「それは、娘には、まだ早い」。炎の声だった。'),NR('その夜、ブリジットは、一言も訛らなかった。'),{set:R=>{R.keiNg=1;}}]},
+  // 所属だけの手がかり
+  {id:'koe',n:'炎の声',who:'bri',stat:'sp',mod:15,aff:'keiyaku',hint:'灯の部屋で、炎の声を聞く',ok:[NR('灯の部屋に立つと、炎の声が、あなたにも聞こえた。'),NR('「あなたの悪魔は、礼儀正しい」。炎は、あなたの後ろの誰かに向かって、そう言った。')],ng:[NR('鐘の音がうるさくて、話を聞くどころではなかった。')]},
+  {id:'chosho',n:'海上保安部の調書',who:'ryoshi',stat:'tec',mod:15,aff:'tantei',hint:'古い調書を当たる',ok:[NR('海上保安部の古い調書に、生き残りの証言があった。「灯の消える直前、岬に女の影」。')],ng:[NR('鐘の音がうるさくて、話を聞くどころではなかった。')]},
+  {id:'kakumau',n:'網元の昔話',who:'ryoshi',stat:'jin',mod:15,aff:'gojo',hint:'網元に、凪の祖母のことを聞く',ok:[NR('網元が言った。「凪ちゃんの婆さんはの、昔、網の人間を何人も、灯台に匿うてくれた」。')],ng:[NR('鐘の音がうるさくて、話を聞くどころではなかった。')]},
+  {id:'kuronuri',n:'黒塗りの下',who:'ryoshi',stat:'tec',mod:15,aff:'taisaku',hint:'三十年前の処理記録を読む',ok:[NR('三十年前の処理記録の黒塗りの下に、一行だけ読める字があった。「灯守の家、自ら処理」。')],ng:[NR('鐘の音がうるさくて、話を聞くどころではなかった。')]},
+  {id:'sashidashi',n:'差出の家',who:'bri',stat:'sp',mod:15,aff:'kyuka',hint:'寄り合いの書きつけを読む',ok:[NR('寄り合いの書きつけ。「差出の家は、灯の前で身を捧げ、灯を清める」。祖母は、それをしなかった。')],ng:[NR('鐘の音がうるさくて、話を聞くどころではなかった。')]},
+  {id:'kaeshibi',n:'返し火',who:'bri',stat:'sp',mod:15,aff:'minzoku',hint:'燈明堂の古い聞き書きを読む',ok:[NR('古い聞き書き。「燈明堂の火は、もとは迎え火なり。堂守これを返し火とす」。')],ng:[NR('鐘の音がうるさくて、話を聞くどころではなかった。')]},
+];
+SCENARIOS.push({
+  id:'sh3',arc:ARC3,era:'after:夜市編',n:'第3話　沈んだ鐘',type:'協力型（第3章）',diff:'★★★',amb:'rain',
+  d:'大潮の夜、三十年前に沈んだ漁船の鐘が、干潟で鳴りはじめた。鳴るたびに、泥の下から何かが身を起こす。ブリジットの訛りが、ときどき抜ける。',
+  goal:'干潟の鐘の綱を3本切る（海坊主を倒しても達成）',
+  hubText:'満ち潮が戻るまでに',
+  party:{PC:['npc_bri','npc_tsu','npc_lis'],'PC+':['npc_bri','npc_tsu','npc_ryoshi']},
+  weakMids:['kai_funa','kai_musuko'],
+  // 難しい道：ブリジットが乗っ取られる道（絆が浅く、本当の名前を知らない）
+  hard:(R,key)=>key==='main'&&R.bond<BONDD.guard&&!R.nagi&&{pcHp:14,allyHp:6},
+  preTeams(R,key,T){if(!T.pc)return;if(R.tsuOut)T.pc.m=T.pc.m.filter(m=>m!=='npc_tsu').concat(T.pc.m.includes('npc_lis')?[]:['npc_lis']);},
+  setup(M,R,key,ids,B,pc){
+    const br=M.units.find(u=>u.mid==='npc_bri'),ts=M.units.find(u=>u.mid==='npc_tsu'),li=M.units.find(u=>u.mid==='npc_lis');
+    if(br&&pc&&R.bond>=BONDD.guard){br.guardFor=pc.uid;br.kg=BOND.startKg;}
+    if(ts&&pc&&(R.bond2||0)>=BONDD.guard){ts.guardFor=pc.uid;ts.kg=BOND.startKg;}
+    if(li&&!R.tsuOut&&key==='main')li.aiAlly=1;// ツバサがいる世界では、リスターはCPUが動かす
+    if(key!=='main')return;
+    const seaSd=RW_SIDES[ids.indexOf('sea')];
+    // 鐘が呼ぶ控え（3体目以降の船幽霊）
+    M.units.filter(u=>u.mid==='kai_funa').slice(2).forEach(u=>{u.alive=false;u.pending=1;u.arriveT=999;u.bellSpare=1;});
+    // 鬼火：乗っ取りのときだけ出る
+    const ob=M.units.find(u=>u.mid==='kai_onibi');if(ob){ob.alive=false;ob.pending=1;ob.arriveT=999;if(R.bifOk){ob.armorMax=4;ob.armor=4;ob.maxhp=Math.round(ob.maxhp*.7);ob.hp=ob.maxhp;}}
+    const turn=R.keiNg?2:3,take=br&&R.bond<BONDD.guard&&!R.nagi;
+    M.onTurnStart=M=>{
+      if(M.turn===turn&&br&&br.alive&&!M.bifDone){M.bifDone=1;
+        if(!take){if(R.nagi)(M.notices=M.notices||[]).push({mid:'npc_bri',name:'ブリジット',sub:'',text:'凪じゃ。うちは、凪。まだ、あんたのもんじゃない',side:'P',big:1,snd:'fu'});return;}
+        br.side=seaSd;br.possessed=1;br.noTgt=1;br.atk-=BIFX.atk;for(const o of M.units)if(o.alive&&o.side==='P'){o.kg=Math.max(o.kg||0,ultNeed(o));o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}/* 残された側は覚悟が満ちて持ち直す（裏切りと同じ） */br.guardFor=null;br.path=[];br.portMid='bri_bif';R.possessed=1;
+        const sp=ob&&freeNear(M,br.x,br.y-1);if(ob&&sp){ob.x=sp[0];ob.y=sp[1];ob.alive=true;ob.pending=0;ob.hp=ob.maxhp;ob.armor=ob.armorMax||0;ob.path=[];ob.onibi=1;ob.goalU=br.uid;}
+        (M.notices=M.notices||[]).push({mid:'npc_bri',name:'ブリジット',sub:'ビフロンスに乗っ取られた（鬼火を消せば戻る）',text:'今宵も、よく灯りました',side:'E',big:1,snd:'roar'});
+        const who=ts&&ts.alive?['npc_tsu','ツバサ','返せ。そいつは、お前のもんじゃない']:li&&li.alive?['npc_lis','リスター','借りの取り立てが、早すぎますな']:null;
+        if(who)(M.notices=M.notices||[]).push({mid:who[0],name:who[1],sub:'',text:who[2],side:'P',big:0,snd:'fu'});}
+      if(br&&br.possessed&&ob&&!ob.alive&&!ob.pending){br.possessed=0;br.atk+=BIFX.atk;br.side='P';br.noTgt=0;br.portMid=null;br.path=[];
+        (M.notices=M.notices||[]).push({mid:'npc_bri',name:'ブリジット',sub:'我に返った',text:'……うち、今、何しよった',side:'P',big:1,snd:'fu'});}};},
+  after(M,R,key){if(key==='pre'){const r=M.units.find(u=>u.mid==='npc_ryoshi'),sp=r&&freeNear(M,6,6);if(sp){r.x=sp[0];r.y=sp[1];}}
+    if(key==='main'){const pos=[[12,7],[4,7],[8,4]];M.units.filter(u=>u.mid==='kai_tsuna').forEach((u,i)=>{const p=pos[i];if(p){u.x=p[0];u.y=p[1];u.name=['鐘の綱（右舷）','鐘の綱（左舷）','鐘の綱（舳先）'][i];}});
+      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,8,1);if(up){um.x=up[0];um.y=up[1];}
+      const ms=M.units.find(u=>u.mid==='kai_musuko'),mp=ms&&freeNear(M,8,3);if(mp){ms.x=mp[0];ms.y=mp[1];}if(ms){ms.ward=1;ms.noTgt=1;}/* 息子は綱のそばで見下ろしているだけ（結末で歩いて去る） */}},
+  result(R,o){const cx=[];if(R.hoOk&&R.hoOk.nagi)cx.push('bri_nagi');if(R.hoOk&&R.hoOk.yoru)cx.push('bri_sobo');
+    const b1=R.possessed?'ブリジットは、乗っ取られていたあいだのことを覚えていない':R.bond>=BONDD.guard?'凪は、あなたの隣で灯を守った':R.bond>=1?'ブリジットは、少しだけ本当のことを話した':'ブリジットは、まだ一人で抱えこんでいる',
+      b2=R.tsuOut?'ツバサは、灯台で眠ったままだった':(R.bond2||0)>=BONDD.guard?'ツバサは、あなたに背中を預けた':'ツバサは、まだ多くを話さない';
+    return{cx,bond:b1+'。'+b2};},
+  histFlags(R,o){return{bond2:R.bond2||0,nar:!!R.nar,narc:!!R.narc,tsuOut:!!R.tsuOut,nagi:!!R.nagi,yoru:!!R.yoru,keiOk:!!R.keiOk,keiNg:!!R.keiNg,possessed:!!R.possessed,bifOk:!!R.bifOk};},
+  simHo(i,R){const k=i%5;if(k===0){R.bond=2;R.nagi=1;}if(k===1)R.yoru=1;if(k===2){R.kaneOk=1;R.weakKnown=1;}if(k===3){R.bifOk=1;R.bond=0;}if(k===4){R.keiNg=1;R.bond=0;}},
+  battles:{
+    pre:{map:'kirium',size:13,weather:'storm',turns:7,protect:'npc_ryoshi',
+      teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa','kai_funa']},names:{pc:'あなたたちと老漁師の船',kai:'船幽霊'},
+      zones:{pc:[.38,.38,.62,.62],kai:[0,0,1,.2]},
+      barks:{start:[['npc_bri','船べりに、手をかけさせんで！'],['npc_tsu','船を背にしろ'],['npc_lis','船は、借り物ですでな。傷物にはできません']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}},
+      tips:{}},
+    main:{map:'higata',size:17,weather:'storm',turns:8,boss:'kai_umibozu',bossEnd:1,bell:R=>({show:!!R.kaneOk}),
+      teams:{pc:'PC',sea:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa','kai_musuko','kai_tsuna','kai_tsuna','kai_tsuna','kai_onibi']},
+      names:{pc:'あなたとブリジットたち',sea:'海のものと沈んだ鐘'},
+      zones:{pc:[.2,.78,.8,.96],sea:[.1,.12,.9,.35],def:[0,0,1,1]},
+      tips:{1:['npc_bri','その鐘、鳴らさんで！','bell']},
+      cover:{'npc_bri>pc':'よそもんに、怪我させられん','npc_tsu>pc':'下がってろ'},
+      barks:{start:[['npc_tsu','綱を切れ。鐘を黙らせる'],['npc_lis','綱を三本。勘定は簡単ですな']],
+        bossPhase:[['npc_bri','また来る。泥の下から']],
+        pcDown:[['npc_bri','起きて！'],['npc_tsu','起きろ']],
+        allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……合いませんな'}}},
+  },
+  script:{
+    s1:[{bg:'day'},
+      {set:R=>{const W=worldOf(R);R.W={narumi:W.narumi,kuroyuri:W.kuroyuri,genzo:W.genzo};R.nar=W.narumi==='ally';R.narc=W.narumi==='cult';carryBond(R,'sh2');R.tsuOut=!!lastOf(R,'sh2').tsuDown;}},
+      NR('朝、灯台の土間で目を覚ますと、ブリジットが、日誌を広げていた。'),
+      NR('鉛筆を持ったまま、署名の欄で、手が止まっている。'),
+      NR('しばらくして、ブリジットは、ゆっくりと片仮名を書いた。一文字ずつ、確かめるように。'),
+      NR('書き終えると、日誌を閉じて、いつもの顔で振り向いた。'),
+      SL('bri','n','おはようございます。あ、おはよ'),
+      NR('ブリジットは、言い直してから、長靴を履きに行った。'),
+      NR('大潮の前の日は、風がなかった。'),
+      NR('海は鏡のように平らで、岬の灯台の白い塔が、逆さまに水に映っていた。'),
+      NR('港の桟橋で、年寄りの漁師が、小さな船のもやいをほどいていた。'),
+      NR('船の舳先には、若い男が座っていた。首にタオルを巻いて、沖のほうを見ている。'),
+      NR('年寄りは、あなたたちに気づくと、手を止めた。'),
+      NR('漁師の顔は、日焼けと皺で、木の皮のようだった。'),
+      NR('「沖へ出る。こいつが、行きたいと言うての」'),
+      SL('bri','angry','今夜は大潮じゃ。沖は'),
+      NR('「知っとるわ。わしゃ、この海で六十年飯を食うとる」'),
+      NR('年寄りは、舳先の若い男の背中を見た。'),
+      NR('「三十年前の今ごろじゃった。わしとこいつで、第八潮丸に乗っとった」'),
+      NR('「こいつだけ、帰ってこんかった。わしだけ、拾われた」'),
+      NR('「海はな、返すもんしか返さん。こいつは、返してもろうたんじゃ」'),
+      NR('そのとき、沖のほうから、音が聞こえた。'),
+      NR('鐘の音だった。低く、くぐもって、水の底から響いてくるような。'),
+      NR('一度、二度。音が鳴るたびに、平らな海に、丸い波紋が広がった。'),
+      NR('年寄りの手から、もやい綱が落ちた。'),
+      NR('「第八潮丸の、鐘じゃ」'),
+      NR('舳先の若い男が、立ち上がった。沖のほうへ、片手を伸ばしていた。'),
+      {if:R=>!R.tsuOut,then:[SL('tsu','n','乗るぞ。一人で行かせるな')],else:[SL('lis','n','お供しましょう。船賃は、つけにしておきますでな')]},
+      NR('ブリジットは、桟橋の端で、鐘の音のするほうを見ていた。'),
+      SL('bri','n','わたしも、行きます'),
+      NR('ブリジットは、自分の口を手で押さえた。'),
+      SL('bri','angry','うちも、行く'),
+      NR('それから、何事もなかったように、船に飛び乗った。'),
+      {choice:[
+  {t:'ブリジットの隣に座る',bond:1,then:[NR('船が沖へ出ると、ブリジットは膝を抱えた。'),SL('bri','n','最近、ときどき、口が勝手にきれいになるんよ'),SL('bri','smile','町の人は、ブリジットちゃんは大人になったって、喜ぶけど'),NR('ブリジットは、膝の上で指を組んだ。指先が、少し冷たくなっていた。')]},
+  {t:'年寄りの漁師の隣に座る',then:[NR('年寄りは、舵を握ったまま、何も言わなかった。'),NR('舵を握る手の甲に、古い火傷の跡があった。')]},
+  {t:'舳先の若い男を見張る',then:[NR('若い男は、沖を見たまま、まばたきをしなかった。'),NR('首のタオルから、しずくがひとつ、海に落ちた。')]},
+]},
+      {go:'s2'}],
+    s2:[{bg:'night'},
+      NR('岬を回ると、海の上に霧が出てきた。'),
+      NR('霧は、船のまわりだけを囲むように、低く垂れこめた。'),
+      NR('鐘の音が、近くなっていた。'),
+      NR('霧の中から、白い手が、船べりをつかんだ。'),
+      {battle:'pre',next:'s25'}],
+    s25:[{bg:'night'},
+      NR('最後の白い手が、船べりから離れて沈んでいった。'),
+      NR('霧が、すっと晴れた。'),
+      NR('月の下に、岬の向こうの干潟が見えた。潮が、遠くまで引いていた。'),
+      NR('干潟の真ん中に、黒い船の骨が、斜めに突き出していた。'),
+      NR('骨の先に、錆びた鐘がひとつ、ぶら下がっていた。'),
+      NR('鐘は、風もないのに、ゆっくりと揺れていた。'),
+      NR('「第八潮丸じゃ」。年寄りの声が、かすれていた。'),
+      NR('「三十年、沈んどったはずの船じゃ」'),
+      NR('潮が戻るまで、干潟には近づけない。船は、いったん港へ引き返した。'),
+      NR('日が暮れると、岬の上に、ひときわ大きな月が上がった。'),
+      NR('灯台の土間には、ストーブの匂いと、焦げた醤油の匂いがこもっていた。'),
+      {if:R=>!R.tsuOut,then:[NR('ツバサが、鍋の前に立っていた。右の袖は、手首まで下ろしてある。'),NR('ブリジットは、椀を並べながら、ツバサの手もとをちらちら見ていた。'),SL('bri','n','その煮つけ、味、濃くない？'),SL('tsu','n','お前の舌が、薄くなった'),SL('bri','angry','なっとらん'),NR('ブリジットは、煮つけを一口食べて、黙った。それから、もう一口食べた。'),NR('リスターは、土間の隅の木箱に腰かけて、椀を膝にのせていた。'),SL('lis','n','ここの飯は、相談料より高くつきそうですな'),SL('tsu','n','なら、払え'),SL('lis','n','つけで'),NR('ツバサは、リスターの椀に、黙って煮つけを足した。')],else:[NR('鍋の前に立っていたのは、ブリジットだった。'),NR('鍋の中で、何かが黒く焦げついている。'),NR('土間の奥で、ツバサは毛布にくるまって、目を閉じていた。息は、静かだった。'),SL('bri','down','ツバサの作り置き、どこにしまってあるか、分からんのよ'),SL('lis','n','冷蔵庫の二段目ですな。名前が書いてあります'),NR('ブリジットが冷蔵庫を開けると、タッパーがきちんと並んでいた。'),NR('蓋の一つひとつに、太いマジックで、日付と「ブリジット」と書いてあった。'),NR('ブリジットは、蓋の字を、しばらく見ていた。'),SL('bri','n','字、汚いね'),NR('ブリジットは、タッパーを一つ取って、蓋を開けた。')]},
+      NR('食べ終わるころ、窓の外で、鐘の音がした。'),
+      NR('遠く、くぐもって、それでも確かに。'),
+      NR('ブリジットは、箸を置いた。'),
+      SL('bri','n','ごちそうさまでした'),
+      NR('言ってから、ブリジットは、自分の口もとに指を当てた。'),
+      NR('誰も、何も言わなかった。ストーブの上で、薬缶が小さく鳴りはじめた。'),
+      {go:'inv'}],
+    inv:[{bg:'night'},
+      {ho:'hub',turns:4,next:'s29',ms:{2:R=>!R.tsuOut?[NR('灯台の螺旋の階段の途中で、男が二人、並んで座っていた。'),NR('一人は、タンクトップの袖を肩までまくっていた。もう一人は、軍服の襟をゆるめていた。'),NR('上の部屋から、灯の回る機械の音が、こと、こと、と降りてくる。'),{w:'tsu',f:'n',t:'あと、どれくらいだ',away:1},{w:'lis',f:'n',t:'帳尻は、もうすぐですな',away:1},NR('リスターは、帳簿を開かなかった。開かなくても、数字は覚えているようだった。'),{w:'lis',f:'n',t:'お嬢さんのほうが、早いかもしれません。近ごろ、利息が跳ねておりますので',away:1},{w:'tsu',f:'n',t:'なら、もっと移せ',away:1},{w:'lis',f:'n',t:'それ以上は、あなたが持ちません',away:1},NR('ツバサは、まくった袖を見た。痣は、肩の手前まで来ていた。'),{w:'tsu',f:'n',t:'持つ',away:1}]:[NR('灯台の土間で、ツバサが毛布にくるまって眠っていた。'),NR('ストーブの前に、軍服の男が一人、座っていた。'),NR('男は、ツバサの右腕を、毛布の上からそっと持ち上げた。痣は、肩まで届いていた。'),{w:'lis',f:'n',t:'約束の勘定が、合わなくなってきましたな',away:1},{w:'lis',f:'n',t:'承知は、前払いでいただいておりますでな。止めてくれ、と言ったのは、あなたです',away:1},NR('男は帳簿を開いて、何かを書き足した。それから、頁を一枚、破り取った。'),NR('破った頁を、ストーブの火にくべた。紙は、緑の炎を上げて燃えた。'),NR('眠っているツバサの痣が、ほんの少しだけ、肩から下がった。'),NR('男は、自分の手の甲を見た。そこに、緑の筋が一本、増えていた。')],1:R=>R.nar?[NR('夜の堤防に、ブリジットが座っていた。干潟のほうから、鐘の音がときどき届く。'),NR('足音がして、隣に、口の悪い若い男が腰を下ろした。'),{w:'narumi',f:'n',t:'寄り合いに、もう一回見てこいって言われてよ',away:1},{w:'bri',f:'n',t:'見て、どうするんですか',away:1},NR('鳴海は、ブリジットの顔を見た。ブリジットは、自分の言葉に気づいていなかった。'),{w:'narumi',f:'n',t:'なあ。俺も、一回、間違えかけたことがある',away:1},{w:'narumi',f:'n',t:'大事なもん取り返すために、得体の知れねえやつと、手え組みかけた',away:1},{w:'narumi',f:'n',t:'止めてくれたやつがいた。それだけの話だ',away:1},NR('鳴海は立ち上がって、尻の砂を払った。'),{w:'narumi',f:'n',t:'お前にも、いるだろ。止めてくれるやつ',away:1},NR('ブリジットは、灯台のほうを見た。土間の窓に、明かりがついていた。')]:[NR('潮が、いちばん遠くまで引いた。'),NR('干潟の鐘が、間をおかずに鳴りはじめた。一つ、二つ、三つ。'),NR('鳴るたびに、干潟の泥の中から、何かが身を起こす音がした。'),NR('岬の灯台の灯が、一度だけ、ためらうように瞬いた。')]}}],
+    s29:[{bg:'night'},
+      NR('干潟の手前の岩場で、潮が引くのを待った。'),
+      NR('月が明るかった。濡れた岩の上に、それぞれの影が黒く落ちている。'),
+      NR('鐘の音は、少し間をおいて、思い出したように鳴った。'),
+      NR('リスターは、平たい岩に腰かけて、帳簿を膝にのせていた。開いてはいなかった。'),
+      NR('ブリジットは、その隣に立って、干潟を見ていた。外套の襟を、首まで上げている。'),
+      SL('bri','n','リスターさん。一つ、聞いてもいいですか'),
+      SL('lis','n','相談料は、取りませんよ。今夜は'),
+      SL('bri','n','あの子は、どうして、リスターさんを先生って呼ぶんですか'),
+      NR('リスターは、帳簿の角を指でなぞった。'),
+      SL('lis','n','昔、字を教えたことがありましてな。読み書きと、足し算と、引き算'),
+      SL('lis','n','あの子は、引き算が苦手でした。何かを引くと、泣くんです'),
+      SL('lis','n','足し算ばかり、得意になりましたな'),
+      NR('ブリジットは、何も言わなかった。干潟の上を、月の光が細かく揺れていた。'),
+      NR('しばらくして、今度はリスターが口を開いた。'),
+      SL('lis','n','お嬢さん。ご自分の借りの帳面を、見たことは'),
+      SL('bri','n','見なくても、分かります。体が、教えてくれますから'),
+      SL('lis','n','なるほど。体の帳簿は、正直ですな'),
+      SL('lis','n','正直すぎて、利息まで勝手につけてくる'),
+      NR('リスターは、自分の手の甲を、月にかざした。それから、すぐに膝の上に戻した。'),
+      SL('bri','n','リスターさんは、どうして、この町に来たんですか'),
+      SL('lis','n','あの子を追って。それと、古い約束の勘定を、締めに'),
+      SL('bri','n','誰との約束ですか'),
+      NR('リスターは答えなかった。かわりに、干潟のほうを顎で示した。'),
+      NR('潮が、引ききっていた。'),
+      NR('船の骨のまわりの泥が、月の光を吸って、黒く光っている。'),
+      NR('鐘が鳴った。今度は、間をおかずに、もう一度。'),
+      SL('lis','n','勘定の時間ですな'),
+      NR('リスターは帳簿を懐にしまって、立ち上がった。ブリジットは、外套の襟から顔を出した。'),
+      SL('bri','angry','行こう'),
+      NR('その一言だけ、港の訛りが戻っていた。'),
+      {go:'s3'}],
+    s3:[{bg:'night'},
+      NR('夜半、潮がいちばん遠くまで引いた。'),
+      NR('干潟は、月の光を吸って、黒く光っていた。歩くたびに、泥が足首をつかむ。'),
+      NR('船の骨は、近くで見ると、思っていたより大きかった。'),
+      NR('錆びた鐘が、頭の上で揺れている。鐘の舌が、ゆっくりと内側を叩いた。'),
+      NR('音は、耳ではなく、腹の底で鳴った。'),
+      NR('まわりの泥が、いっせいに盛り上がった。'),
+      NR('泥の中から、船幽霊が身を起こした。濡れた着物から、泥が滝のように落ちる。'),
+      NR('遠くの海で、黒い丸い頭が、水面を割った。海坊主だった。'),
+      NR('船の骨の上に、若い男が立っていた。老漁師の息子だった。'),
+      NR('若い男は、鐘の綱に手をかけて、こちらを見下ろしていた。笑っていた。'),
+      SL('bri','angry','その鐘、鳴らさんで！'),
+      NR('ブリジットの頭の上に、青白い火が灯った。'),
+      NR('火は、いつもより大きかった。ブリジットの髪の先が、火の色に透けていた。'),
+      {if:R=>!R.tsuOut,then:[SL('tsu','n','ブリジット。下がれ'),SL('bri','n','大丈夫です'),NR('ツバサは、ブリジットの顔を見た。それから、何も言わずに前に出た。')],else:[SL('lis','n','お嬢さん。今夜は、前に出なさんな'),SL('bri','n','大丈夫です'),NR('リスターは、帳簿を閉じて、剣の柄に手をかけた。')]},
+      {battle:'main',next:'end'}],
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('泥の上で、あなたは倒れた。'),NR('鐘の音が、腹の底で鳴りつづけていた。誰かが、名前を呼んでいた。'),{result:1}]},
+      {if:R=>R.out.win,then:[NR('最後の綱が切れると、鐘は、鳴りかけた音の途中で止まった。'),NR('錆びた鐘が、船の骨から外れて、泥の中に落ちた。音はしなかった。'),NR('泥の中の影たちが、ひとつずつ、もとの泥に戻っていった。'),NR('船の骨の上で、若い男が、鐘の落ちたところを見下ろしていた。'),NR('若い男は、こちらを向いた。もう笑っていなかった。'),NR('若い男は、潮の満ちてくるほうへ、泥の上を歩いていった。その背中は、消えなかった。')],else:[NR('鐘は鳴りやまなかった。'),NR('潮が戻ってきて、干潟を飲みこんでいく。泥の中の影たちは、満ちる水と一緒に、町のほうへ流れていった。'),NR('岸に戻ると、港の通りの窓に、二つ並んだ影が、また増えていた。'),NR('岬の灯台の灯が、ひとつ、またひとつと、瞬いていた。')]},
+      NR('岸に戻った船の上で、年寄りの漁師は、しばらく舵を離さなかった。'),
+      {if:R=>R.yoru,then:[NR('「婆さんはの、自分で灯を消したんじゃ」'),NR('年寄りは、岬の灯台を見上げていた。'),NR('「止めたんじゃ。もっと悪いもんを。わしの倅と、引き換えにの」'),NR('「それでも、わしゃ、恨む。恨むしか、できんかった」'),NR('ブリジットは、桟橋に立ったまま、年寄りの背中を見ていた。'),SL('bri','down','うちも、ばあちゃんと同じとこまで、来とるんよ'),NR('年寄りが、振り向いた。'),NR('年寄りの顔を、灯台の灯が一度だけ照らして、海へ回っていった。')],else:[NR('「三十年前と、同じ鐘じゃった」'),NR('年寄りは、それだけ言って、船を下りた。'),SL('bri','down','うちも、ばあちゃんと同じとこまで、来とるんよ'),NR('ブリジットのつぶやきは、年寄りには聞こえなかったようだった。')]},
+      {if:R=>R.nagi,then:[NR('灯台へ戻る坂道で、ブリジットが足を止めた。'),SL('bri','n','ちゃんと、名乗っとらんかったね'),SL('bri','smile','灘崎凪。灯台守。よろしく'),NR('凪は、手を差し出した。その手は、冷たくなかった。')],else:[{if:R=>R.possessed,then:[NR('灯台へ戻る坂道で、ブリジットは自分の手のひらを見ていた。'),SL('bri','n','覚えとらんの。何をしよったか'),SL('bri','down','でも、あんたらの顔、こわかった'),NR('ブリジットは、手のひらを外套のポケットにしまった。')]}]},
+      {if:R=>!R.tsuOut,then:[NR('灯台の土間で、ツバサが薬缶を火にかけた。'),NR('ツバサの右の袖は、肩まで下ろしてあった。下ろしても、襟元から、緑の筋が首のほうへ一本、のぞいていた。')],else:[NR('灯台の土間で、ツバサはまだ眠っていた。'),NR('リスターが、ストーブの火を見ながら、帳簿に何かを書きつけていた。手の甲の緑の筋は、二本に増えていた。')]},
+      NR('その夜、灯台の灯は、いつもより、まっすぐに回っていた。'),
+      NR('満月まで、あと三日だった。'),
+      {bg:'day'},
+      NR('夜が明けると、潮は、もとの高さまで戻っていた。'),
+      NR('干潟も、船の骨も、海の下に沈んで見えなくなった。'),
+      NR('港の桟橋で、年寄りの漁師が、船を洗っていた。'),
+      NR('若い男の姿は、船の上にはなかった。家の窓辺に座って、海を見ているのが、遠くに見えた。'),
+      NR('年寄りは、こちらに気づいて、たわしを持つ手を止めた。'),
+      NR('「昨日の夜は、世話になった」'),
+      NR('年寄りは、桟橋の板に腰を下ろした。煙草を一本出して、火はつけずに指で転がした。'),
+      NR('「わしゃ、灯台守の家を恨んできた。それは、今も変わらん」'),
+      NR('「けど、あの娘を恨むのは、筋違いじゃ。あの娘は、婆さんじゃない」'),
+      NR('年寄りは、灯台のほうを見上げた。昼の灯台は、白く、静かだった。'),
+      NR('「あの娘に言うとけ。灯を、ちゃんと回せと」'),
+      NR('「回しとるのは知っとる。毎晩、見とるけの」'),
+      NR('年寄りは、煙草をポケットに戻して、また船を洗いはじめた。'),
+      NR('たわしの音が、朝の桟橋に、規則正しく響いた。'),
       {result:1}],
   },
 });
