@@ -3503,6 +3503,12 @@ function bindReplay(){
 /* ================= 総当たり ================= */
 const XP={tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
   reward:{clear:12,fail:4,kill:2,survive:4}};
+// 難しい道（悪い世界の道）の手当て（2026-12-02 作者の決定：目安は勝率4割・ロスト1割。悪い道の先でファウストを救える）
+// シナリオの hard(R,key) が true か上書きの値を返したとき、作ったキャラのHPを足し、相手の攻撃とHPを下げる
+const HARDX={pcHp:10,allyHp:0,foeAtk:2,foeHp:.85,lantern:0};
+function hardAid(M,h){const x=Object.assign({},HARDX,h===true?{}:h);M.hard=1;if(M.lantern&&x.lantern){M.lantern.hp+=x.lantern;M.lantern.max+=x.lantern;}
+  for(const u of M.units){if(u.side==='P'){const add=String(u.mid).startsWith('c_')?x.pcHp:x.allyHp;u.maxhp+=add;u.hp+=add;continue;}
+    u.atk-=x.foeAtk;u.maxhp=Math.round(u.maxhp*x.foeHp);u.hp=Math.min(u.hp,u.maxhp);}}
 const PCX={hp:14};// 作ったキャラクターのHP上乗せ
 
 const PN=Object.fromEntries(MK_P.map(x=>[x[0],x[1]]));
@@ -4375,7 +4381,10 @@ const ARRIVE4=[
 ];
 const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
 SCENARIOS.push({
-  id:'ep4',arc:'灯籠編',n:'第4話　先生',type:'籠城型',diff:'★★★',
+  id:'ep4',arc:'灯籠編',
+  // 難しい道：鳴海に裏切られた・すずが去った・白鷺が去ったのうち2つ以上
+  hard:(R,key)=>key==='main'&&(lastOf(R,'ep1').betrayed?1:0)+(lastOf(R,'ep2').suzuLeft?1:0)+(lastOf(R,'ep3').shiraLeft?1:0)>=2&&{pcHp:16},
+  n:'第4話　先生',type:'籠城型',diff:'★★★',
   d:'雨の夜、宵宮の事務所に黒い服の少女が現れる。「迎えに来ました、先生」――地下の灯籠を、夜明けまで守り抜け。これまでの話で縁を結んだ者が、駆けつけるかもしれない。',
   goal:'地下の灯籠を守り、夜明け（最後のターン）まで持ちこたえる。親玉を倒しても達成。灯籠が壊れたら失敗',
   hubText:'包囲が狭まる前に',
@@ -4534,7 +4543,11 @@ const ARRIVE5=[
   ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'||impOf(R,'washio')==='good'],
 ];
 SCENARIOS.push({
-  id:'ep5',arc:'灯籠編',n:'第5話　送り火',type:'最終話',diff:'★★★',
+  id:'ep5',arc:'灯籠編',
+  // 難しい道：宵宮が連れ去られた世界。鳴海・白鷺が来ないほど手当てを厚く
+  hard(R,key){if(key!=='main'||yoiState(R)!=='taken')return false;const miss=(lastOf(R,'ep1').betrayed?1:0)+(lastOf(R,'ep3').shiraLeft?1:0);
+    return miss>=2?{foeAtk:1,foeHp:.9,allyHp:6,lantern:2}:miss===1?{foeHp:.85,lantern:1}:false;},
+  n:'第5話　送り火',type:'最終話',diff:'★★★',
   d:'盆の終わり、送り火の夜。十年前と同じ河原で、黒百合が最後の灯籠を開こうとしている。止めるか、救うか。――これまでの夜が、この夜を決める。',
   goal:'最後の灯籠を守り、黒百合を止める。手がかりがそろえば、救える。灯籠が壊れたら失敗',
   hubText:'送り火が灯る前に',
@@ -6080,7 +6093,10 @@ SCENARIOS.push({
 const BOLTX={need:6,min:4,ginT:3,hp:10};// 閂に要るターン・最少・銀が引き継ぐターン・源三のHP上乗せ
 Object.assign(CAST,{faust:{n:'灰色のスーツの男',img:()=>'images/faust_n.webp'},anri:{n:'銀髪の少女',img:f=>`images/anri_${f||'n'}.webp`}});
 SCENARIOS.push({
-  id:'dg4',arc:ARCX,n:'第4話　満月の出口',type:'最終話（第2章）',diff:'★★★',amb:'snow',
+  id:'dg4',arc:ARCX,
+  // 難しい道：雪乃も七瀬もいない世界で、前哨戦でも七瀬を取り返せなかった（源三が狙われて倒れやすい）
+  hard:(R,key)=>key==='main'&&R.yg&&R.nt&&!R.nanaBack&&{allyHp:13},
+  n:'第4話　満月の出口',type:'最終話（第2章）',diff:'★★★',amb:'snow',
   d:'年が明けて、最初の満月の晩。寺の裏山の沢の奥、古い渡し場の跡に、出口が開く。源三は「わしが、閉めてくる」と言った。',
   goal:'出口の閂をかけ終えるまで、源三を守りきる',
   hubText:'月が真上に来るまでに',
@@ -6571,6 +6587,7 @@ function buildScnMatch(R,key,o){
   startTurn(M);
   if(key==='main'&&R.weak&&S.weakMids){M.weak={mids:S.weakMids,kinds:R.weak.kinds,mul:1.5,known:!!R.weakKnown};applyCharMods(M,R);}
   if(S.after)S.after(M,R,key,pc);
+  if(S.hard){const h=S.hard(R,key);if(h)hardAid(M,h);}
   if(key==='main'&&pc&&R.hpCost)pc.hp=Math.max(1,pc.hp-R.hpCost);// 調査で無理をした分
   return M;
 }
