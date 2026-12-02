@@ -248,6 +248,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .bg-ward{background:linear-gradient(180deg,#06120f 0%,#16302a 50%,#0a1412 100%)}
 .bg-night{background:linear-gradient(180deg,#05060c 0%,#141826 60%,#0b0b10 100%)}
 .bg-station{background:linear-gradient(180deg,#06080c 0%,#16232a 50%,#2c3226 100%)}
+.bg-snow::before{content:'';position:absolute;inset:0;background-image:radial-gradient(circle at 30% 40%,rgba(255,255,255,.8) 1.2px,transparent 2px),radial-gradient(circle at 70% 20%,rgba(255,255,255,.55) 1px,transparent 1.5px),radial-gradient(circle at 50% 80%,rgba(255,255,255,.4) .8px,transparent 1.2px);background-size:61px 67px,37px 43px,23px 29px;animation:snowfall 7s linear infinite;pointer-events:none}
+@keyframes snowfall{from{background-position:0 0,0 0,0 0}to{background-position:-40px 469px,25px 301px,-10px 203px}}
 .bg-dawn{background:linear-gradient(180deg,#2c3a5a 0%,#7d6c84 55%,#d7a985 100%)}
 .bg-rain::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(104deg,rgba(170,200,235,.13) 0 1px,transparent 1px 13px);animation:rainfall .45s linear infinite;pointer-events:none;z-index:1}
 .vnbox{z-index:2}
@@ -1141,6 +1143,8 @@ const SCN_MAPS={
   // 単発「午前二時の改札」：灯守駅0番線。上下に線路（T）、真ん中に島式ホーム（高さ1）、跨線橋（H）。ホームの端は暗がり（D）、境の薄い場所（E・*）
   zero:['::...=.....HH.:::','.=.........HH..=.','TTTTTTTTTTTHHTTTT','TTTTTTTTTTTHHTTTT','D^^^=^^^^^^^^^^^D','D^^^^^^=^^^^^=^^D','^^=^^^^^^^^^^^^=^','^^^^^^=^E^=^^^^^^','^^^^^^^^^^^^^^^^^','^^^^^^=^E^=^^^^^^','^=^^^^^^^^^^^^=^^','D^^=^^^^^=^^^^^^D','D^^^^^^^^^^^=^^^D','TTTTHHTTTTTTTTTTT','TTTTHHTTTTTTTTTTT','.=..HH..***..=.::',':::..=.......=:::'],
   // 前哨戦：終電後の地下通路。上の端が出口
+  roji:['###.......###','###.......###','##:...=...:##','##.........##','#=...###...=#','#....###....#','..=.......=..','.............','##.==...==.##','##.........##',':...........:',':.....,.....:','::.........::'],
+  bochi:[':::::.......:::::','::::.........::::','::.....^^^.....::','..=.=.......=.=..','.................','.=.=.=.=.=.=.=.=.','.................','##.=.=.....=.=.##','##.............##','.=.=.=.....=.=.=.','.................','...#.........#...','.=.###.....###.=.','.....=.....=.....','.................','::...........,,::',':::.....,.....:::'],
   chika:['####.....####','####.....####','::..=...=..::','.............','##.###.###.##','##.###.###.##','..=.......=..','::.........::','##.###.###.##','##.###.###.##','..=...*...=..','.............','::...,,,...::'],
   office:[':.....:...:.....:','.................','..=...=...=...=..','.................','..,,..^^^^^..,,..','....####.####....','....#.......#....','....#.=...=.#....','::..#.......#..::','::...............','::..#...*...#..::','....#.=...=.#....','....####.####....','.................','..=.....=.....=..','.................',',,,,,,.....,,,,,,'],
 };
@@ -1152,6 +1156,8 @@ const RW_MAPS={
   alley:{n:'雨の路地',d:'塀の陰と暗がり',gen(){return asciiMap(SCN_MAPS.alley);}},
   sento:{n:'銭湯「月の湯」',d:'湯船と番台、北の高台',gen(){return asciiMap(SCN_MAPS.sento);}},
   zero:{n:'灯守駅 0番線',d:'線路と島式ホーム、跨線橋',gen(){return asciiMap(SCN_MAPS.zero);}},
+  roji:{n:'寺町の路地',d:'雪の路地。上の端が裏山への出口',gen(){return asciiMap(SCN_MAPS.roji);}},
+  bochi:{n:'寺町の古い墓地',d:'墓石の並ぶ雪の墓地。上の端が寺の裏山',gen(){return asciiMap(SCN_MAPS.bochi);}},
   chika:{n:'終電後の地下通路',d:'上の端が出口',gen(){return asciiMap(SCN_MAPS.chika);}},
   arcade:{n:'商店街の端',d:'屋台と路地',gen(){return asciiMap(SCN_MAPS.arcade);}},
   apart:{n:'アパートの廊下',d:'廊下と部屋',gen(){return asciiMap(SCN_MAPS.apart);}},
@@ -1458,7 +1464,7 @@ function aware(e,a){for(const sd of SIDES){const t=live(e,sd);if(!t)continue;con
 const HITX={twoRN:1};
 const hitRoll=M=>M&&M.pve&&HITX.twoRN?(rnd()+rnd())*50:rnd()*100;
 function canHit(M,u,p,e,v){
-  if(!e.alive||e.side===u.side||isCham(e))return false;
+  if(!e.alive||e.side===u.side||isCham(e)||e.noTgt)return false;
   const d=dist(u,e);if(d>p.r+(M.map.f&&p.k!=='blade'&&hU(M,u)>=hU(M,e)+2?TERX.highR:0)+1e-6)return false;
   if(!inFanSd(u,e.x,e.y,p.arc,p.sd))return false;
   if(!(v.vis.has(e.uid)||(p.homing&&v.radar.has(e.uid))))return false;
@@ -1466,8 +1472,8 @@ function canHit(M,u,p,e,v){
   return true;
 }
 // 対策室は怪異を優先して撃つ（それが仕事）
-const TAIX={kaiPref:5};
-function scoreAtk(u,p,e){if(p.esc)return 1+(e.engaged?.5:0)-pCost(u,p)*.3;const pw=p.pw*DMG;return (String(u.mid).startsWith('tai_')&&isKai(e)?TAIX.kaiPref:0)+Math.min(pw,e.hp)/Math.max(1,e.hp)*10+(aware(e,u)?0:4)+(e.help?1:0)-pCost(u,p)*.3+(p.lead?(e.cur>=6?2.5:.3):0)+(p.fa?1:0);}
+const TAIX={kaiPref:5,lampPref:6};// lampPref：こちら側のCPUは、迎え提灯の灯を先に消す
+function scoreAtk(u,p,e){if(p.esc)return 1+(e.engaged?.5:0)-pCost(u,p)*.3;const pw=p.pw*DMG;return (e.lamp&&u.side==='P'?TAIX.lampPref:0)+(String(u.mid).startsWith('tai_')&&isKai(e)?TAIX.kaiPref:0)+Math.min(pw,e.hp)/Math.max(1,e.hp)*10+(aware(e,u)?0:4)+(e.help?1:0)-pCost(u,p)*.3+(p.lead?(e.cur>=6?2.5:.3):0)+(p.fa?1:0);}
 function combine(u,a,b){
   const both=pre=>a.t.startsWith(pre)&&b.t.startsWith(pre),mix=has(u,'mixFA')&&((a.k==='blade')!==(b.k==='blade'));
   const mul=((has(u,'wshot')&&both('sg_'))||(has(u,'dpistol')&&both('hg_'))||(has(u,'twinSnipe')&&both('egret'))||(has(u,'nitoryu')&&isKog(a.t)&&isKog(b.t))||mix)?1:FA_PW;
@@ -1521,7 +1527,7 @@ function guardVal(e,a,p){
 }
 // 護衛：隣にいる護衛役のシールドで受ける
 function coverOf(M,e,a,P){let best=null;
-  for(const g of M.units){if(!g.alive||g===e||g.side!==e.side||(g.escort!==e.uid&&g.guardFor!==e.uid)||isCham(g)||dist(g,e)>(g.guardFor===e.uid?2.3:1.5))continue;
+  for(const g of M.units){if(!g.alive||g===e||g.side!==e.side||(g.escort!==e.uid&&g.guardFor!==e.uid&&g.guard2!==e.uid)||isCham(g)||dist(g,e)>(g.guardFor===e.uid?2.3:1.5))continue;
     let gv=guardVal(g,a,P);if(gv>0&&has(g,'escortApt'))gv+=3;if(gv>0&&(!best||gv>best.g))best={u:g,g:gv};}
   return best;}
 // 地点攻撃：指定マス（爆風なら周り）に敵がいれば撃つ。見えていなくてよい
@@ -1811,6 +1817,7 @@ let M_CUR=null;
 function stepTick(M){
   M_CUR=M;
   const ev=[],U=M.units.filter(u=>u.alive);
+  if(M.guide&&!lampsOf(M))for(const u of U)if(u.guided)u.path=[];
   if(M.tick===0){for(const u of U)if(u.ultOn&&ultReady(u)&&u.ultW==='tame'){u.path=[];u.chase=null;}useSkillsAtStart(M,ev);for(const u of U){u.apT=u.cur;u.mvPlan=pathCost(M,u);u.mvSpent=0;}}
   const clk=M.turn*TICKS+M.tick;
   for(const u of U){u.ghNow=null;u.decoyOn=!!u.decoy&&u.decoy>=clk+1;}
@@ -1870,7 +1877,7 @@ function stepTick(M){
     ev.push({k:'wire',uid:u.uid,side:u.side,x:u.x,y:u.y});}
   const v2=visAll(M);
   const dmg=new Map(),reg=new Map();
-  const applyDmg=()=>{for(const[uid,d]of dmg){const e=byId(M,uid);e.hp-=d;if(e.hp>0&&e.hp<=e.maxhp*.35&&!e.lowKG){e.lowKG=1;kgAdd(e,KGX.low);}}dmg.clear();
+  const applyDmg=()=>{for(const[uid,d]of dmg){const e=byId(M,uid);if(e.noTgt)continue;e.hp-=d;if(e.hp>0&&e.hp<=e.maxhp*.35&&!e.lowKG){e.lowKG=1;kgAdd(e,KGX.low);}}dmg.clear();
     for(const u of U){if(u.alive&&u.hp<=0&&u.fumi){u.fumi=0;u.fumiDone=1;u.hp=1;ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 踏みとどまった！`});kariAdd(u,KRX.fumi,ev,'踏みとどまる');}}
     for(const u of U){if(u.alive&&u.hp<=0){u.alive=false;u.hp=0;u.path=[];const by=u.lastHit&&u.lastHit!==u.side?u.lastHit:null;
       if(M.rw&&by)M.pts[by]=(M.pts[by]||0)+1;ev.push({k:'bail',uid:u.uid,side:u.side,x:u.x,y:u.y,by});
@@ -1921,7 +1928,7 @@ function stepTick(M){
     M.dummies=keep;}
   for(const u of U){if(!u.alive||u.mid!==M.boss||u.phased||u.hp>u.maxhp*PHX.at)continue;
     u.phased=1;u.atk+=PHX.atk;u.ap+=PHX.ap;u.cur+=PHX.ap;u.phHeal=Math.min(u.maxhp-u.hp,Math.round(u.maxhp*PHX.heal));u.hp+=u.phHeal;if(u.armorMax){u.armor=u.armorMax;u.broken=0;u.stunNow=0;}u.name=u.name.replace('（親玉）','')+'（本性）';ev.push({k:'phase',uid:u.uid,side:u.side});if(M.onPhase)M.onPhase(M,u,ev);
-    if(u.alive&&!u.calm)for(const o of U){if(!o.alive||o.side===u.side||o.pending||Math.hypot(o.x-u.x,o.y-u.y)>PHX.roarR)continue;const d=Math.min(o.hp-1,Math.round(o.maxhp*PHX.roarHit));if(d<=0)continue;o.hp-=d;o.lastHit=u.side;o.lastHitU=u.uid;
+    if(u.alive&&!u.calm)for(const o of U){if(!o.alive||o.side===u.side||o.pending||o.noTgt||Math.hypot(o.x-u.x,o.y-u.y)>PHX.roarR)continue;const d=Math.min(o.hp-1,Math.round(o.maxhp*PHX.roarHit));if(d<=0)continue;o.hp-=d;o.lastHit=u.side;o.lastHitU=u.uid;
       ev.push({k:'atk',a:u.uid,e:o.uid,as:u.side,t:'claw',n:'本性の咆哮',kind:'blade',ax:u.x,ay:u.y,ex:o.x,ey:o.y,r:'hit',d,splash:1});}}
   M.tick++;
   return ev;
@@ -1967,6 +1974,13 @@ function trainSweep(M,dmg,ev){const T=M.train,hits=[];
 const ESCX={step:3};
 function escapeCheck(M){if(!M.escape)return;for(const u of M.units)if(u.alive&&u.escaper&&u.y===0){u.alive=false;u.gone=1;u.escaped=1;u.path=[];
   (M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'出口へ逃げた',text:'た、助かった',side:'P',big:0,snd:'fu'});}}
+// 迎え提灯（M.guide）：導かれる人は、灯っている小さな提灯の数だけ（M.guide.max まで）上の端へ歩く。上の端に着いたら連れ去られる
+const lampsOf=M=>M.units.filter(u=>u.alive&&u.lamp).length;
+function guideStep(M){const G2=M.guide;if(!G2||G2.stopped)return 0;const n=lampsOf(M);if(!n)return 0;return Math.max(1,Math.min(n,G2.max)-(G2.slow||0));}
+function guideCheck(M){const G2=M.guide;if(!G2||G2.taken||G2.stopped)return;const g=byId(M,G2.uid);if(!g)return;
+  const boss=M.boss&&M.units.find(u=>u.mid===M.boss);
+  if(!lampsOf(M)||(boss&&!boss.alive)){G2.stopped=1;g.path=[];(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'足を止めた',text:G2.stopLine||'はて。わしゃ、なんでこんなとこに',side:'P',big:1,snd:'fu'});return;}
+  if(g.y===0){G2.taken=1;g.alive=false;g.gone=1;g.path=[];(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'提灯に連れて行かれた',text:'……ああ、そこにおったんか',side:'E',big:1,snd:'roar'});}}
 function lanternTick(M){const L=M.lantern;if(!L||L.hp<=0||M.turn<=1)return;
   const near=f=>M.units.some(u=>u.alive&&f(u)&&Math.hypot(u.x-L.x,u.y-L.y)<=1.5);
   if(near(u=>u.side===L.by)&&!near(u=>u.side==='P'&&!u.familiar)){L.hp--;const a=M.units.find(u=>u.alive&&u.side===L.by);
@@ -1987,7 +2001,8 @@ function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=
   for(const u of M.units){if(!u.alive||u.side!==side||u.ward||(onlyUid&&u.uid!==onlyUid))continue;if(u.goal&&M.lantern&&M.lantern.hp>0)continue;
     const ps=profiles(u).filter(p=>p.r&&p.k!=='act');if(!ps.length)continue;
     const R=Math.max(...ps.map(p=>p.r)),cost=Math.min(...ps.map(p=>pCost(u,p))),melee=R<=1.6;
-    const tgt=(u.aiTarget&&byId(M,u.aiTarget))||foes.slice().sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tgt||!tgt.alive)continue;
+    const lp=side==='P'&&M.guide?foes.filter(e=>e.lamp).sort((a,b)=>dist(a,u)-dist(b,u))[0]:null;
+    const tgt=lp||(u.aiTarget&&byId(M,u.aiTarget))||foes.slice().sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tgt||!tgt.alive)continue;
     const dj=dijkstra(M,u),AP=planAP(u),budget=AP-cost;let best=null,bs=-1e9;
     for(let k=0;k<W*H;k++){const d=dj.d[k];if(!(d<=budget))continue;const x=k%W,y=(k/W)|0;
       if(M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y))continue;
@@ -2013,6 +2028,14 @@ function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
   for(const u of M.units)if(u.alive&&u.side===side&&u.escaper&&(!onlyUid||u.uid===onlyUid)){const dj=dijkstra(M,u);let best=null,bd=Infinity;
     for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
     if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,ESCX.step);}
+  for(const u of M.units)if(u.alive&&u.side===side&&u.guided&&(!onlyUid||u.uid===onlyUid)){u.path=[];const st=guideStep(M);if(!st)continue;const dj=dijkstra(M,u);let best=null,bd=Infinity;
+    for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
+    if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,st);}
+  {const g=M.guide&&byId(M,M.guide.uid);if(g&&g.alive&&!M.guide.stopped)for(const u of M.units){if(!u.alive||u.side!==side||!u.lamp||(onlyUid&&u.uid!==onlyUid))continue;
+    const ex=g.path.length?g.path[g.path.length-1]:[g.x,g.y],dj=dijkstra(M,u);let best=null,bd=Infinity;
+    for(let dy=-2;dy<=1;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const x=ex[0]+dx,y=ex[1]+dy;if(x<0||y<0||x>=W||y>=H)continue;const dd=dj.d[y*W+x];if(!(dd<Infinity))continue;
+      if(M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y))continue;const sc=dd+Math.hypot(dx,dy)*2;if(sc<bd){bd=sc;best=[x,y];}}
+    if(best){const pth=pathTo(M,dj,best[0],best[1]);let c=0,cut=pth.length;for(let i=0;i<pth.length;i++){c+=2;if(c>planAP(u)-3){cut=i;break;}}u.path=pth.slice(0,cut);u.chase=null;}}}
   for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
     const t=u.goalU?byId(M,u.goalU):null,L=t&&t.alive&&t.side!==u.side?t:(u.goal&&M.lantern&&M.lantern.hp>0?M.lantern:null);if(!L)continue;
     if(Math.hypot(u.x-L.x,u.y-L.y)<=1.5){u.path=[];u.chase=null;continue;}
@@ -2051,9 +2074,9 @@ function startTurn(M){
   for(const sd of sidesOf(M))remember(M,sd,sideVision(M,sd));
 }
 function endTurn(M){
-  escapeCheck(M);
+  escapeCheck(M);guideCheck(M);
   const live=sidesOf(M).filter(sd=>aliveN(M,sd)>0);
-  const done=M.rw?((M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
+  const done=M.rw?((M.guide&&(M.guide.taken||M.guide.stopped))||(M.escape&&!M.units.some(u=>u.escaper&&u.alive))||(M.bossEnd&&M.boss&&!M.units.some(u=>u.alive&&u.mid===M.boss))||M.turn>=maxT(M)||live.length<=1):(M.turn>=TURNS||!aliveN(M,'P')||!aliveN(M,'E'));
   if(done){M.over=true;M.phase='end';if(M.rw)rwFinish(M);return true;}
   M.turn++;startTurn(M);return false;
 }
@@ -2536,7 +2559,8 @@ function enterPlan(){
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
   if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
   ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};
-  if(M.pve){for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);}
+  if(M.pve){for(const u of M.units)if(u.side==='P'&&u.alive&&u.guided)aiPlan(M,'P',2,u.uid);// 導かれる人の道すじを先に決める（提灯はその先へ付き従う）
+    for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);}
   $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;
   stopTimer();
   if(G.cfg.timer){M.deadline=Date.now()+PLAN_SEC*1000;ui.timer=setInterval(tickTimer,250);}else M.deadline=null;
@@ -2606,7 +2630,7 @@ function hitPreview(M,u){if(!M.pve)return[];const d=destOf(u),me={x:d[0],y:d[1],
     if(best)out.push({e,...best});}
   return out;}
 function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
-  const role=own?(u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
+  const role=own?(u.guided?'導かれている人（攻撃は当たらない）':u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
   return `<div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge">${lbl(u)}</span><b>${u.name}</b><span class="src">${role}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
     ${u.mid===M.boss?'<p class="note warnt">親玉：倒すと勝ち。HPが半分を切ると本性を現して強くなる</p>':''}
     ${u.armorMax?`<p class="note">妖気の鎧 ${Math.max(0,Math.round(u.armor))}／${u.armorMax}${u.stunNow?'（崩れて動けない）':''}　鎧があるうちはダメージが減る。削り切ると崩れる</p>`:''}
@@ -2940,6 +2964,8 @@ function cutsFrom(M,ev,phase){
     if(phase!=='post')continue;
     if(e.k==='break'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'妖気の鎧が砕けた',main:'崩し！',side:'B',snd:'brk'});}
     if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar'});}
+    if(e.k==='bail'&&B.lampOut&&!M.lampSaid){const u=byId(M,e.uid);if(u&&u.lamp&&lampsOf(M)>0){const l=pickLine(B.lampOut,M);if(l){M.lampSaid=1;out.push({mid:l[0],name:MEM[l[0]][0],sub:'提灯の灯が消えた',main:l[1],side:'P',snd:'fu'});}}}
+    if(e.k==='atk'&&e.cover&&B.cover){const g=byId(M,e.cover),t=byId(M,e.e),k=g&&t&&g.mid+'>'+t.mid;if(k&&B.cover[k]&&!(M.cvSaid||{})[k]){(M.cvSaid=M.cvSaid||{})[k]=1;out.push({mid:g.mid,name:g.name,sub:`${t.name.split(' ')[0]}をかばった`,main:B.cover[k],side:'P',snd:'block'});}}
     if(e.k==='bail'){const u=byId(M,e.uid);
       if(u.mid===M.boss){const l=pickLine(B.bossDown,M);if(l)out.push({mid:l[0],name:MEM[l[0]][0],sub:'親玉を倒した',main:l[1],side:'P',snd:'ult'});}
       else if(String(u.mid).startsWith('c_')){const al=M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar&&!x.kpOf);if(al){const l=(B.pcDown||[]).find(x=>x[0]===al.mid);out.push({mid:al.mid,name:al.name,sub:`${u.name}が倒れた`,main:l?l[1]:'しっかりしろ！ まだ終わってない！',side:'P',snd:'kill'});}}
@@ -3225,6 +3251,10 @@ function drawTerrainFlags(ctx,M,cs){const f=M.map.f;if(!f)return;const W=M.map.W
   const T=M.train;if(T&&T.lane&&T.at===M.turn){const pu=.26+.12*Math.sin(Date.now()/180);ctx.fillStyle=`rgba(255,60,50,${pu})`;
     for(let i=0;i<f.length;i++)if(f[i]==='t'&&T.lane.includes((i/W)|0))ctx.fillRect((i%W)*cs,((i/W)|0)*cs,cs,cs);
     ctx.font=`700 ${Math.round(cs*.5)}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,220,210,.95)';ctx.fillText('回送 ▶',2,(T.lane[0]+(T.lane.length>1?1:.5))*cs);}
+  // 迎え提灯の出口：手がかりで分かっていれば、上の端に「出口」と、導かれる人の道すじを描く
+  {const G2=M.guide,g=G2&&byId(M,G2.uid);if(G2&&G2.known&&g&&g.alive&&!G2.stopped){ctx.fillStyle='rgba(255,190,90,.18)';ctx.fillRect(0,0,M.map.W*cs,cs);
+    ctx.font=`700 ${Math.round(cs*.5)}px sans-serif`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,220,160,.95)';ctx.fillText('▲ 出口（裏山）',2,cs/2);
+    if(g.path&&g.path.length){ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(255,200,120,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(g.x*cs+cs/2,g.y*cs+cs/2);for(const[px,py]of g.path)ctx.lineTo(px*cs+cs/2,py*cs+cs/2);ctx.stroke();ctx.setLineDash([]);}}}
   // 名前を呼ぶ相手（M.mark）：隣に立てば届く
   const mk=M.mark;if(mk&&!mk.done){const cx=mk.x*cs+cs/2,cy=mk.y*cs+cs/2;ctx.setLineDash([3,3]);ctx.strokeStyle='rgba(240,240,255,.85)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(cx,cy,cs*.42,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(220,230,255,.25)';ctx.fill();ctx.font=`700 ${Math.round(cs*.5)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='rgba(240,240,255,.95)';ctx.fillText(mk.label,cx,cy);}
@@ -3525,12 +3555,14 @@ const HTX={
   ep5:{p:'',f:L=>[L.saved?'黒百合――百合を、救った':L.win?'黒百合は、契約の代償で光になって消えた':'',L.lanternBroken&&'最後の灯籠が壊された']},
   ex1:{p:'鷲尾',f:L=>[(L.washioBond||0)>=BONDW.guard&&'鷲尾に背中を預けられ、個人の番号をもらった']},
   ex3:{p:'日下部',f:L=>[L.kusaLeft?'日下部は、0番線の電車に乗っていった':'日下部は、最後まで一緒にいた',L.kusaConf&&'日下部から、最初の記事を書いたのは自分だと打ち明けられた',L.nanaseAlly&&'七瀬に本部の命令を見せ、味方になってもらった',L.memWiped&&'七瀬に記憶を消された',L.sakuBack&&'朔の名前を呼んで、連れ帰った',L.article==='raw'?'記事は、そのまま出した':L.article==='none'?'記事は、出さなかった':L.article==='rewrite'?'記事を「帰りの電車も来る」と書き換えて出した':'']},
+  dg1:{p:L=>L.yg?'源三':'雪乃',p2:'七瀬',f:L=>[L.tatsuBack?'辰を、迎え提灯から取り返した':'辰は、迎え提灯の列に連れて行かれた',L.amiAlly&&'網の若い衆が、七瀬への誤解を解いて手を貸した',L.amiNg&&'網を嗅ぎまわって、若い衆に目をつけられた',L.yg&&'雪乃のいない月の湯で、源三と動いた']},
   ex2:{p:'雪乃',f:L=>[L.saved?'六花を、雪のまま送った':L.win?'六花の氷を砕いた':'',L.yukiStay&&'雪乃は、月の湯の二階で暮らすことになった',L.yukiGo&&'雪乃に「困ったら呼んでくれ」と言った',L.deal&&'鷲尾と話をつけ、対策室と手を組んだ',L.washioRikka&&'七年前、鷲尾の班が雪乃の姉を処理したことを知った']},
 };
 function histBody(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
   if(!list.length)return'';
   return list.map(S=>{const h=H[S.id],L=h.last||{},X=HTX[S.id]||{p:'',f:()=>[]};
-    const lines=X.f(L).filter(Boolean);if(L.bond!=null&&X.p)lines.push(`${X.p}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
+    const lines=X.f(L).filter(Boolean),bar=b=>'●'.repeat(clamp(b,0,5))+'○'.repeat(Math.max(0,5-clamp(b,0,5)));const Xp=typeof X.p==='function'?X.p(L):X.p;
+    if(L.bond2!=null&&X.p2)lines.push(`${X.p2}との絆：${bar(L.bond2)}`);if(L.bond!=null&&Xp)lines.push(`${Xp}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
     if(L.rescued)lines.push('倒れて、運び出された（重傷）');
     return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('');}
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
@@ -5052,9 +5084,354 @@ SCENARIOS.push({
   },
 });
 
+/* ================= 出口と夜市（仮）第1話「湯けむりの尋ね人」（仮）　対立型・三つ巴 =================
+   灯籠編のあと。主人公はヒロイン2人（雪乃・七瀬）と動く。絆はヒロインごと（R.bond＝雪乃、R.bond2＝七瀬）。
+   雪乃が姉と消えた世界（R.yg）では、源三が相棒になって雪乃の台詞を受け持つ（台詞は仮。推敲のセッションが書く）。
+   三つ巴：あなたと雪乃・七瀬／迎え提灯（大提灯と小さな提灯）／互助会の若い衆。台本は docs/プロット/台本/2-1_湯けむりの尋ね人.md
+   - 迎え提灯（M.guide）：導かれる人（辰・松じい）は攻撃を受けず、毎ターン「灯っている提灯の数」マス（GUIDEX.max まで）上の端の出口へ歩く。
+     出口に着いたら連れ去られて失敗。小さな提灯を全部消すか、大提灯を倒すと足が止まって達成。
+     手がかり「辰の部屋」で出口が盤面に出て、辰の歩みが GUIDEX.slow マス遅くなる。大提灯は本性を現すと提灯を2つ灯しなおす。
+   - 若い衆：七瀬を狙う。「網の噂」を開けていれば2ターン目に手を貸す。噂で気づかれていれば、はじめから殺気立つ（行動力+3）。 */
+const GUIDEX={max:2,maxMain:3,slow:1,relight:2};
+// 提灯の絵：素材がないので、ゲームの中で描く（和紙の提灯に灯。大提灯は本性で目と舌が出る）
+function chochinSvg(o){o=o||{};const big=!!o.big,ph=!!o.ph,w=200,h=300,cx=100,top=big?40:70,bot=big?270:250,rx=big?82:62,col=o.col||'#e0662e';
+  const ribs=[];for(let i=1;i<9;i++){const y=top+(bot-top)*i/9,k=Math.sin(Math.PI*i/9);ribs.push(`<path d="M${cx-rx*k} ${y} Q${cx} ${y+8} ${cx+rx*k} ${y}" stroke="#5a2410" stroke-width="2.5" fill="none" opacity=".55"/>`);}
+  const face=ph?`<ellipse cx="${cx}" cy="${top+(bot-top)*.38}" rx="26" ry="20" fill="#fff7d0"/><circle cx="${cx+4}" cy="${top+(bot-top)*.38}" r="11" fill="#1a0a06"/><circle cx="${cx+8}" cy="${top+(bot-top)*.36}" r="3" fill="#fff"/>
+    <path d="M${cx-38} ${top+(bot-top)*.62} Q${cx} ${top+(bot-top)*.78} ${cx+38} ${top+(bot-top)*.62}" stroke="#1a0a06" stroke-width="6" fill="#3a0b08"/><path d="M${cx-8} ${top+(bot-top)*.68} Q${cx} ${top+(bot-top)*.98} ${cx+16} ${top+(bot-top)*.86} Q${cx+10} ${top+(bot-top)*.7} ${cx+8} ${top+(bot-top)*.68}Z" fill="#e33a4a"/>`
+    :big?`<text x="${cx}" y="${top+(bot-top)*.62}" font-size="88" font-family="serif" font-weight="700" text-anchor="middle" fill="#2a0c06" opacity=".8">迎</text>`:'';
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
+  <defs><radialGradient id="g" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#fff2b0"/><stop offset=".45" stop-color="${col}"/><stop offset="1" stop-color="#7a2410"/></radialGradient>
+  <radialGradient id="a" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffcf70" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>
+  <ellipse cx="${cx}" cy="${(top+bot)/2}" rx="${rx+34}" ry="${(bot-top)/2+30}" fill="url(#a)"/>
+  <line x1="${cx}" y1="0" x2="${cx}" y2="${top-12}" stroke="#2a1a10" stroke-width="4"/>
+  <rect x="${cx-rx*.55}" y="${top-14}" width="${rx*1.1}" height="16" rx="4" fill="#2a1a10"/><rect x="${cx-rx*.55}" y="${bot-2}" width="${rx*1.1}" height="16" rx="4" fill="#2a1a10"/>
+  <ellipse cx="${cx}" cy="${(top+bot)/2}" rx="${rx}" ry="${(bot-top)/2}" fill="url(#g)" stroke="#5a2410" stroke-width="3"/>${ribs.join('')}${face}</svg>`);}
+// 導かれる人（辰・松じい）：立ち絵の素材がないので、綿入れの年寄りの影を描く
+function oldmanSvg(col){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <circle cx="96" cy="62" r="30" fill="#d8c2a6"/><path d="M70 52 Q96 26 122 52 Q112 40 96 40 Q80 40 70 52Z" fill="#cfd2d6"/><circle cx="86" cy="64" r="3" fill="#3a2a20"/><circle cx="106" cy="64" r="3" fill="#3a2a20"/><path d="M88 80 Q96 85 104 80" stroke="#3a2a20" stroke-width="2.5" fill="none"/>
+  <path d="M52 110 Q96 88 142 110 L156 250 Q96 268 40 250Z" fill="${col}" stroke="#2a1e18" stroke-width="3"/><path d="M96 98 L80 250 M96 98 L114 250" stroke="#2a1e18" stroke-width="2" opacity=".5"/>
+  <path d="M60 250 L64 290 M132 250 L128 290" stroke="#d8c2a6" stroke-width="12" stroke-linecap="round"/></svg>`);}
+Object.assign(CAST,{tatsu:{n:'辰巳 竜蔵',img:()=>oldmanSvg('#5d6b55')},chochin:{n:'迎え提灯',img:f=>f==='shadow'?chochinSvg({big:1,ph:1}):chochinSvg({big:1})}});
+Object.assign(TRIG,{hidama:Object.assign({},TRIG.wind,{n:'鬼火'})});
+Object.assign(MEM,{
+  npc_tatsu:['辰巳 竜蔵','辰',[14,4,3,4,4,4,4],['tekko'],[],[],3,3],
+  npc_matsu:['松じい','松',[14,4,3,4,4,4,4],['tekko'],[],[],3,3],
+  kai_chochin:['迎え提灯','灯',[14,4,5,4,8,4,5],['hidama'],['youki'],[],3,3],
+  kai_ochochin:['大提灯（親玉）','大',[15,26,11,9,8,6,9],['hidama','claw'],['youki'],['learning'],3,3],
+  gj_waka1:['網の若い衆','網',[15,8,7,6,7,5,6],['tekko'],['shield'],[],3,3],
+  gj_waka2:['網の若い衆','網',[15,8,7,6,7,5,6],['hg_ast'],['shield'],[],3,3],
+  gj_waka3:['網の若い衆','網',[15,8,7,6,7,5,6],['tekko'],['shield'],[],3,3],
+});
+Object.assign(PORT,{npc_tatsu:oldmanSvg('#5d6b55'),npc_matsu:oldmanSvg('#6b5a4a'),kai_chochin:chochinSvg(),kai_ochochin:chochinSvg({big:1}),kai_ochochin2:chochinSvg({big:1,ph:1,col:'#d8402a'}),
+  gj_waka1:'images/youth1.png',gj_waka2:'images/youth2.png',gj_waka3:'images/youth1.png'});
+Object.assign(FACE,{npc_tatsu:{cx:.48,cy:.21,s:.3},npc_matsu:{cx:.48,cy:.21,s:.3},kai_chochin:{cx:.5,cy:.55,s:.62},kai_ochochin:{cx:.5,cy:.5,s:.75},kai_ochochin2:{cx:.5,cy:.5,s:.75}});
+Object.assign(ARMOR,{kai_chochin:6,kai_ochochin:30});
+Object.assign(KAI_KEI,{kai_chochin:'kami',kai_ochochin:'kami'});
+const GZX={ap:3,atk:4,hp:6};// 雪乃のいない世界で相棒になる源三の上乗せ（月の湯では守られる側だった）
+const BONDD={guard:2};// 絆がこれ以上なら、その子があなたをかばう（雪乃は R.bond、七瀬は R.bond2）
+const ARCX='出口と夜市';// 第2章の編の名前（仮）。決まったらここと ARCS を直す
+// 雪乃の台詞。雪乃が姉と消えた世界では、源三が受け持つ（g が空なら何も言わない）。源三の台詞は仮
+const YS=(f,t,g)=>({if:R=>!R.yg,then:[SL('yukino',f,t)],else:g?[SL('genzo',null,g)]:[]});
+SCENARIOS.push({
+  id:'dg1',arc:ARCX,era:'after:灯籠編',n:'第1話　湯けむりの尋ね人',type:'対立型（第2章）',diff:'★★☆',amb:'snow',
+  d:'年の瀬の雪の夜。銭湯「月の湯」の常連が、湯から上がったきり消えた。この冬で三人目だという。番台の前に、黒い手帳を抱えた対策室の女が現れる。',
+  goal:'迎え提灯に導かれていく辰を取り返す',
+  hubText:'夜が明けるまでに',
+  party:{PC:['npc_yukino','tai_nanase','npc_tatsu'],'PC+':['npc_yukino','tai_nanase','npc_matsu']},
+  weakMids:['kai_ochochin','kai_chochin'],
+  preTeams(R,key,T){if(R.yg&&T.pc)T.pc.m=T.pc.m.map(m=>m==='npc_yukino'?'npc_genzo':m);},
+  setup(M,R,key,ids,B,pc){
+    const yk=M.units.find(u=>u.mid==='npc_yukino'||u.mid==='npc_genzo'),na=M.units.find(u=>u.mid==='tai_nanase');
+    if(yk&&na){yk.guard2=na.uid;na.guard2=yk.uid;}// 二人は、隣にいれば互いをかばう
+    if(yk&&yk.mid==='npc_genzo'){yk.ap+=GZX.ap;yk.cur+=GZX.ap;yk.atk+=GZX.atk;yk.maxhp+=GZX.hp;yk.hp=yk.maxhp;}// 相棒として動く源三（「河童の源」の若いころの腕）
+    if(key!=='main')return;
+    M.units.filter(u=>u.mid==='kai_chochin').slice(4).forEach(u=>{u.alive=false;u.pending=1;u.arriveT=999;u.spare=1;});// 本性で灯しなおす分（控え）
+    if(yk&&pc&&R.bond>=BONDD.guard){yk.guardFor=pc.uid;yk.kg=BOND.startKg;}
+    if(na&&pc&&(R.bond2||0)>=BONDD.guard){na.guardFor=pc.uid;na.kg=BOND.startKg;}
+    const gjSd=RW_SIDES[ids.indexOf('gj')],gj=M.units.filter(u=>u.side===gjSd);
+    if(R.ami)M.betray=gj.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'拳を提灯へ向けた',msg:'提灯を叩け！　女のことは、あとだ',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;R.amiAlly=1;}}));
+    else if(na)for(const u of gj)u.goalU=na.uid;
+    // 大提灯が本性を現すと、消えた提灯を灯しなおす
+    M.onPhase=(M,u)=>{if(u.mid!=='kai_ochochin')return;u.portMid='kai_ochochin2';u.name='大提灯（本性）';const g=M.guide&&byId(M,M.guide.uid);
+      let n=0;for(const x of M.units){if(n>=GUIDEX.relight)break;if(x.mid!=='kai_chochin'||x.alive||!x.spare)continue;const sp=freeNear(M,(g||u).x,(g||u).y-1);if(!sp)break;
+        x.x=sp[0];x.y=sp[1];x.alive=true;x.spare=0;x.pending=0;x.hp=x.maxhp;x.armor=x.armorMax||0;x.path=[];n++;}
+      if(n)(M.notices=M.notices||[]).push({mid:'kai_ochochin2',name:'大提灯',sub:`提灯が${n}つ灯りなおした`,text:'オカエリ。オカエリ。ミンナ、オカエリ',side:'E',big:1,snd:'roar'});};},
+  after(M,R,key){const g=M.units.find(u=>u.guided);if(!g)return;const{W,H}=M.map;
+    const at=key==='main'?[8,12]:[6,9],sp=freeNear(M,at[0],at[1]);if(sp){g.x=sp[0];g.y=sp[1];}
+    if(key==='main'){const b=M.units.find(u=>u.mid==='kai_ochochin'),bp=b&&freeNear(M,8,4);if(bp){b.x=bp[0];b.y=bp[1];}
+      if(R.amiNg)for(const u of M.units)if(String(u.mid).startsWith('gj_'))u.cur+=3;}
+    if(key==='main'&&R.room){M.guide.known=1;M.guide.slow=GUIDEX.slow;}},
+  result(R,o){const cx=[];if(R.hoOk&&R.hoOk.milk)cx.push('yukino_tatsu');if(R.hoOk&&R.hoOk.techo)cx.push('nanase_names');if(o.win)cx.push('tatsu_exit');else cx.push('tatsu_gone');
+    const yn=R.yg?'源三':'雪乃',b1=R.bond>=BONDD.guard?`${yn}は、あなたの隣で戦った`:R.bond>=1?`${yn}は、少しだけ心を開いた`:`${yn}とは、まだ距離がある`,
+      b2=(R.bond2||0)>=BONDD.guard?'七瀬は、あなたを「業務の範囲内で」かばった':(R.bond2||0)>=1?'七瀬は、手帳のことを少しだけ話した':'七瀬は、最後まで報告書のような話し方だった';
+    return{cx,bond:b1+'。'+b2};},
+  histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,tatsuBack:!!o.win,amiAlly:!!R.amiAlly,amiNg:!!R.amiNg};},
+  simHo(i,R){const k=i%5;if(k===0){R.bond+=2;R.bond2=2;}if(k===1)R.ami=1;if(k===2)R.weakKnown=1;if(k===3)R.room=1;if(k===4)R.amiNg=1;},
+  battles:{
+    pre:{map:'roji',size:13,weather:'snow',turns:7,guide:'npc_matsu',
+      teams:{pc:'PC+',kai:['kai_chochin','kai_chochin','kai_chochin']},names:{pc:'あなたたち',kai:'迎え提灯'},
+      zones:{pc:[.25,.85,.75,1],kai:[.2,.35,.8,.62]},tutorial:1,
+      barks:{start:[['npc_yukino','あれ、網の……松じいだ！'],['npc_genzo','網の松じいだ。あんな素足で'],['tai_nanase','導かれています。灯を、消してください']]},
+      lampOut:[['tai_nanase','一つ、消えました。足が、少し遅くなっています']],
+      tips:{1:['npc_yukino','提灯の後ろ、何もいない。灯だけが、歩いてる','guide'],
+            2:['tai_nanase','足もとが見えていません。あの方、雪の中を素足です'],
+            kg:['tai_nanase','覚悟が満ちています。切り札を、どうぞ']}},
+    main:{map:'bochi',size:17,weather:'snow',turns:8,boss:'kai_ochochin',guide:'npc_tatsu',guideName:'辰',
+      teams:{pc:'PC',kai:['kai_ochochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin'],gj:['gj_waka1','gj_waka2','gj_waka3']},
+      names:{pc:'あなたと雪乃・七瀬',kai:'迎え提灯',gj:'網の若い衆'},
+      zones:{pc:[.25,.88,.75,1],kai:[.25,.5,.75,.72],gj:[.85,.35,1,.75],def:[0,0,1,1]},
+      tips:{1:['tai_nanase','辰巳さんの足は、灯っている提灯の数だけ進みます。先に灯を'],
+            kg:['npc_yukino','覚悟、溜まってる。使って']},
+      lampOut:[['tai_nanase','一つ、消えました。辰巳さんの足が、少し遅くなっています']],
+      cover:{'npc_yukino>tai_nanase':'勘違いしないで。手が勝手に動いただけ','tai_nanase>npc_yukino':'業務の範囲内です'},
+      barks:{start:[['npc_yukino','提灯、全部消す'],['npc_genzo','辰っつぁん、今行く'],['tai_nanase','辰巳さんの足を、止めます']],
+        bossPhase:[['kai_ochochin','オカエリ。オカエリ。ミンナ、オカエリ']],
+        bossDown:[['npc_yukino','辰っつぁん！'],['tai_nanase','灯が、消えました']],
+        pcDown:[['npc_yukino','立って！　お願いだから'],['tai_nanase','止血します。動かないでください'],['npc_genzo','おい、寝るな。湯が冷めるぞ']],
+        allyDown:{npc_yukino:'ごめん……辰っつぁん……',npc_genzo:'すまん……あとは……',tai_nanase:'報告を……お願いします',gj_waka1:'くそ……',gj_waka2:'すまねえ……',gj_waka3:'……あとは頼む'}}},
+  },
+  script:{
+    // 1. 冬の月の湯
+    s1:[{bg:'snow night'},{set:R=>{const W=worldOf(R);R.W={yukino:W.yukino,nanase:W.nanase,kusakabe:W.kusakabe};R.yg=W.yukino==='gone';}},
+      NR('年の瀬の夜だった。旧市街の瓦屋根に、雪が音もなく積もっていく。'),
+      NR('商店街のはずれ、月の湯の煙突から上がる湯気が、降る雪に溶けては消えた。'),
+      NR('暖簾には「本日も営業」の木札。ガラス戸の向こうで、番台の明かりが黄色くにじんでいる。'),
+      {if:R=>R.W.yukino==='friend',then:[NR('雪が降ったら、それが合図。夏の終わりにそう言った少女の顔を思い出して、あなたは月の湯へ足を向けた。')],
+        else:[{if:R=>R.aff==='gojo',then:[NR('網の回覧が回ってきたのは、昼すぎのことだった。「月の湯に顔を出せる者は、今夜来てくれ」。源三の、角ばった字だった。')]},
+          {if:R=>R.aff==='taisaku',then:[NR('情報・秘匿班から、照会が一枚回ってきた。照会先は、旧市街の銭湯の主人。理由の欄は空白だった。')]},
+          {if:R=>R.aff==='tantei',then:[NR('依頼は、電話一本で来た。「人を探してほしい。料金は、湯代と相殺でどうだ」。冗談か本気か、判断のつかない声だった。')]},
+          {if:R=>R.aff==='kyuka',then:[NR('寄り合いの古株から、月の湯の主人に手を貸してやれと言われた。若いころ、何か借りがあるらしい。')]},
+          {if:R=>R.aff==='minzoku',then:[NR('「河童の源」という名を、古い聞き書きで読んだことがある。その本人から、会いたいと葉書が届いた。')]},
+          {if:R=>R.aff==='keiyaku',then:[NR('月の湯の主人は、あなたの匂いに気づいていて、何も聞かずに湯に入れてくれる数少ない人だった。'),NR('その源三から、頼みがあると言われた。')]}]},
+      NR('ガラス戸を開けると、石鹸と湯気の匂いが、冷えた頬にまとわりついた。'),
+      NR('男湯のほうから、桶を置く乾いた音が、間をおいて響いてくる。客は少ないらしい。'),
+      NR('番台の上では、古いラジオが年末の歌番組を小さく流している。'),
+      {if:R=>impOf(R,'genzo')==='none',then:[SL('genzo',null,'よう来てくれた。月の湯の主、月岡源三だ。まあ、先に一杯やれ')],else:[SL('genzo',null,'おう、来たか。寒かったろう。まあ、先に一杯やれ')]},
+      NR('差し出されたのは、瓶の牛乳だった。番台の横の冷蔵ケースは、冬でも律儀に唸っている。'),
+      SL('genzo',null,'冬に冷たい牛乳を飲むやつは、うちの常連にしかおらん。まあ、慣れだな'),
+      NR('源三は自分の分のふたを開けかけて、手を止めた。瓶を番台に戻す。'),
+      SL('genzo',null,'冗談はここまでだ'),
+      SL('genzo',null,'常連が一人、消えた'),
+      NR('源三は、番台の下から木の下足札を一枚出した。焼き印で「辰」と押してある。'),
+      SL('genzo',null,'辰っつぁん。辰巳竜蔵。毎晩六時に来て、四十二度の湯に十五分。四十年、欠かしたことのねえ男だ'),
+      {set:R=>{tcAdd('p:tatsu');tcAdd('tatsu_met');}},
+      SL('genzo',null,'四日前の晩、湯から上がって、それっきりだ。下駄箱には、辰っつぁんの下駄が残っとった'),
+      NR('外は、この雪だった。'),
+      SL('genzo',null,'この冬で、三人目だ'),
+      {if:R=>R.yg,then:[NR('二階へ上がる階段の上は、暗いままだった。'),SL('genzo',null,'二階の娘のことは……いや、今はいい'),NR('源三は、階段から目をそらして、煙管に火を入れた。'),
+          SL('genzo',null,'辰っつぁんはな、わしが若いころからの湯仲間だ。黙って隣に座るのが、うまい男でな')],
+        else:[NR('脱衣所の奥で、引き戸がからりと鳴った。'),NR('湯上がりの髪を手ぬぐいでくるんだ少女が、こちらを見て足を止めた。'),
+          {if:R=>R.W.yukino==='none'&&impOf(R,'yukino')==='none',then:[SL('genzo',null,'うちの二階に住んどる、雪乃だ。人見知りでな。噛みつきはせん'),SL('yukino','closed','……どうも')],
+            else:[SL('yukino','surp','あ'),SL('yukino','n','来てくれたんだ'),{if:R=>R.W.yukino==='friend',then:[SL('yukino','exasp','言っとくけど、今日の雪は本物だから。わたしじゃないよ')]}]},
+          SL('yukino','down','辰っつぁん、わたしが初めてここに来た日、牛乳を奢ってくれたの'),
+          SL('yukino','down','何も聞かないで。黙って、番台に小銭を置いて'),
+          NR('雪乃の手の中で、牛乳瓶の表面に、うっすらと霜が降りた。')]},
+      {go:'s2'}],
+    // 2. 手帳の女
+    s2:[{bg:'snow night'},
+      NR('そのとき、ガラス戸が開いて、外の冷気がひとかたまり流れこんできた。'),
+      NR('戸口に、紺のコートの若い女が立っていた。肩に積もった雪を払いもせず、黒い手帳を胸に抱えている。'),
+      {if:R=>R.W.nanase==='ally',then:[NR('女は、あなたに気づいて小さく目を見開いた。'),SL('nanase',null,'あなたも、いらしていたんですね'),SL('nanase',null,'手帳の名前の方に、順にお会いしているところでした。辰巳竜蔵さんで、十七人目になります')],
+        else:[{if:R=>R.W.nanase==='wiped',then:[NR('女は、あなたの顔を見て、ほんの一瞬、手帳を握る指に力をこめた。'),NR('あなたには、見覚えのない顔だった。'),SL('nanase',null,'……はじめまして')],
+          else:[{if:R=>R.W.nanase==='duty',then:[SL('nanase',null,'お久しぶりです。秋の、駅の件以来ですね'),SL('nanase',null,'本日は、別件で参りました')],
+            else:[SL('nanase',null,'夜分に失礼いたします'),SL('nanase',null,'こちらに、辰巳竜蔵さんという方がお通いだと伺いました')]}]}]},
+      SL('nanase',null,'辰巳竜蔵さんを、探しています'),
+      {if:R=>R.yg,then:[NR('源三の煙管から、灰がひとかたまり落ちた。'),SL('genzo',null,'その手帳。対策室のもんだな'),SL('nanase',null,'はい'),SL('genzo',null,'辰っつぁんに、何の用だ'),SL('nanase',null,'三年前、辰巳さんの記憶を消したのは、わたしです'),
+          NR('ラジオの歌声だけが、間の抜けた明るさで続いていた。'),
+          SL('nanase',null,'この手帳には、わたしが記憶を消した方の名前が、全部書いてあります'),
+          SL('nanase',null,'この冬に入ってから、ここに書いた名前の方が、三人、行方不明になっています'),
+          SL('genzo',null,'お嬢さん。うちは銭湯だ。湯の中じゃ、肩書きは脱いでもらう決まりでな'),
+          SL('genzo',null,'辰っつぁんを探しとるのは、こっちも同じだ。湯冷めせん程度に、並んで歩いてもらう'),
+          SL('nanase',null,'承知いたしました')],
+        else:[NR('番台の前で、雪乃が凍りついた。比喩ではなかった。少女の足もとのタイルに、白い霜が花のように広がっていく。'),
+          SL('yukino','angry','その手帳。対策室の人でしょ'),SL('nanase',null,'はい'),SL('yukino','angry','辰っつぁんに、何の用'),
+          SL('nanase',null,'三年前、辰巳さんの記憶を消したのは、わたしです'),
+          NR('ラジオの歌声だけが、間の抜けた明るさで続いていた。'),
+          SL('nanase',null,'この手帳には、わたしが記憶を消した方の名前が、全部書いてあります'),
+          SL('nanase',null,'この冬に入ってから、ここに書いた名前の方が、三人、行方不明になっています'),
+          SL('yukino','angry','だから何。消したのも、さらったのも、どうせ同じ――'),
+          SL('genzo',null,'雪乃'),
+          NR('源三が、番台を指でこつんと叩いた。それだけで、雪乃は口をつぐんだ。'),
+          SL('genzo',null,'お嬢さん。うちは銭湯だ。湯の中じゃ、肩書きは脱いでもらう決まりでな'),
+          SL('genzo',null,'辰っつぁんを探しとるのは、こっちも同じだ。手を組めとは言わん。湯冷めせん程度に、並んで歩いてもらう'),
+          SL('nanase',null,'承知いたしました'),
+          SL('yukino','exasp','わたし、まだ何も言ってない')]},
+      {choice:[
+        {t:'雪乃の隣に立つ',if:R=>!R.yg,bond:1,then:[SL('yukino','closed','別に、味方してなんて言ってない'),NR('そう言いながら、雪乃はあなたの袖の端を、指先でつまんだ。霜は、それ以上広がらなかった。')]},
+        {t:'源三の隣に立つ',if:R=>R.yg,bond:1,then:[SL('genzo',null,'気をつかわんでいい。……だが、まあ、悪くない')]},
+        {t:'七瀬に話の続きを促す',bond2:1,then:[SL('nanase',null,'ありがとうございます'),SL('nanase',null,'三人とも、記憶を消した理由はばらばらです。ただ、共通していることが一つだけあって'),
+          {if:R=>!R.yg,then:[NR('七瀬はそこで、雪乃のほうを見て、口をつぐんだ。')],else:[NR('七瀬はそこで、源三のほうを見て、口をつぐんだ。')]}]},
+        {t:'二人のあいだに、黙って牛乳を置く',then:[NR('冷蔵ケースから二本目の牛乳を出して、番台に置く。'),
+          {if:R=>!R.yg,then:[NR('雪乃と七瀬が、同時に瓶を見た。'),SL('yukino','exasp','それ、わたしの'),SL('nanase',null,'いえ、わたしは勤務中ですので'),SL('genzo',null,'なんだ、気が合うじゃねえか')],
+            else:[SL('nanase',null,'いえ、わたしは勤務中ですので'),SL('genzo',null,'うちの牛乳を断るとは、いい度胸だ')]}]},
+      ]},
+      NR('外で、犬が一声だけ吠えた。'),
+      NR('窓の向こう、雪の降りしきる路地を、ぼんやりとした明かりがいくつも横切っていく。'),
+      SL('genzo',null,'……提灯だ'),
+      {set:R=>{tcAdd('p:chochin');tcAdd('chochin_met');}},
+      SL('genzo',null,'今どき、あんな灯りを提げて歩くやつはおらん'),
+      {if:R=>!R.yg,then:[NR('雪乃が、手ぬぐいを放り出して戸口へ走った。七瀬が、手帳をコートの内ポケットにしまう。')],
+        else:[NR('源三が、番台から降りて草履をつっかけた。七瀬が、手帳をコートの内ポケットにしまう。')]},
+      {battle:'pre',next:'s3'}],
+    // 3. 二人の距離
+    s3:[{bg:'snow night'},
+      {if:R=>R.lastWin===false,then:[NR('提灯の列は、路地の角を曲がって消えた。追いついたとき、老人は塀にもたれて座りこんでいた。灯の残りが、雪の上でまだくすぶっている。')],
+        else:[NR('最後の提灯がふっと消えると、ふらふらと歩いていた老人が、雪の中で立ち止まった。')]},
+      NR('網の古株の、松じいと呼ばれている老人だった。綿入れの肩に、雪が厚く積もっている。'),
+      NR('老人は、あたりを見回して首をかしげた。'),
+      NR('「はて。わしゃ、なんでこんなとこに」'),
+      NR('「灯りがな、迎えに来たんだ。ずっと待っとった人が、向こうで手を振っとる気がしてなあ」'),
+      NR('老人は、消えた提灯の残骸を見下ろして、ぼんやりと笑った。誰を待っていたのかは、言わなかった。'),
+      {if:R=>!R.yg,then:[
+        SL('yukino','down','松じい、寒いのに。草履、片方ないよ'),
+        NR('雪乃がしゃがんで、老人の素足に自分の手ぬぐいを巻いた。巻いたそばから、手ぬぐいは白く凍った。'),
+        NR('七瀬が手帳をめくる指が、ある頁で止まった。開いた頁には、老人の名前があった。'),
+        SL('nanase',null,'去年の春に、わたしが'),
+        SL('yukino','angry','また、あんたの名前'),
+        SL('nanase',null,'はい'),
+        NR('七瀬はそれだけ言って、手帳に小さく印をつけた。頭に積もる雪を、払おうともしない。'),
+        NR('雪乃は何か言いかけて、やめた。'),
+        NR('老人を挟んで、二人は月の湯まで、一言も口をきかなかった。'),
+        NR('雪を踏む音だけが、三人ぶん、ずれたまま続いた。'),
+        NR('商店街のアーケードの下で、雪乃がようやく口を開いた。'),
+        SL('yukino','closed','七年前'),
+        SL('yukino','down','雪を降らせる半妖の女の子を、対策室が処理した。それも、あんたの手帳に書いてある？'),
+        NR('七瀬は足を止めた。答えるまでに、少し間があった。'),
+        SL('nanase',null,'いいえ。わたしの担当ではありません'),
+        SL('nanase',null,'七年前、わたしは十六でした'),
+        SL('yukino','surp','……'),
+        SL('yukino','exasp','そっか。……じゃあ、いい'),
+        NR('雪乃はそれだけ言って、松じいの肩の雪を払った。七瀬も、黙って反対側の肩を払った。')],
+      else:[
+        SL('genzo',null,'松、しっかりせえ。草履が片方ないぞ'),
+        NR('源三が、自分の羽織を脱いで老人の肩にかけた。'),
+        NR('七瀬が手帳をめくる指が、ある頁で止まった。開いた頁には、老人の名前があった。'),
+        SL('nanase',null,'去年の春に、わたしが'),
+        SL('genzo',null,'そうか'),
+        NR('源三はそれ以上何も言わず、老人を背負って歩きだした。七瀬は手帳に小さく印をつけて、そのあとに続いた。')]},
+      {go:'s4'}],
+    // 4. 源三の電話
+    s4:[{bg:'snow night'},
+      {if:R=>!R.yg,then:[
+        NR('月の湯に戻ると、番台は空だった。'),
+        NR('「網回り中　すぐ戻る」と書いた紙が、牛乳瓶で押さえてある。'),
+        NR('ラジオは、いつの間にか天気予報に変わっていた。雪は、明け方まで続くらしい。'),
+        NR('番台の黒電話が鳴った。'),
+        SL('genzo',null,'おう、無事か。こっちは網を三軒回った'),
+        SL('genzo',null,'消えた三人な。辰っつぁんも、あとの二人も、昔、網で匿ったことのある連中だった'),
+        SL('genzo',null,'匿って、落ち着かせて、普通の暮らしに戻した。対策室に記憶を消されたあとでな'),
+        NR('受話器の向こうで、源三が煙管を吸う音がした。'),
+        SL('genzo',null,'網の若いのが、だいぶ殺気立っとる。対策室の女が、仲間を消して回っとる、ってな'),
+        SL('genzo',null,'辰っつぁんの家は、寺町の裏だ。鍵は、牛乳箱の中にある。わしは、もう少し網を回る'),
+        NR('電話が切れた。')],
+      else:[
+        NR('松じいを網の者に預けると、源三は番台の黒電話で、あちこちへ短い電話をかけた。'),
+        SL('genzo',null,'消えた三人な。辰っつぁんも、あとの二人も、昔、網で匿ったことのある連中だった'),
+        SL('genzo',null,'匿って、落ち着かせて、普通の暮らしに戻した。対策室に記憶を消されたあとでな'),
+        SL('genzo',null,'網の若いのが、だいぶ殺気立っとる。対策室の女が、仲間を消して回っとる、ってな'),
+        SL('genzo',null,'辰っつぁんの家は、寺町の裏だ。鍵は、牛乳箱の中にある')]},
+      NR('七瀬は、受話器を見つめたまま、しばらく黙っていた。'),
+      SL('nanase',null,'記憶を消すと、その人は、境に近づいた夜のことを覚えていません'),
+      SL('nanase',null,'怖い思いをしたことも、誰かに助けられたことも'),
+      SL('nanase',null,'だから、普通に暮らせます。そういう仕事だと、教わりました'),
+      NR('七瀬は受話器を戻した。指先が、少しだけ白くなっていた。'),
+      SL('nanase',null,'わたしが消した人たちを、誰かが、もう一度消しています'),
+      {if:R=>!R.yg,then:[SL('yukino','closed','……'),SL('yukino','n','辰っつぁんの家、知ってる。案内する'),SL('yukino','exasp','あんたのためじゃないから'),SL('nanase',null,'はい。存じております')],
+        else:[SL('genzo',null,'辰っつぁんの家は、わしが案内する'),SL('nanase',null,'お願いいたします')]},
+      {go:'inv'}],
+    // 4.5 調査
+    inv:[{bg:'snow night'},
+      NR('旧市街の灯りが、ひとつずつ落ちていく。雪は、まだやまない。'),
+      {ho:'hub',turns:4,next:'s5'}],
+    // 5. 寺町の墓地
+    s5:[{bg:'snow night'},
+      NR('夜半を過ぎて、寺町の家々の窓から、明かりがひとつずつ消えていった。'),
+      NR('寺町の坂を上ると、雪は細かく、乾いた音を立てはじめた。'),
+      {if:R=>!R.yg,then:[NR('雪乃と七瀬は、並んで坂を上っていた。肩と肩のあいだは、まだ人ひとりぶん空いている。')],else:[NR('源三と七瀬は、並んで坂を上っていた。肩と肩のあいだは、まだ人ひとりぶん空いている。')]},
+      NR('古い寺の山門は、開いていた。墓地の奥、卒塔婆の並ぶあいだを、提灯の列がゆっくり進んでいく。'),
+      NR('列の先頭に、綿入れの背中があった。毎晩六時に四十二度の湯に浸かる男の、丸い背中だった。'),
+      YS('surp','辰っつぁん！','辰っつぁん！'),
+      NR('呼んでも、背中は振り返らない。提灯の灯が、男の素足だけを照らしていた。'),
+      {if:R=>R.hoOk&&R.hoOk.room,then:[NR('列の向かう先は、寺の裏山。地図に鉛筆の丸がついていた場所だった。')]},
+      NR('墓地の反対側から、雪を踏む足音がいくつも近づいてきた。'),
+      NR('網の若い衆だった。先頭の男が、七瀬を指さす。'),
+      NR('「いたぞ。対策室の女だ。辰さんを返せ」'),
+      {if:R=>R.ami,then:[
+          {if:R=>!R.yg,then:[SL('yukino','angry','待って！　この人じゃない'),SL('yukino','closed','……たぶん'),NR('若い衆の足が止まった。先頭の男が、雪乃と七瀬を見比べて、舌打ちした。'),NR('「雪乃が言うなら、今夜だけは様子を見る」'),NR('七瀬が、雪乃の背中を見た。雪乃は、振り返らなかった。')],
+            else:[SL('genzo',null,'待て。この娘じゃない'),NR('若い衆の足が止まった。先頭の男が、源三と七瀬を見比べて、舌打ちした。'),NR('「源さんが言うなら、今夜だけは様子を見る」')]}]},
+      {if:R=>R.amiNg,then:[NR('若い衆の目は、はじめから殺気立っていた。'),NR('「網を嗅ぎまわってたのは、やっぱりあんたらか」')]},
+      SL('nanase',null,'下がってください。わたしが狙いなら、それで構いません'),
+      YS('exasp','構うよ。辰っつぁん取り返すのが先','構う。辰っつぁんが先だ'),
+      {battle:'main',next:'end'}],
+    // 6. 結末
+    end:[{if:R=>!R.out.pcAlive,then:[{bg:'snow night'},NR('雪の墓地で、あなたは倒れた。'),NR('頬に触れる雪が、ひどく冷たかった。遠くで、誰かが名前を呼んでいた。'),{result:1}],
+      else:[
+        {if:R=>R.out.win,then:[{bg:'snow night'},
+            NR('大提灯の灯が、雪の中で、ふっと息をつくように消えた。'),
+            NR('提灯の列は、ひとつ、またひとつと闇に溶けた。あとには、蝋の焦げた匂いだけが残った。'),
+            NR('辰は、墓地の真ん中で立ち止まっていた。綿入れの肩に、雪が厚く積もっている。'),
+            YS('down','辰っつぁん。わたし。雪乃','辰っつぁん。わしだ。源だ'),
+            {if:R=>!R.yg,then:[NR('「おお、雪乃ちゃんか。どうした、こんな夜中に」')],else:[NR('「おお、源さんか。どうした、こんな夜中に」')]},
+            NR('「わしゃ、湯に行く途中だったんだがなあ」'),
+            NR('辰は、自分の素足を不思議そうに見下ろした。'),
+            {if:R=>!R.yg,then:[NR('雪乃が、黙って自分の上着を脱いで、辰の肩にかけた。七瀬は、手帳を開きかけて、閉じた。')],else:[NR('源三が、黙って自分の羽織を脱いで、辰の肩にかけた。七瀬は、手帳を開きかけて、閉じた。')]},
+            NR('辰の唇が、うわごとのように動いた。'),
+            NR('「出口……源さんの……」'),
+            {if:R=>!R.yg,then:[NR('雪乃と七瀬が、同時に顔を上げた。二人の目が、初めてまっすぐにぶつかった。'),SL('yukino','closed','出口って、言った'),SL('nanase',null,'出口、とは'),SL('yukino','down','あとで話す。源さんに、聞いてから')],
+              else:[NR('源三の手が、羽織の上で止まった。'),SL('nanase',null,'出口、とは'),SL('genzo',null,'……帰ってから話す')]}],
+          else:[{bg:'snow night'},
+            NR('提灯の列は、辰の丸い背中を連れて、寺の裏山の闇へ吸いこまれていった。'),
+            NR('雪の上に、素足の跡だけが残っていた。山の手前で、ふつりと途切れている。'),
+            {if:R=>!R.yg,then:[SL('yukino','down','辰っつぁん'),SL('nanase',null,'申し訳、ありません'),SL('yukino','angry','なんで、あんたが謝るの')],
+              else:[SL('genzo',null,'辰っつぁん'),SL('nanase',null,'申し訳、ありません'),SL('genzo',null,'あんたが謝ることじゃない')]},
+            NR('七瀬は答えなかった。手帳の頁に、印がひとつ増えた。')]},
+        {if:R=>R.amiAlly,then:[NR('若い衆の先頭の男が、気まずそうに頭をかいた。'),NR('「悪かったな、対策室の姉ちゃん」'),SL('nanase',null,'いえ。慣れておりますので'),NR('男たちは、雪の中を帰っていった。七瀬は、その背中に小さく頭を下げた。')]},
+        NR('月の湯の煙突が、雪の向こうに見えた。湯気は、まだ上がっていた。'),
+        {if:R=>!R.yg,then:[
+            NR('番台には、網回りから戻った源三が座っていた。'),
+            SL('genzo',null,'おう。……そうか'),
+            NR('源三は、それ以上は聞かなかった。牛乳を三本出して、番台に並べた。'),
+            NR('雪乃と七瀬は、少し離れて、同じ長椅子に座った。二人とも、瓶のふたを開けるのに、ずいぶん手間取っていた。'),
+            {if:R=>R.out.win,then:[SL('yukino','n','源さん。辰っつぁんが、言ってた。出口って'),NR('源三の手が、牛乳瓶の上で止まった。')]}],
+          else:[NR('源三は番台に上がると、牛乳を三本出して並べた。一本は、辰の分だった。'),NR('七瀬は、少し離れた長椅子に座った。瓶のふたを開けるのに、ずいぶん手間取っていた。')]},
+        NR('ラジオの天気予報が、雪はまだ続くと言っていた。'),
+        SL('genzo',null,'風呂に入ってこい。骨まで冷えとる'),
+        SL('genzo',null,'話は、それからだ'),
+        NR('源三は番台から立って、釜場のほうへ消えた。薪をくべる音が、しばらく続いた。'),
+        SL('nanase',null,'話して、いただけるんでしょうか'),
+        YS('closed','源さんがああ言うときは、話す。……ちょっとだけ、時間がかかるけど',''),
+        NR('湯気の向こうで、富士山のペンキ絵が、ぼんやりとにじんでいた。'),
+        {go:'s7'}]}],
+    // 7. 同じ夜、午前二時。寺町の古い蔵（主人公のいない場面）
+    s7:[{bg:'night'},
+      NR('同じ夜、午前二時。寺町の古い蔵。'),
+      {if:R=>R.W.kusakabe!=='gone',then:[
+          NR('蔵の中には、裸電球がひとつだけ下がっていた。'),
+          NR('長机の上に、和綴じの帳面が開いてある。墨の細い字が、頁いっぱいに並んでいた。'),
+          {w:'kusakabe',f:null,t:'さて。年の瀬の目玉は、と',away:1},
+          NR('痩せた男が、帳面の頁を指でなぞった。指は、ある行で止まった。'),
+          NR('「出品　互助会の出口　一式」'),
+          {w:'kusakabe',f:null,t:'一式、ね。家具の競りじゃあるまいし',away:1},
+          NR('男は、胸ポケットの手帳に、その行をそっくり書き写した。'),
+          NR('帳面の余白には、出品者の欄がある。名前の代わりに、河童の絵が小さく描かれていた。'),
+          {w:'kusakabe',f:null,t:'河童、ね。こいつは、記事になる前に、誰かが泣く話だな',away:1},
+          NR('男は煙草を出しかけて、ここが蔵の中だと思い出し、箱ごとポケットに戻した。'),
+          NR('蔵の奥の暗がりで、誰かが笑った。子どものように明るい、澄んだ声だった。'),
+          NR('男が振り向いたとき、奥にはもう誰もいなかった。棚の上で、金色の星の飾りがひとつ、ゆっくり揺れていた。')],
+        else:[
+          NR('蔵の中には、裸電球がひとつだけ下がっていた。'),
+          NR('長机の前に、着流しの年寄りが座っている。顔は、電球の影になって見えない。'),
+          NR('年寄りは、和綴じの帳面に、細い筆で一行書き足した。'),
+          NR('「出品　互助会の出口　一式」'),
+          NR('「源よ。悪く思うな」'),
+          NR('蔵の奥の暗がりで、誰かが笑った。子どものように明るい、澄んだ声だった。')]},
+      {result:1}],
+  },
+});
+
 /* ---- シナリオの選択 ---- */
 // 編：つながった物語の流れ。別の流れを足すときは、新しい名前の編にする（「単発」は1話で完結する話）
-const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
+const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','出口と夜市':'記憶を消された人が、一人ずつ消えていく。灯籠編を終えたキャラクターで、第1話から順に遊ぶ。（編の名前は仮）','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
 // 遊べるかどうか：同じシナリオはキャラ1人につき1回まで。編の話は、前の話を遊んでから（達成でも失敗でもよい）。中断した回は数えない
 function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
   if((S.arc||'単発')!=='単発'){const L=SCENARIOS.filter(x=>x.arc===S.arc),i=L.indexOf(S);if(i>0&&!h[L[i-1].id])return(L[i-1].n.split('　')[0]||'前の話')+'がまだ';}
@@ -5067,7 +5444,7 @@ function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
 const scnTitle=S=>`${S.arc||'単発'}　${S.n}`;
 function openScnList(){
   show('scn');const alive=chars().filter(c=>!c.lost),op=G.scnOpen=G.scnOpen||{arc:{},s:null};
-  const arcs=[...new Set(SCENARIOS.map(S=>S.arc||'単発'))];
+  const arcs=[...new Set(SCENARIOS.map(S=>S.arc||'単発'))].sort((a,b)=>(a==='単発')-(b==='単発'));// 単発はいちばん下
   // 編ごとに折りたたむ。開くと話が1行ずつ並び、話をタップすると説明と連れていくキャラが開く
   const card=S=>{const ok=alive.filter(c=>!scnLock(S,c)),first=ok[0],nm=S.n.split('　'),ep=nm.length>1?nm[0]:'',title=nm.length>1?nm.slice(1).join('　'):S.n;
     return `<details class="scnrow" data-s="${S.id}"${op.s===S.id?' open':''}><summary><span class="epn">${ep}</span><b class="grow">${title}</b><span class="tag">${S.diff}</span><span class="okn${ok.length?'':' none'}">${alive.length?(ok.length?`${ok.length}人行ける`:'行ける人なし'):''}</span></summary>
@@ -5117,7 +5494,8 @@ function startScenario(sid,cid){
   G.scn={sid,cid,pcMid:'c_'+cid,pcName:c.name,aff:c.aff,bond:0,log:[],q:S.script.s1.slice(),auto:false,skip:false,weak:WEAKS[Math.floor(Math.random()*WEAKS.length)]};
   if(c.sub==='matsuri'){const ks=Object.keys(REQ);G.scn.req=ks[Math.floor(Math.random()*ks.length)];}
   G.scn.hist=JSON.parse(JSON.stringify(c.hist||{}));G.scn.imp=JSON.parse(JSON.stringify(c.imp||{}));G.scn.tc=[];
-  {const pk=IMPPK[sid],im=pk&&G.scn.imp[pk];G.scn.bond+=im==='good'?1:im==='bad'?-1:0;}// 相棒の印象で、始まりの絆が変わる
+  {const W0=worldOf(G.scn),pk=pkOf(sid,{yg:W0.yukino==='gone'}),im=pk&&G.scn.imp[pk];G.scn.bond+=im==='good'?1:im==='bad'?-1:0;
+    const p2=IMPPK2[sid],im2=p2&&G.scn.imp[p2];if(p2)G.scn.bond2=im2==='good'?1:im2==='bad'?-1:0;}// 相棒の印象で、始まりの絆が変わる
   G.scn.sec='s1';saveScn('story');
   show('story');$('#stLogBox').hidden=true;storyRun();
 }
@@ -5168,7 +5546,7 @@ function storyRun(){
 function showLine(it){
   if(MUS.want==='hub')musPlay('story');
   const R=G.scn,S=scnDef(),txt=it.t.replace(/\{pc\}/g,R.pcName),who=it.w?CAST[it.w]:null;
-  if(it.w&&PROFILE[it.w]&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
+  if(it.w&&PROFILE[it.w]&&!it.away&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
     if(!R.skip){const img=$('#stImg');img.src=who.img(it.f);img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
   $('#stKick').textContent=scnTitle(S);
   $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){const src=who.img(it.f);if(img.getAttribute('src')!==src)img.src=src;img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
@@ -5186,7 +5564,7 @@ function showChoice(it){
   const R=G.scn;clearTimeout(R.am);
   $('#stCh').innerHTML=it.choice.map((c,i)=>c.if&&!c.if(R)?'':`<button type="button" class="btn" data-i="${i}">${c.t}</button>`).join('');
   for(const b of $('#stCh').querySelectorAll('button'))b.onclick=()=>{const c=it.choice[+b.dataset.i];sfx('ui');
-    R.bond+=c.bond||0;R.log.push(['','▶ '+c.t]);$('#stCh').innerHTML='';R.q.unshift(...(c.then||[]));storyRun();};
+    R.bond+=c.bond||0;if(c.bond2)R.bond2=(R.bond2||0)+c.bond2;R.log.push(['','▶ '+c.t]);$('#stCh').innerHTML='';R.q.unshift(...(c.then||[]));storyRun();};
 }
 function bindStory(){
   $('#stStage').onclick=storyTap;
@@ -5208,7 +5586,7 @@ function buildScnMatch(R,key,o){
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
-  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.bossEnd=!!B.bossEnd;M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
+  if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.bossEnd=!!B.bossEnd;M.barks=Object.assign({},M.barks,{lampOut:B.lampOut,cover:B.cover});M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
   for(const u of M.units)if(ARMOR[u.mid]){u.armorMax=u.armor=ARMOR[u.mid];}
   applyCharMods(M,R);
   if(G.scn===R)for(const u of M.units)if(isKai(u)&&MEM[u.mid])tcAdd('k:'+u.mid);
@@ -5220,6 +5598,9 @@ function buildScnMatch(R,key,o){
   if(B.weather==='kitsune'){M.foxSide=ids.includes('kai')?RW_SIDES[ids.indexOf('kai')]:null;M.foxFake=true;M.foxSeed=o.seed||7;}
   if(B.escape){M.escape=1;M.goalText='目標：若者たちを、上の出口まで逃がす';const es=M.units.filter(u=>B.escape.includes(u.mid)),foes=M.units.filter(u=>u.side!=='P');
     for(const u of es){u.ward=1;u.escaper=1;}foes.forEach((u,i)=>{if(es.length)u.goalU=es[i%es.length].uid;});}
+  if(B.guide){const g=M.units.find(u=>u.mid===B.guide);if(g){g.ward=1;g.guided=1;g.noTgt=1;g.ap=g.cur=14;M.guide={uid:g.uid,max:key==='main'?GUIDEX.maxMain:GUIDEX.max,slow:0,known:key==='main'?0:1};
+    const nm=B.guideName||g.name.split(' ')[0];M.goalText=`目標：提灯の灯を消して、${nm}を止める（${nm}は灯の数だけ上の出口へ歩く）`;}
+    for(const u of M.units)if(u.mid==='kai_chochin')u.lamp=1;}
   if(B.protect){const w=M.units.find(u=>u.mid===B.protect);if(w){w.ward=1;M.protect=w.uid;for(const u of M.units)if(u.side!=='P')u.goalU=w.uid;}}
   if(S.setup)S.setup(M,R,key,ids,B,pc);
   placeZones(M,B.zones,ids,o.seed);
@@ -5302,6 +5683,7 @@ function scnOutcome(M,R){
   let win=boss?!boss.alive:!M.units.some(u=>u.alive&&u.side!=='P');
   const pw=M.protect?byId(M,M.protect):null,protectLost=!!(M.protect&&!(pw&&pw.alive));if(protectLost)win=false;
   if(M.escape)win=M.units.filter(u=>u.escaper).every(u=>u.alive||u.escaped);
+  if(M.guide){guideCheck(M);win=!M.guide.taken&&!!M.guide.stopped;}
   // 籠城：灯籠を守ったまま、最後のターンまで持ちこたえるか親玉を倒せば達成。灯籠が壊れたら失敗
   if(M.holdWin){const held=!!(M.lantern&&M.lantern.hp>0);win=held&&(win||M.turn>=maxT(M));}
   if(M.lanternFail&&M.lantern&&M.lantern.hp<=0)win=false;// 灯籠が壊れたら、親玉を倒しても失敗
@@ -5373,7 +5755,7 @@ function scnResult(){
 // バランス確認用：本戦を、絆の値を変えて両陣営CPUで最後まで
 function simScn(n,o){o=o||{};const out={n,win:0,lost:0,exp:0,turns:0,lantern:0,left:0};const sid=o.sid||'ep1',S=SCENARIOS.find(x=>x.id===sid);
   for(let i=0;i<n;i++){const c=o.char||randomChar(),bond=o.bond??[0,1,3][i%3];
-    const R={sid,cid:c.id,pcMid:'c_'+c.id,bond,weak:WEAKS[i%3],noFallen:!o.fallen};
+    const R={sid,cid:c.id,pcMid:'c_'+c.id,bond,bond2:o.bond2??bond,weak:WEAKS[i%3],noFallen:!o.fallen,yg:!!o.yg};
     if(o.ho)Object.assign(R,o.ho);else if(S.simHo)S.simHo(i,R);if(o.hist)R.hist=o.hist;
     {const L2=charLoadout(c);MEM['c_'+c.id]=[c.name||'試験',c.s||'試',mkStats(c.p),L2.M,L2.S,L2.sk,3,3];}R.charObj=c;
     const M=buildScnMatch(R,o.key||'main',{lvl:1,seed:5000+i});M.sim=1;
@@ -5414,7 +5796,9 @@ function codexUnlock(ids){for(const id of ids)tcAdd(id);const o=codexLoad();cons
 /* ---- 人物の印象（docs/プロット/04）：人物ごとに 初対面／悪／好。最後に会った話の結果で上書き。キャラごと（c.imp）----
    相棒は話の終わりの絆（2以上＝好、0以下＝悪、1＝前のまま・初めてなら好）。相棒以外は IMPR の決まり、決まりがなければ初めて会ったら好・会ったことがあれば前のまま */
 const IMPN={good:'好印象',bad:'悪印象'};
-const IMPPK={ep1:'narumi',ep2:'suzu',ep3:'shirasagi',ep4:'yoimiya',ep5:'yoimiya',ex1:'washio',ex2:'yukino',ex3:'kusakabe'};// 話ごとの相棒（絆で印象が決まる人）
+const IMPPK={ep1:'narumi',ep2:'suzu',ep3:'shirasagi',ep4:'yoimiya',ep5:'yoimiya',ex1:'washio',ex2:'yukino',ex3:'kusakabe',dg1:L=>L.yg?'genzo':'yukino'};
+const IMPPK2={dg1:'nanase'};// 二人目のヒロイン（絆は bond2）
+const pkOf=(sid,L)=>{const v=IMPPK[sid];return typeof v==='function'?v(L||{}):v;};// 話ごとの相棒（絆で印象が決まる人）
 // 相棒以外の決まり（L＝その回の記録 c.hist[sid].last、W＝その時点の世界の状態）
 const IMPR={
   ep1:L=>({yoimiya:'good',suzu:'good',washio:'bad'}),
@@ -5430,13 +5814,14 @@ let SCNWHO=null;
 function scnWho(){if(SCNWHO)return SCNWHO;SCNWHO={};const add=(sid,w)=>{if(w&&PROFILE[w])(SCNWHO[sid]=SCNWHO[sid]||new Set()).add(w);};
   const walk=(sid,arr)=>{for(const it of arr||[]){if(!it||typeof it!=='object')continue;add(sid,it.w);if(it.choice)for(const c of it.choice)walk(sid,c.then);if(it.if){walk(sid,it.then);walk(sid,it.else);}}};
   for(const S of SCENARIOS){for(const k in S.script)walk(S.id,S.script[k]);for(const h of HOS[S.id]||[]){walk(S.id,h.ok);walk(S.id,h.ng);}}return SCNWHO;}
-const IMPSKIP=['oni','shuten','rikka','ekiin'];// 怪異には印象を付けない
+const IMPSKIP=['oni','shuten','rikka','ekiin','chochin','tatsu'];// 怪異には印象を付けない
 // met：その回で実際に会った人物（台詞の場面に出た）。渡されたら、会っていない人物の印象は変えない
-function impApply(imp,sid,L,W,met){const who=new Set([...(scnWho()[sid]||[])].filter(w=>!IMPSKIP.includes(w)&&(!met||met[w]))),pk=IMPPK[sid],rule=IMPR[sid]?IMPR[sid](L||{},W||{}):{};
-  for(const w of who){if(w===pk)continue;const r=rule[w];if(r)imp[w]=r;else if(!imp[w])imp[w]='good';}
+function impApply(imp,sid,L,W,met){const who=new Set([...(scnWho()[sid]||[])].filter(w=>!IMPSKIP.includes(w)&&(!met||met[w]))),pk=pkOf(sid,L),pk2=IMPPK2[sid],rule=IMPR[sid]?IMPR[sid](L||{},W||{}):{};
+  for(const w of who){if(w===pk||w===pk2)continue;const r=rule[w];if(r)imp[w]=r;else if(!imp[w])imp[w]='good';}
   for(const w in rule)if(rule[w]&&!who.has(w))imp[w]=rule[w];
   if(pk){const b=L&&L.bond!=null?L.bond:(sid==='ex1'?L&&L.washioBond:sid==='ex2'?L&&L.yukiBond:null);
     if(b!=null&&b>=2)imp[pk]='good';else if(b!=null&&b<=0)imp[pk]='bad';else if(!imp[pk])imp[pk]='good';}
+  if(pk2&&(!met||met[pk2])){const b=L&&L.bond2;if(b!=null&&b>=2)imp[pk2]='good';else if(b!=null&&b<=0)imp[pk2]='bad';else if(!imp[pk2])imp[pk2]='good';}
   return imp;}
 const impOf=(R,w)=>(R&&R.imp&&R.imp[w])||'none';
 // 印象ごとの挨拶（新しい話はこれを使い回せる）
@@ -5456,7 +5841,7 @@ const greet=(R,w)=>(IMPG[w]||{})[impOf(R,w)]||'';
 
 /* ---- 手帳（docs/プロット/02）：キャラごとの辞典（c.tc＝知っている項目IDの一覧）。章は 人物・勢力・怪異・場所・裏 ----
    ID：p:人物（出会い）／人物録の項目ID（narumi_past など）／h:話:手がかり（:ng は断片）／k:怪異のmid／l:話（場所）／a:所属（常識）／u:裏 */
-const PLACE={ex3:{n:'灯守駅',d:'存在しない0番線に、終電のあとで電車が来る'},ep1:{n:'雨宮町',d:'神隠しの夜。高台の神社に、壊れた灯籠があった'},ep2:{n:'狐坂商店街',d:'天気雨の夜、狐の嫁入りの行列が通った'},ep3:{n:'市立病院の旧館',d:'十年前の生還者が狙われた夜'},ep4:{n:'宵宮調査事務所',d:'地下の灯籠を守って、籠城した夜'},ep5:{n:'送り火の河原',d:'最後の灯籠。送り火が川を流れた'},ex1:{n:'港の倉庫街',d:'三年前に第二班が潰された場所'},ex2:{n:'銭湯「月の湯」',d:'八月に雪が降った銭湯'}};
+const PLACE={dg1:{n:'寺町',d:'旧市街の寺の町。雪の夜、迎え提灯の列が裏山へ向かった'},ex3:{n:'灯守駅',d:'存在しない0番線に、終電のあとで電車が来る'},ep1:{n:'雨宮町',d:'神隠しの夜。高台の神社に、壊れた灯籠があった'},ep2:{n:'狐坂商店街',d:'天気雨の夜、狐の嫁入りの行列が通った'},ep3:{n:'市立病院の旧館',d:'十年前の生還者が狙われた夜'},ep4:{n:'宵宮調査事務所',d:'地下の灯籠を守って、籠城した夜'},ep5:{n:'送り火の河原',d:'最後の灯籠。送り火が川を流れた'},ex1:{n:'港の倉庫街',d:'三年前に第二班が潰された場所'},ex2:{n:'銭湯「月の湯」',d:'八月に雪が降った銭湯'}};
 const URA=[
   {id:'u:taisaku1',f:'taisaku',src:'ep3',t:'第3話の「生還者を処分せよ」という命令には、出どころが書かれていなかった'},
   {id:'u:kyuka1',f:'kyuka',src:'ep4',t:'宵宮は、自分の身を灯籠の封にした。……灯守の家は、昔から誰かを封にしてきたのだろうか'},
@@ -5466,6 +5851,9 @@ const URA=[
   {id:'u:taisaku3',f:'taisaku',src:'ex3',cond:1,aff:'taisaku',t:'本部の命令書を閲覧した。閲覧者の欄に、自分の名前が残った。本部は、あなたを見ている'},
   {id:'u:tantei1',f:'tantei',src:'ex3',cond:1,aff:'tantei',t:'夜市で0番線のネタを売ったのは、「官」の符丁を持つ売り手だった'},
   {id:'u:link1',f:'tantei',src:'ex3',cond:1,t:'夜市に噂を流したのは、本部なのか。「育てよ」と「官」の符丁が、一本の線でつながる'},
+  {id:'u:gojo2',f:'gojo',src:'dg1',cond:1,aff:'gojo',t:'網の古株の言い伝え：「どうしても人の世にいられなくなったら、源さんに頼め。出口がある」'},
+  {id:'u:taisaku4',f:'taisaku',src:'dg1',cond:1,aff:'taisaku',t:'消えた三人の処理記録に、見覚えのない上の部署の判が押してあった'},
+  {id:'u:tantei2',f:'tantei',src:'dg1',cond:1,aff:'tantei',t:'年明け前の夜市に、「互助会の何か」が出品されるらしい'},
   {id:'u:keiyaku2',f:'keiyaku',src:'ex3',cond:1,aff:'keiyaku',t:'0番線の駅員からは、自分と同じ帳簿の匂いがした。乗った客を数えて、誰かに納めている'},
 ];
 const tcHas=(c,id)=>(c.tc||[]).includes(id);
@@ -5746,6 +6134,94 @@ Object.assign(PROFILE,{
       {id:'ekiin_weak',t:'改札鋏の入っていない切符を嫌う。本性は、回送列車。'}]},
 });
 PROFILE.souma.notes.push({id:'souma_order2',t:'「消せ」も「育てよ」も、理由の書かれていない同じ本部から来る。相馬は、その間に立っている。'});
+HOS.dg1=[
+  {id:'milk',n:'辰っつぁんの牛乳',who:'yukino',stat:'jin',hint:'辰の家へ向かう坂で、雪乃の話を聞く。雪乃との絆が深まる',alt:R=>R.yg?{n:'川べりの写真',who:'genzo',hint:'辰の家へ向かう坂で、源三の昔話を聞く。源三との絆が深まる'}:null,
+    ok:[{if:R=>!R.yg,then:[
+        NR('辰の家へ向かう坂の途中で、雪乃がぽつりと話しはじめた。'),
+        SL('yukino','down','わたし、半分、雪女なの。気持ちが揺れると、まわりが凍る'),
+        SL('yukino','down','ここに来た日、すごく揺れてて。番台のガラスまで、真っ白になった'),
+        SL('yukino','closed','みんな、遠巻きに見てた。辰っつぁんだけ、隣に座って、牛乳を二本頼んだの'),
+        SL('yukino','n','一本くれて、自分のは一気に飲んで、「冷えとるな、ここの牛乳は」って'),
+        SL('yukino','open','凍らせたの、わたしなのにね'),
+        NR('雪乃は少しだけ笑った。坂の上で、街灯の雪がまぶしく光った。'),
+        SL('yukino','n','それから毎晩、六時になると、番台の横で待ってた。辰っつぁん、時計より正確だから'),
+        SL('yukino','down','四日前も、待ってたの。湯から上がって、おやすみって言って'),
+        SL('yukino','closed','下駄、履かないで出ていった。わたし、気づかなかった'),
+        NR('雪乃のまわりで、降る雪だけが、ほんの少し速くなった。')],
+      else:[
+        NR('辰の家へ向かう坂の途中で、源三がぽつりと話しはじめた。'),
+        SL('genzo',null,'辰っつぁんとはな、若いころ、同じ川で泳いだ仲だ'),
+        SL('genzo',null,'わしが網を始めたとき、最初に黙って手を貸してくれたのが、あの男だった'),
+        SL('genzo',null,'記憶を消されたあとも、湯の温度だけは覚えとった。四十二度。体が覚えとるんだな'),
+        NR('源三は、それきり黙って坂を上った。雪を踏む音が、少しだけ重かった。')]},
+      {set:R=>{R.bond++;}}],
+    ng:[YS('closed','……昔の話、今はいい','昔の話は、辰っつぁんを連れて帰ってからだ'),NR('白い息だけが、坂の上へ流れていった。')]},
+  {id:'techo',n:'七瀬の手帳',who:'nanase',stat:'mob',hint:'七瀬の手帳を見せてもらう。七瀬との絆が深まり、「網の噂」が開けやすくなる',
+    ok:[NR('辰の家の前で、七瀬が手帳を差し出した。'),
+      SL('nanase',null,'ご覧になりますか。本来は、お見せできないものですが'),
+      NR('細い字で、名前と日付がびっしりと並んでいる。三つの名前の横に、赤い印がついていた。'),
+      SL('nanase',null,'消した記憶の中身は、書いていません。名前と、日付だけです'),
+      SL('nanase',null,'中身まで書いたら、わたしが覚えておく意味がなくなりますので'),
+      NR('七瀬は手帳を閉じて、表紙の擦り切れたところを親指でなぞった。'),
+      SL('nanase',null,'消された方は、わたしのことを覚えていません'),
+      SL('nanase',null,'ですから、せめてわたしのほうは、名前だけでも覚えておこうと決めました'),
+      SL('nanase',null,'規則には、ありません。私物です'),
+      NR('手帳の角は、何度も開いたせいで、丸くすり減っていた。'),
+      {if:R=>R.W&&R.W.nanase==='ally',then:[SL('nanase',null,'秋から、この名前の方々に、一人ずつ会いに行っています。皆さん、お元気でした'),SL('nanase',null,'この三人だけ、会いに行ったときには、もういらっしゃいませんでした')]},
+      {set:R=>{R.bond2=(R.bond2||0)+1;codexUnlock(['nanase_names']);}}],
+    ng:[SL('nanase',null,'申し訳ありません。規則ですので'),NR('手帳は、コートの内ポケットに戻された。')]},
+  {id:'room',n:'辰の部屋',who:'tatsu',stat:'tec',hint:'辰の家を調べる。本戦で、提灯が向かう先が分かる（辰の歩みが遅くなる）',
+    ok:[NR('牛乳箱の鍵で開けた家は、きちんと片づいていた。卓袱台の上に、湯呑みが一つ伏せてある。'),
+      NR('箪笥の上に、古い地図の切れ端が画鋲でとめてあった。寺町の裏山に、鉛筆で丸がついている。'),
+      NR('丸の横に、震える字で書き添えてあった。「源さんの」。その先は、消しゴムで消してあった。'),
+      NR('仏壇には、古い写真が一枚。若いころの辰と、同じ年ごろの男が二人、川べりで肩を組んで笑っている。'),
+      NR('一人は、どこか源三に似ていた。もう一人の顔は、日に焼けて白く飛んでいた。'),
+      {set:R=>{R.room=1;codexUnlock(['tatsu_photo']);}}],
+    ng:[NR('家の中は暗く、冷えきっていた。卓袱台の湯呑みのほかに、目につくものはなかった。')]},
+  {id:'ami',n:'網の噂',who:'genzo',stat:'jin',modF:R=>R.hoOk&&R.hoOk.techo?20:0,risk:'網の若い衆に気づかれ、本戦ではじめから殺気立つ',hint:'網の顔なじみに話を聞く。若い衆が七瀬への誤解を解き、本戦で手を貸す',
+    ok:[NR('寺町の角の立ち飲み屋で、網の顔なじみをつかまえた。'),
+      NR('消えた三人は、みんな記憶を消されたあと、網に匿われていた。そして、消える前の晩に、そろって同じことを口にしていたという。'),
+      NR('「灯りが、迎えに来る」。'),
+      NR('顔なじみは、焼酎のお湯割りをすすって、声を落とした。'),
+      NR('「待っとる人が、向こうで手を振っとるんだと。三人とも、誰を待っとるのかは言わなかったそうだ」'),
+      NR('若い衆には、対策室の女の仕業じゃない、と伝えてもらうことになった。'),
+      {set:R=>{R.ami=1;}}],
+    ng:[NR('立ち飲み屋の奥で、若い男たちが一斉にこちらを振り向いた。'),
+      NR('「対策室の女を連れて、網を嗅ぎまわってるのは、あんたらか」'),
+      NR('店を出たときには、もう噂は先回りしていた。'),{set:R=>{R.amiNg=1;}}]},
+  {id:'chochin',n:'迎え提灯',who:'chochin',stat:'sp',hint:'寺の掲示板で、迎え火の作法を読む。迎え提灯の弱点が分かる',
+    ok:[NR('寺の掲示板に、色あせた盆の案内が貼ったままになっていた。迎え火の作法が書いてある。'),
+      SL('nanase',null,'迎え火は、帰ってくる死者の道しるべです'),
+      SL('nanase',null,'逆に辿れば、向こうへ帰る道にもなります'),
+      YS('closed','じゃあ、あの提灯、誰かを迎えに来てるんじゃなくて','じゃあ、あの提灯は、迎えに来とるんじゃなくて'),
+      SL('nanase',null,'誰かを、連れて行こうとしています'),
+      NR('掲示板の隅に、送り火の作法も書いてあった。「火は、水で消してはならない。土をかけて、静かに眠らせること」'),
+      {set:R=>{R.weakKnown=1;codexUnlock(['chochin_weak']);}},
+      {say:R=>`迎え提灯の妖気は、${R.weak.label}に弱い。${R.weak.label}で攻めれば、鎧は崩れやすいはずだ。`}],
+    ng:[NR('掲示板の紙は、雪に濡れて字がにじんでいた。')]},
+  // 所属だけの手がかり
+  {id:'deguchi',n:'網の古い言い伝え',who:'genzo',stat:'jin',mod:10,aff:'gojo',hint:'網の古株だけが口を閉ざす話を思い出す',
+    ok:[NR('網の古株には、昔から一つだけ口を閉ざす話がある。'),NR('「どうしても人の世にいられなくなったら、源さんに頼め。出口がある」。冗談だと思っていた。'),{set:R=>{tcAdd('u:gojo2');}}],
+    ng:[NR('思い出そうとしても、酒の席の笑い声しか浮かばなかった。')]},
+  {id:'shori',n:'処理記録の判',who:'nanase',stat:'tec',mod:10,aff:'taisaku',hint:'情報・秘匿班の処理記録を、端末で引く',
+    ok:[NR('情報・秘匿班の処理記録を、端末で引いた。辰巳竜蔵、三年前。処理担当、七瀬澪。'),NR('備考欄に、見覚えのない上の部署の判が押してあった。消えたほかの二人の記録にも、同じ判があった。'),{set:R=>{tcAdd('u:taisaku4');}}],
+    ng:[NR('端末は「閲覧には上長の承認が必要です」と返した。')]},
+  {id:'shuppin',n:'夜市の出品の噂',who:'genzo',stat:'jin',mod:10,aff:'tantei',hint:'同業の情報屋に、年明け前の夜市の話を聞く',
+    ok:[NR('同業の情報屋から、妙な話を聞いた。年明け前の夜市に、「互助会の何か」が出品されるらしい。値は、まだ誰も知らない。'),{set:R=>{tcAdd('u:tantei2');}}],
+    ng:[NR('情報屋は「その話は、高いよ」とだけ言って、電話を切った。')]},
+];
+Object.assign(PROFILE,{
+  tatsu:{ruby:'たつみ りゅうぞう',aff:'月の湯の常連（もと互助会に匿われた人）',meta:'男・70代',catch:'冷えとるな、ここの牛乳は',face:'',
+    notes:[{id:'tatsu_met',t:'毎晩六時に月の湯へ来て、四十二度の湯に十五分。四十年、欠かしたことがない。三年前、対策室に記憶を消された。'},
+      {id:'tatsu_photo',t:'仏壇の古い写真では、若いころの源三ともう一人の男と、川べりで肩を組んでいた。地図の裏山の丸に「源さんの」と書き添えてあった。'},
+      {id:'tatsu_exit',t:'迎え提灯から取り返された。何も覚えていなかったが、うわごとで「出口……源さんの……」とつぶやいた。'},
+      {id:'tatsu_gone',t:'迎え提灯の列に連れられて、寺の裏山の闇へ消えた。'}]},
+  chochin:{ruby:'むかえぢょうちん',aff:'怪異（系統：神）',meta:'性別・年齢はない',catch:'オカエリ。オカエリ',face:'',
+    notes:[{id:'chochin_met',t:'雪の夜に、人を迎えに来る提灯の列。導かれた人は、待っている誰かが手を振っている気がするという。'},
+      {id:'chochin_weak',t:'迎え火を逆に辿ると、向こうへ帰る道になる。灯を消すと、導かれていた人は足を止める。'}]},
+});
+PROFILE.yukino.notes.push({id:'yukino_tatsu',t:'月の湯に来た日、まわりを凍らせていた雪乃の隣に、辰が黙って座って牛乳をくれた。それから毎晩、六時に番台の横で辰を待っていた。'});
+PROFILE.nanase.notes.push({id:'nanase_names',t:'記憶を消した人の名前だけは、私物の手帳に書いて覚えている。「消された方は、わたしのことを覚えていませんので」。'});
 Object.assign(PROFILE.yoimiya,{notes:[...PROFILE.yoimiya.notes,
   {id:'yoimiya_past',t:'十年前、送り火の夜に両親を呑まれた少女・百合を、引き取る約束をしていた。迎えに行けなかった。'},
   {id:'yoimiya_seal',t:'自分の身を、灯籠の封にした。夜明けのあとも、目を覚まさなかった。'}]});
@@ -5829,12 +6305,12 @@ function showHoHub(it){musPlay('hub');saveScn('story');
   const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
   $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
   const hoUsed=Object.keys(R.ho||{}).length;$('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}。何を調べる？<span class="note" style="float:right;letter-spacing:2px">${'●'.repeat(R.hoLeft)}${'○'.repeat(hoUsed)}</span>`;
-  $('#stCh').innerHTML=list.map(h=>{const done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoEff(c,h,R),C=CAST[h.who];
+  $('#stCh').innerHTML=list.map(h0=>{const h=h0.alt?Object.assign({},h0,h0.alt(R)||{}):h0,done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoEff(c,h,R),C=CAST[h.who];
     const lock=!done&&!av?`<span class="holock">🔒 ${(h.req||[]).map(id=>list.find(x=>x.id===id).n).join('・')}を開けると調べられる</span>`:'';
     const st=done?(R.hoOk[h.id]?'<span class="hook">調査済み</span>':'<span class="hong">失敗</span>'):!av?'<span></span>':`<span class="hopc"><b class="num">${pc}%</b>${PN[h.stat]}</span>`;
     return `<button type="button" class="hocard${done?' done':''}${!av&&!done?' locked':''}" data-ho="${h.id}"${done||!av?' disabled':''}><img src="${C.img()}" alt=""><span class="hotxt"><b>${h.n}</b><span class="note">${h.hint}</span>${h.risk?`<span class="horisk">危険：${h.risk}</span>`:''}${lock}</span>${st}</button>`;}).join('')+
     `<p class="note">失敗しても、無理をすればもう一度挑める（あと${HOPX.max-(R.push||0)}回）。</p>`;
-  for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>hoPick(list.find(h=>h.id===b.dataset.ho),c);
+  for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>{const h0=list.find(h=>h.id===b.dataset.ho);hoPick(h0.alt?Object.assign({},h0,h0.alt(G.scn)||{}):h0,c);};
 }
 function hoPick(h,c){const R=G.scn;R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;R.hoLeft--;hoTry(h,c,0);}
 function hoTry(h,c,n){
@@ -5870,6 +6346,7 @@ const TUT={
   ally:{t:'CPUが動かす味方',b:['「味」の印の味方は、自分で判断して動く。指示は出せない。','チップをタップすると、行動予定や持っているものが見られる。']},
   hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンに下の端から現れる。']},
   train:{t:'回送列車',b:['赤く光る線路には、そのターンの終わりに回送列車が走り抜ける。そこに立っていると大きなダメージ（怪異の側は無事）。','跨線橋の上は線路ではないので安全。','駅員が本性を現すと、列車の間隔が短くなる。']},
+  guide:{t:'迎え提灯',b:['提灯に導かれている人（攻撃は当たらない）は、灯っている提灯の数だけ、上の端の出口へ歩いていく。出口に着いたら連れ去られて失敗。','提灯の灯を全部消すか、親玉の大提灯を倒すと、その人は足を止める。','提灯を一つ消すたびに、歩みは遅くなる。先に、灯を。']},
   escape:{t:'逃がす',b:['「守」の印の若者は、自分で上の出口へ逃げていく（1ターンに3マスほど）。','若者が全員逃げ切るか、影を全部倒せば勝ち。若者が倒れたら失敗。','影の行く手に立って、道をふさごう。']},
   record:{t:'手帳',b:['キャラごとに、遊んだ話の結末が記録されている。名簿のキャラの画面の「手帳を開く」で、歩んだ話・相棒との絆・出会った人々の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
 };
