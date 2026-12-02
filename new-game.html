@@ -4780,10 +4780,12 @@ SCENARIOS.push({
    - 鷲尾と話をつけておくと、2ターン目に対策室が手を貸す（怪異を先に）。
    - 救う：雪乃が打ち明けていて、六花の名を知っていれば、六花は本性の代わりに手を止める。
    - 源三：裏口から逃がしていなければ、守る相手として戦場にいる（倒れたら失敗）。 */
+Object.assign(WDESC,{kashizue:'近接。先に鉄の輪をはめた樫の杖。重く、よく当たる（源三だけの武器）'});
+Object.assign(TRIG,{kashizue:Object.assign({},TRIG.tekko,{n:'樫の杖',arc:180,ap:3,acc:14,pw:u=>u.atk+3})});
 Object.assign(CAST,{yukino:{n:'卯月 雪乃',img:f=>`images/yukino_${f||'n'}.png`},genzo:{n:'月岡 源三',img:()=>'images/genzo.png'},rikka:{n:'六花',img:f=>f==='shadow'?'images/yk_rikka2.png':f==='trouble'?'images/yk_rikka3.png':'images/yk_rikka.png'}});
 Object.assign(MEM,{
   npc_yukino:['卯月 雪乃','雪',[17,13,7,6,10,6,8],['wind'],['youki'],['legs'],3,3],
-  npc_genzo:['月岡 源三','源',[12,6,4,6,4,8,6],['tekko'],[],[],3,3],
+  npc_genzo:['月岡 源三','源',[15,14,13,10,7,8,8],['kashizue'],['shield'],['ukedachi'],3,3],// 「河童の源」：昔は逃がし屋の見張り。樫の杖で殴りこむ前衛（2026-12-02 作者の「ジジイは強いほうがロマン」）
   kai_rikka:['六花（親玉）','六',[15,16,9,8,9,6,9],['wind'],['youki'],['learning'],3,3],
   kai_hyo:['氷の影','氷',[15,6,6,5,8,4,6],['claw'],['youki'],['legs'],3,3],
 });
@@ -5173,7 +5175,7 @@ Object.assign(PORT,{npc_tatsu:oldmanSvg('#5d6b55'),npc_matsu:oldmanSvg('#6b5a4a'
 Object.assign(FACE,{npc_tatsu:{cx:.48,cy:.21,s:.3},npc_matsu:{cx:.48,cy:.21,s:.3},kai_chochin:{cx:.5,cy:.55,s:.62},kai_ochochin:{cx:.5,cy:.5,s:.75},kai_ochochin2:{cx:.5,cy:.5,s:.75}});
 Object.assign(ARMOR,{kai_chochin:6,kai_ochochin:30});
 Object.assign(KAI_KEI,{kai_chochin:'kami',kai_ochochin:'kami'});
-const GZX={ap:3,atk:4,hp:6};// 雪乃のいない世界で相棒になる源三の上乗せ（月の湯では守られる側だった）
+const GZX={ap:0,atk:0,hp:0};// 雪乃のいない世界で相棒になる源三の上乗せ（源三の土台を強くしたので、いまは0）
 const BONDD={guard:2};// 絆がこれ以上なら、その子があなたをかばう（雪乃は R.bond、七瀬は R.bond2）
 const ARCX='出口と夜市';// 第2章の編の名前（仮）。決まったらここと ARCS を直す
 // 雪乃の台詞。雪乃が姉と消えた世界では、源三が受け持つ（g が空なら何も言わない）。源三の台詞は台本の「差し替え」の節から
