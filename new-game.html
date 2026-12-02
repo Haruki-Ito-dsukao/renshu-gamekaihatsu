@@ -6088,7 +6088,7 @@ SCENARIOS.push({
     if(key==='main'&&R.orderOk&&T.ks&&!(R.nt&&!R.nanaBack))T.ks.m=T.ks.m.filter(m=>!m.startsWith('kai_'));},
   setup(M,R,key,ids,B,pc){
     if(key==='main'&&R.nt&&!R.nanaBack){const g=M.units.find(u=>u.mid==='tai_nanase');if(g){g.ward=1;g.guided=1;g.noTgt=1;g.ap=g.cur=14;
-      M.guide={uid:g.uid,max:GUIDEX.max,slow:0,known:1,noEnd:1,to:{x:8,y:2},stopLine:'……雪乃さん？',
+      M.guide={uid:g.uid,max:GUIDEX.max,slow:0,known:1,noEnd:1,to:{x:8,y:2},stopLine:R.yg?'……源三さん？':'……雪乃さん？',
         onStop:(M,u)=>{u.ward=0;u.guided=0;u.noTgt=0;u.ap=u.ap0;R.nanaBack=1;R.nanaBack2=1;},onTake:()=>{R.nanaGone=1;}};
       for(const u of M.units)if(u.mid==='kai_chochin')u.lamp=1;}}
     const yk=M.units.find(u=>u.mid==='npc_yukino'),na=M.units.find(u=>u.mid==='tai_nanase'&&!u.guided),gz=M.units.find(u=>u.mid==='npc_genzo');
