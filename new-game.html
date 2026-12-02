@@ -351,7 +351,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
       <p class="note">現代の街に入り込んだ怪異。いくつもの勢力が、同じ夜に同じ獲物を狙う。</p>
       <button type="button" class="btn sm" id="hSnd"></button>
     </div>
-    <img class="heroimg" src="images/yk_oni.png" alt="">
+    <img class="heroimg" src="images/yk_oni.webp" alt="">
   </div>
   <div class="card">
     <button type="button" class="btn pri" id="hScn">シナリオを選ぶ</button>
@@ -915,8 +915,8 @@ const MEM={
   fam_shield:['式神','盾',[14,5,5,10,5,5,6],['kami'],['shield'],[],3,3],
 };
 // 立ち絵（ななみゆきさんの素材を縮小したもの）
-const PORT={npc_shiraishi:'images/npc_shiraishi.png',npc_hattori:'images/npc_hattori.png',kai_oni:'images/yk_oni.png',kai_kamaitachi:'images/yk_kamaitachi.png',kai_tengu:'images/yk_tengu.png',kai_nekomata:'images/yk_nekomata.png',
-  tai_aizawa:'images/npc_aizawa.png',tai_tada:'images/npc_police.png',tai_washio:'images/npc_jieikan.png'};
+const PORT={npc_shiraishi:'images/npc_shiraishi.webp',npc_hattori:'images/npc_hattori.webp',kai_oni:'images/yk_oni.webp',kai_kamaitachi:'images/yk_kamaitachi.webp',kai_tengu:'images/yk_tengu.webp',kai_nekomata:'images/yk_nekomata.webp',
+  tai_aizawa:'images/npc_aizawa.webp',tai_tada:'images/npc_police.webp',tai_washio:'images/npc_jieikan.webp'};
 const PC_PORTS=Array.from({length:28},(_,i)=>'pc'+String(i+1).padStart(2,'0'));// 立ち絵：ななみゆき
 // キャラ（保存データ）→ 戦闘用の [武器側, 技側, スキル]
 function charLoadout(c){
@@ -968,7 +968,7 @@ const mkStats=p=>[11+Math.floor(p.mob/2),p.sp,p.mel,p.def,p.mob,p.jin,p.tec];// 
 function registerCustom(){
   for(const k of Object.keys(MEM))if(k.startsWith('c_')){delete MEM[k];delete PORT[k];}
   for(const c of loadCustomStore().chars){migrateChar(c);if(c.lost)continue;const id='c_'+c.id,L=charLoadout(c);
-    MEM[id]=[c.name,c.s,mkStats(c.p),L.M,L.S,L.sk,3,3];PORT[id]='images/'+c.port+'.png';}
+    MEM[id]=[c.name,c.s,mkStats(c.p),L.M,L.S,L.sk,3,3];PORT[id]='images/'+c.port+'.webp';}
 }
 const TEAMS=[];
 const team=id=>TEAMS.find(t=>t.id===+id);
@@ -1622,7 +1622,7 @@ const KPS={
 };
 const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
-for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.png';}
+for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.webp';}
 // 顕現の相手の一覧：契約者は下位流派の種類、祀りの家は土地神（神）
 const kpSet=c=>c.sub==='matsuri'?KPS.k_kami:(KPS[c.sub]||KPS.k_akuma);
 const ultAffOk=(x,c)=>!!x&&(!x.aff||x.aff===c.aff||(x.aff2&&x.aff2===c.sub));
@@ -2883,7 +2883,7 @@ function faceImg(mid){const src=PORT[mid];if(!src)return null;let im=IMG[src];
   if(!im){im=new Image();im.onload=()=>{if(G.M&&G.scr==='battle')draw();};im.src=src;IMG[src]=im;}
   return im.complete&&im.naturalWidth?im:null;}
 function drawFace(ctx,u,px,py,rad){const pm=u.portMid||u.mid,im=faceImg(pm);if(!im)return false;
-  const pk=String(PORT[pm]||'').replace(/^images\/|\.png$/g,''),f=FACE[pm]||PFACE[pk]||{cx:.5,cy:.115,s:.16},w=im.naturalWidth,h=im.naturalHeight,sz=h*f.s;
+  const pk=String(PORT[pm]||'').replace(/^images\/|\.webp$/g,''),f=FACE[pm]||PFACE[pk]||{cx:.5,cy:.115,s:.16},w=im.naturalWidth,h=im.naturalHeight,sz=h*f.s;
   ctx.save();ctx.beginPath();ctx.arc(px,py,rad,0,Math.PI*2);ctx.clip();ctx.fillStyle='#1a2230';ctx.fillRect(px-rad,py-rad,rad*2,rad*2);
   ctx.drawImage(im,w*f.cx-sz/2,h*f.cy-sz/2,sz,sz,px-rad,py-rad,rad*2,rad*2);ctx.restore();return true;}
 // 攻撃の瞬間の演出（武器ごと）
@@ -3507,7 +3507,7 @@ const PCX={hp:14};// 作ったキャラクターのHP上乗せ
 
 const PN=Object.fromEntries(MK_P.map(x=>[x[0],x[1]]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const portSrc=k=>'images/'+k+'.png';
+const portSrc=k=>'images/'+k+'.webp';
 const chars=()=>loadCustomStore().chars;
 // 名簿の上限：生きているキャラは CHX.max 人まで（いっぱいなら引退させて空ける）。ロストしたキャラは新しい順に CHX.lost 人まで名前を残す
 const CHX={max:12,lost:20};
@@ -3703,7 +3703,7 @@ function renderOffice(){
   // 契約の相手（契約者）：立ち絵と名前。切り札「顕現」で呼べる
   if(c.aff==='keiyaku'||c.sub==='matsuri'){const sb=kpSet(c),god=c.sub==='matsuri';c.kp=kpDef(c);
     h+=`<div class="card"><div class="row"><b class="grow">${god?'土地神':'契約の相手（'+sb.n+'）'}</b><span class="note">切り札「顕現」で呼べる</span></div>${god?`<p class="note">家が古い約束を交わした神。呼ぶたびに神の使いが1段弱まる（いま${c.tsutome||0}段。0段なら呼べない）</p>`:''}
-      <p class="note">${sb.d}</p><div class="kpsel">${sb.list.map(([mid,nm])=>`<button type="button" class="pbtn kpbtn" data-kp="${mid}" aria-pressed="${c.kp.p===mid}"><img src="images/${mid}.png" alt="${nm}"><small>${nm}</small></button>`).join('')}</div>
+      <p class="note">${sb.d}</p><div class="kpsel">${sb.list.map(([mid,nm])=>`<button type="button" class="pbtn kpbtn" data-kp="${mid}" aria-pressed="${c.kp.p===mid}"><img src="images/${mid}.webp" alt="${nm}"><small>${nm}</small></button>`).join('')}</div>
       <label class="f">${god?'土地神':'契約の相手'}の名前<input id="oKpN" class="tin" maxlength="10" autocomplete="off" placeholder="${esc(sb.list.find(x=>x[0]===c.kp.p)[1])}" value="${esc(c.kp.n)}"></label>
       ${c.ult.t!=='kengen'?'<p class="note">いまの切り札は「顕現」ではないので、戦闘には出てこない。</p>':''}</div>`;}
   // 式神（式神札を持つか、祀りの家）：名前と型
@@ -3763,15 +3763,15 @@ function renderOffice(){
    第1話は世界観を見せる1本道。会話劇（1行ずつ・立ち絵の表情つき）と戦闘を交互に置く。
    選択肢は「態度」。サイコロは振らない。選んだ態度で相棒との関係（絆）が動き、戦闘で返ってくる。
    桜井流：いきなり見せ場から（開始すぐに戦闘）、チュートリアルは本編の形で、場面は必ず飛ばせる */
-// 物語に出る人物（立ち絵は表情ごとに images/キャラ_表情.png）
+// 物語に出る人物（立ち絵は表情ごとに images/キャラ_表情.webp）
 const CAST={
-  narumi:{n:'鳴海 衛',img:f=>`images/narumi_${f||'n'}.png`},
-  yoimiya:{n:'宵宮 蒼一郎',img:f=>`images/yoimiya_${f||'n'}.png`},
-  suzu:{n:'すず',img:f=>`images/suzu_${f||'n'}.png`},
-  akari:{n:'鳴海 灯',img:f=>`images/akari_${f||'n'}.png`},
-  washio:{n:'鷲尾 剛',img:()=>'images/npc_jieikan.png'},
-  oni:{n:'鬼',img:()=>'images/yk_oni.png'},
-  kama:{n:'鎌鼬',img:()=>'images/yk_kamaitachi.png'},
+  narumi:{n:'鳴海 衛',img:f=>`images/narumi_${f||'n'}.webp`},
+  yoimiya:{n:'宵宮 蒼一郎',img:f=>`images/yoimiya_${f||'n'}.webp`},
+  suzu:{n:'すず',img:f=>`images/suzu_${f||'n'}.webp`},
+  akari:{n:'鳴海 灯',img:f=>`images/akari_${f||'n'}.webp`},
+  washio:{n:'鷲尾 剛',img:()=>'images/npc_jieikan.webp'},
+  oni:{n:'鬼',img:()=>'images/yk_oni.webp'},
+  kama:{n:'鎌鼬',img:()=>'images/yk_kamaitachi.webp'},
 };
 Object.assign(MEM,{
   npc_narumi:['鳴海 衛','鳴',[16,8,10,8,8,6,8],['kogetsu','senku'],['shield','bag'],['kogetsuApt','ukedachi'],3,3],
@@ -3780,7 +3780,7 @@ Object.assign(MEM,{
   tai_in1:['対策室の隊員','隊',[14,6,7,7,6,6,7],['ar_ast'],['shield'],[],3,3],
   tai_in2:['対策室の隊員','隊',[14,6,7,7,6,6,7],['sg_ast'],['shield'],[],3,3],
 });
-Object.assign(PORT,{npc_narumi:'images/narumi_n.png',npc_suzu:'images/suzu_n.png',kai_kama_s:'images/yk_kamaitachi.png',tai_in1:'images/taiin1.png',tai_in2:'images/taiin2.png'});
+Object.assign(PORT,{npc_narumi:'images/narumi_n.webp',npc_suzu:'images/suzu_n.webp',kai_kama_s:'images/yk_kamaitachi.webp',tai_in1:'images/taiin1.webp',tai_in2:'images/taiin2.webp'});
 Object.assign(ARMOR,{kai_kama_s:8});
 Object.assign(SK,{});
 // 絆：これ以上だと相棒が戦闘でかばってくれ、切り札の覚悟も半分溜まった状態で始まる。これ以下だと裏切る
@@ -3957,10 +3957,10 @@ const SCENARIOS=[{
    晴れているのに雨が降る商店街。玉藻前の嫁入り行列・対策室・黒百合の結社が、ひとつの灯籠をめぐってぶつかる。
    新しい仕組み：天気雨（気配に狐の幻が混じる）・灯籠（守るもの）・相棒が戦場を去る（裏切りではない） */
 Object.assign(CAST,{
-  tamamo:{n:'玉藻前',img:f=>`images/tamamo_${f||'n'}.png`},
-  makoto:{n:'葛城 誠',img:f=>`images/makoto_${f||'n'}.png`},
-  kitsune:{n:'狐の侍女',img:()=>'images/yk_kitsune.png'},
-  cult:{n:'結社の使い',img:()=>'images/cult1.png'},
+  tamamo:{n:'玉藻前',img:f=>`images/tamamo_${f||'n'}.webp`},
+  makoto:{n:'葛城 誠',img:f=>`images/makoto_${f||'n'}.webp`},
+  kitsune:{n:'狐の侍女',img:()=>'images/yk_kitsune.webp'},
+  cult:{n:'結社の使い',img:()=>'images/cult1.webp'},
 });
 Object.assign(MEM,{
   kai_tamamo:['玉藻前（親玉）','玉',[15,12,8,9,9,7,9],['hound'],['youki'],['learning'],3,3],
@@ -3969,7 +3969,7 @@ Object.assign(MEM,{
   cult_agent:['結社の使い','使',[15,9,9,7,7,6,8],['kogetsu'],['shield'],['kogetsuApt'],3,3],
   cult_m:['結社の信徒','信',[14,6,6,5,6,5,7],['hg_ast'],['shield'],[],3,3],
 });
-Object.assign(PORT,{kai_tamamo:'images/tamamo_n.png',kai_kyubi:'images/yk_kyubi.png',kai_kitsune:'images/yk_kitsune.png',kai_kitsune_s:'images/yk_kitsune.png',cult_agent:'images/cult1.png',cult_m:'images/cult2.png'});
+Object.assign(PORT,{kai_tamamo:'images/tamamo_n.webp',kai_kyubi:'images/yk_kyubi.webp',kai_kitsune:'images/yk_kitsune.webp',kai_kitsune_s:'images/yk_kitsune.webp',cult_agent:'images/cult1.webp',cult_m:'images/cult2.webp'});
 Object.assign(ARMOR,{kai_tamamo:26,kai_kitsune:9,kai_kitsune_s:6});
 Object.assign(KAI_KEI,{kai_tamamo:'kemono',kai_kitsune:'kemono',kai_kitsune_s:'kemono'});
 const BOND2={leave:1,hp:8};// hp：味方がすず1人なので、すずのHPを上乗せ（すずが倒れると誰も連れ帰れない）// 打ち明けず（すず②）絆がこれ以下なら、玉藻が本性を現したときにすずが去る
@@ -4165,13 +4165,13 @@ SCENARIOS.push({
    十年前の生還者が殺された。残る二人を、対策室と組んで守る。
    新しい仕組み：守る対象（倒れたら失敗）・CPUが動かす味方・陣営ごとの寝返り・正体を隠した怪異・相棒が封を解く */
 Object.assign(CAST,{
-  shirasagi:{n:'白鷺 栞',img:f=>`images/shirasagi_${f||'n'}.png`},
-  souma:{n:'相馬 冴人',img:()=>'images/souma.png'},
-  kuon:{n:'久遠 ハル',img:()=>'images/kuon.png'},
-  saegusa:{n:'三枝 透',img:()=>'images/saegusa.png'},
-  kaeribito:{n:'帰り人',img:()=>'images/yk_kaeribito.png'},
-  kage:{n:'白い影',img:()=>'images/yk_kage.png'},
-  kuroyuri:{n:'黒百合',img:f=>`images/kuroyuri_${f||'n'}.png`},
+  shirasagi:{n:'白鷺 栞',img:f=>`images/shirasagi_${f||'n'}.webp`},
+  souma:{n:'相馬 冴人',img:()=>'images/souma.webp'},
+  kuon:{n:'久遠 ハル',img:()=>'images/kuon.webp'},
+  saegusa:{n:'三枝 透',img:()=>'images/saegusa.webp'},
+  kaeribito:{n:'帰り人',img:()=>'images/yk_kaeribito.webp'},
+  kage:{n:'白い影',img:()=>'images/yk_kage.webp'},
+  kuroyuri:{n:'黒百合',img:f=>`images/kuroyuri_${f||'n'}.webp`},
 });
 Object.assign(MEM,{
   npc_shirasagi:['白鷺 栞','栞',[15,12,5,6,7,7,8],['hound'],['shield'],[],3,3],
@@ -4181,7 +4181,7 @@ Object.assign(MEM,{
   kai_kage:['白い影','影',[15,8,6,5,9,5,7],['claw'],['youki'],['legs'],3,3],
   kai_kage_s:['白い影','影',[15,5,5,4,8,4,6],['claw'],['youki'],['legs'],3,3],// 前哨戦用（弱め）
 });
-Object.assign(PORT,{npc_shirasagi:'images/shirasagi_n.png',npc_kuon:'images/kuon.png',tai_souma:'images/souma.png',kai_saegusa:'images/saegusa.png',kai_kaeribito:'images/yk_kaeribito.png',kai_kage:'images/yk_kage.png',kai_kage_s:'images/yk_kage.png'});
+Object.assign(PORT,{npc_shirasagi:'images/shirasagi_n.webp',npc_kuon:'images/kuon.webp',tai_souma:'images/souma.webp',kai_saegusa:'images/saegusa.webp',kai_kaeribito:'images/yk_kaeribito.webp',kai_kage:'images/yk_kage.webp',kai_kage_s:'images/yk_kage.webp'});
 Object.assign(ARMOR,{kai_saegusa:26,kai_kage:8,kai_kage_s:6});
 Object.assign(KAI_KEI,{kai_saegusa:'uwasa',kai_kage:'uwasa',kai_kage_s:'uwasa'});
 const BOND3={unseal:1};
@@ -4358,12 +4358,12 @@ SCENARIOS.push({
    黒百合が宵宮の事務所に現れる。地下の灯籠を、夜明けまで守る（籠城）。
    このキャラの記録で、駆けつける仲間が変わる（鳴海・すず・白鷺・鷲尾）。第1話で裏切られていれば、鳴海は敵として現れる。
    宵宮の絆が浅いと、宵宮は自分の身を灯籠の封にして動けなくなる（守る相手になる） */
-Object.assign(CAST,{shuten:{n:'酒呑童子',img:()=>'images/yk_shuten.png'}});
+Object.assign(CAST,{shuten:{n:'酒呑童子',img:()=>'images/yk_shuten.webp'}});
 Object.assign(MEM,{
   kai_shuten:['酒呑童子（親玉）','酒',[15,16,12,11,6,7,9],['club'],['youki'],['aftoWar','learning'],3,3],
   npc_yoimiya:['宵宮 蒼一郎','宵',[14,16,6,9,6,9,9],['meteora'],['shield'],['learning'],3,3],
 });
-Object.assign(PORT,{kai_shuten:'images/yk_shuten.png',kai_shuten2:'images/yk_shuten2.png',npc_yoimiya:'images/yoimiya_n.png'});
+Object.assign(PORT,{kai_shuten:'images/yk_shuten.webp',kai_shuten2:'images/yk_shuten2.webp',npc_yoimiya:'images/yoimiya_n.webp'});
 Object.assign(ARMOR,{kai_shuten:34});
 Object.assign(KAI_KEI,{kai_shuten:'oni'});
 const BOND4={seal:1};// 打ち明けず（宵宮②）絆がこれ以下なら、3ターン目に宵宮が自分の身を封にする
@@ -4521,7 +4521,7 @@ SCENARIOS.push({
 Object.assign(MEM,{
   kai_lily:['黒百合（親玉）','百',[15,18,9,9,9,8,10],['jugu'],['youki'],['aftoWar','learning'],3,3],
 });
-Object.assign(PORT,{kai_lily:'images/kuroyuri_n.png',kai_lily2:'images/kuroyuri_shadow.png'});
+Object.assign(PORT,{kai_lily:'images/kuroyuri_n.webp',kai_lily2:'images/kuroyuri_shadow.webp'});
 Object.assign(ARMOR,{kai_lily:28});
 Object.assign(KAI_KEI,{kai_lily:'ma'});
 // 宵宮のいま（第4話の結末から）：ally＝味方、sealed＝眠ったまま、taken＝黒百合の側
@@ -4686,12 +4686,12 @@ SCENARIOS.push({
 /* ================= 単発「大嶽丸討伐」　討伐型 =================
    鷲尾が主役の、シンプルな討伐。怪異だけを相手にする（他の組織は出ない）。縦糸とは関係のない話。
    絆が深いと、鷲尾がかばってくれ、切り札の覚悟も半分から。浅くても裏切りはない（そのかわり、かばってもらえない） */
-Object.assign(CAST,{otake:{n:'大嶽丸',img:()=>'images/yk_otake.png'},doji:{n:'鬼童',img:()=>'images/yk_doji.png'}});
+Object.assign(CAST,{otake:{n:'大嶽丸',img:()=>'images/yk_otake.webp'},doji:{n:'鬼童',img:()=>'images/yk_doji.webp'}});
 Object.assign(MEM,{
   kai_otake:['大嶽丸（親玉）','嶽',[15,18,14,10,6,6,8],['club'],['youki'],['aftoWar','learning'],3,3],
   kai_doji:['鬼童','童',[16,8,8,6,8,5,8],['claw'],['youki'],['legs'],3,3],
 });
-Object.assign(PORT,{kai_otake:'images/yk_otake.png',kai_otake2:'images/yk_otake2.png',kai_doji:'images/yk_doji.png'});
+Object.assign(PORT,{kai_otake:'images/yk_otake.webp',kai_otake2:'images/yk_otake2.webp',kai_doji:'images/yk_doji.webp'});
 Object.assign(ARMOR,{kai_otake:34,kai_doji:9});
 Object.assign(KAI_KEI,{kai_otake:'oni',kai_doji:'oni'});
 const BONDW={guard:2};// これ以上なら、鷲尾がかばってくれる
@@ -4782,14 +4782,14 @@ SCENARIOS.push({
    - 源三：裏口から逃がしていなければ、守る相手として戦場にいる（倒れたら失敗）。 */
 Object.assign(WDESC,{kashizue:'近接。先に鉄の輪をはめた樫の杖。重く、よく当たる（源三だけの武器）'});
 Object.assign(TRIG,{kashizue:Object.assign({},TRIG.tekko,{n:'樫の杖',arc:180,ap:3,acc:14,pw:u=>u.atk+3})});
-Object.assign(CAST,{yukino:{n:'卯月 雪乃',img:f=>`images/yukino_${f||'n'}.png`},genzo:{n:'月岡 源三',img:()=>'images/genzo.png'},rikka:{n:'六花',img:f=>f==='shadow'?'images/yk_rikka2.png':f==='trouble'?'images/yk_rikka3.png':'images/yk_rikka.png'}});
+Object.assign(CAST,{yukino:{n:'卯月 雪乃',img:f=>`images/yukino_${f||'n'}.webp`},genzo:{n:'月岡 源三',img:()=>'images/genzo.webp'},rikka:{n:'六花',img:f=>f==='shadow'?'images/yk_rikka2.webp':f==='trouble'?'images/yk_rikka3.webp':'images/yk_rikka.webp'}});
 Object.assign(MEM,{
   npc_yukino:['卯月 雪乃','雪',[17,13,7,6,10,6,8],['wind'],['youki'],['legs'],3,3],
   npc_genzo:['月岡 源三','源',[15,14,13,10,7,8,8],['kashizue'],['shield'],['ukedachi'],3,3],// 「河童の源」：昔は逃がし屋の見張り。樫の杖で殴りこむ前衛（2026-12-02 作者の「ジジイは強いほうがロマン」）
   kai_rikka:['六花（親玉）','六',[15,16,9,8,9,6,9],['wind'],['youki'],['learning'],3,3],
   kai_hyo:['氷の影','氷',[15,6,6,5,8,4,6],['claw'],['youki'],['legs'],3,3],
 });
-Object.assign(PORT,{npc_yukino:'images/yukino_n.png',npc_genzo:'images/genzo.png',kai_rikka:'images/yk_rikka.png',kai_rikka2:'images/yk_rikka2.png',kai_hyo:'images/yk_kage.png'});
+Object.assign(PORT,{npc_yukino:'images/yukino_n.webp',npc_genzo:'images/genzo.webp',kai_rikka:'images/yk_rikka.webp',kai_rikka2:'images/yk_rikka2.webp',kai_hyo:'images/yk_kage.webp'});
 Object.assign(FACE,{kai_rikka:{cx:.5,cy:.1,s:.14},kai_rikka2:{cx:.5,cy:.1,s:.14}});
 Object.assign(ARMOR,{kai_rikka:26,kai_hyo:8});
 Object.assign(KAI_KEI,{kai_rikka:'kemono',kai_hyo:'kemono'});
@@ -4931,8 +4931,8 @@ SCENARIOS.push({
    - 七瀬：本部の命令（「育てよ」）と七瀬の手帳を知っていれば、2ターン目に味方になる。敵のまま生き残ると、あなたの記憶を消す。
    - 日下部：打ち明けて絆が深いとかばう。打ち明けず絆が浅いと、3ターン目に自分から0番線の電車に乗ってしまう。
    - 朔：本当の名前を知っていれば、隣に立って名前を呼べる（M.mark）。 */
-Object.assign(CAST,{kusakabe:{n:'日下部 遼',img:()=>'images/npc_police.png'},nanase:{n:'七瀬 澪',img:()=>'images/npc_aizawa.png'},saku:{n:'真柴 朔',img:()=>'images/npc_hattori.png'},
-  ekiin:{n:'0番線の駅員',img:f=>f==='shadow'?'images/yk_kaiso.png':'images/yk_ekiin.png'}});
+Object.assign(CAST,{kusakabe:{n:'日下部 遼',img:()=>'images/npc_police.webp'},nanase:{n:'七瀬 澪',img:()=>'images/npc_aizawa.webp'},saku:{n:'真柴 朔',img:()=>'images/npc_hattori.webp'},
+  ekiin:{n:'0番線の駅員',img:f=>f==='shadow'?'images/yk_kaiso.webp':'images/yk_ekiin.webp'}});
 Object.assign(MEM,{
   npc_kusakabe:['日下部 遼','日',[15,6,8,7,8,7,9],['hg_ast'],['shield'],['precise'],3,3],
   tai_nanase:['七瀬 澪','七',[15,10,6,6,8,7,9],['hound'],['shield'],['shootLink'],3,3],
@@ -4943,8 +4943,8 @@ Object.assign(MEM,{
   kai_jokyaku:['乗客の影','客',[15,8,6,5,9,5,7],['claw'],['youki'],['legs'],3,3],
   kai_jokyaku_s:['乗客の影','客',[15,5,5,4,8,4,6],['claw'],['youki'],['legs'],3,3],
 });
-Object.assign(PORT,{npc_kusakabe:'images/npc_police.png',tai_nanase:'images/npc_aizawa.png',npc_saku:'images/npc_hattori.png',npc_youth1:'images/youth1.png',npc_youth2:'images/youth2.png',
-  kai_ekiin:'images/yk_ekiin.png',kai_kaiso:'images/yk_kaiso.png',kai_jokyaku:'images/yk_kage.png',kai_jokyaku_s:'images/yk_kage.png'});
+Object.assign(PORT,{npc_kusakabe:'images/npc_police.webp',tai_nanase:'images/npc_aizawa.webp',npc_saku:'images/npc_hattori.webp',npc_youth1:'images/youth1.webp',npc_youth2:'images/youth2.webp',
+  kai_ekiin:'images/yk_ekiin.webp',kai_kaiso:'images/yk_kaiso.webp',kai_jokyaku:'images/yk_kage.webp',kai_jokyaku_s:'images/yk_kage.webp'});
 Object.assign(FACE,{kai_ekiin:{cx:.45,cy:.12,s:.2},kai_kaiso:{cx:.5,cy:.2,s:.3}});
 Object.assign(ARMOR,{kai_ekiin:40,kai_jokyaku:8,kai_jokyaku_s:6});
 Object.assign(KAI_KEI,{kai_ekiin:'uwasa',kai_jokyaku:'uwasa',kai_jokyaku_s:'uwasa'});
@@ -5171,7 +5171,7 @@ Object.assign(MEM,{
   gj_waka3:['網の若い衆','網',[15,8,7,6,7,5,6],['tekko'],['shield'],[],3,3],
 });
 Object.assign(PORT,{npc_tatsu:oldmanSvg('#5d6b55'),npc_matsu:oldmanSvg('#6b5a4a'),kai_chochin:chochinSvg(),kai_ochochin:chochinSvg({big:1}),kai_ochochin2:chochinSvg({big:1,ph:1,col:'#d8402a'}),
-  gj_waka1:'images/youth1.png',gj_waka2:'images/youth2.png',gj_waka3:'images/youth1.png'});
+  gj_waka1:'images/youth1.webp',gj_waka2:'images/youth2.webp',gj_waka3:'images/youth1.webp'});
 Object.assign(FACE,{npc_tatsu:{cx:.48,cy:.21,s:.3},npc_matsu:{cx:.48,cy:.21,s:.3},kai_chochin:{cx:.5,cy:.55,s:.62},kai_ochochin:{cx:.5,cy:.5,s:.75},kai_ochochin2:{cx:.5,cy:.5,s:.75}});
 Object.assign(ARMOR,{kai_chochin:6,kai_ochochin:30});
 Object.assign(KAI_KEI,{kai_chochin:'kami',kai_ochochin:'kami'});
@@ -5514,7 +5514,7 @@ function kappaSvg(off){return 'data:image/svg+xml;charset=utf-8,'+encodeURICompo
    <path d="M66 44 l-10 -10 M80 36 l-4 -14 M100 34 l0 -14 M120 36 l4 -14 M134 44 l10 -10" stroke="#22401f" stroke-width="3"/>
    <ellipse cx="82" cy="84" rx="11" ry="13" fill="#fff8e0"/><ellipse cx="118" cy="84" rx="11" ry="13" fill="#fff8e0"/><circle cx="84" cy="86" r="5" fill="#1a1a14"/><circle cx="116" cy="86" r="5" fill="#1a1a14"/>
    <path d="M76 108 Q100 136 124 108 Q100 118 76 108Z" fill="#e8c24a" stroke="#7a5a10" stroke-width="2.5"/>`}</svg>`);}
-Object.assign(CAST,{lauf:{n:'ラウフ',img:f=>`images/lauf_${f||'n'}.png`},gin:{n:'銀',img:f=>kappaSvg(f==='off')},ks:{n:'回収班',img:()=>'images/taiin3.png'}});
+Object.assign(CAST,{lauf:{n:'ラウフ',img:f=>`images/lauf_${f||'n'}.webp`},gin:{n:'銀',img:f=>kappaSvg(f==='off')},ks:{n:'回収班',img:()=>'images/taiin3.webp'}});
 Object.assign(TRIG,{hoshi:Object.assign({},TRIG.wind,{n:'星の光'})});
 Object.assign(MEM,{
   ks_lead:['回収班の班長','班',[14,8,7,7,6,6,8],['ar_ast'],['shield'],[],3,3],
@@ -5528,8 +5528,8 @@ Object.assign(MEM,{
   npc_gin:['銀','銀',[14,12,9,7,7,6,8],['tekko'],['shield'],[],3,3],
   npc_rojin:['網の老人','老',[14,4,3,4,4,4,4],['tekko'],[],[],3,3],
 });
-Object.assign(PORT,{ks_lead:'images/taiin3.png',ks_in1:'images/taiin1.png',ks_in2:'images/taiin2.png',yc_suri:'images/youth2.png',yc_bou1:'images/youth1.png',yc_bou2:'images/npc_shiraishi.png',
-  kou_lauf:'images/lauf_n.png',kai_decarabia:'images/yk_decarabia.png',npc_gin:kappaSvg(),npc_gin2:kappaSvg(1),npc_rojin:oldmanSvg('#5a6070')});
+Object.assign(PORT,{ks_lead:'images/taiin3.webp',ks_in1:'images/taiin1.webp',ks_in2:'images/taiin2.webp',yc_suri:'images/youth2.webp',yc_bou1:'images/youth1.webp',yc_bou2:'images/npc_shiraishi.webp',
+  kou_lauf:'images/lauf_n.webp',kai_decarabia:'images/yk_decarabia.webp',npc_gin:kappaSvg(),npc_gin2:kappaSvg(1),npc_rojin:oldmanSvg('#5a6070')});
 Object.assign(FACE,{kai_decarabia:{cx:.5,cy:.45,s:.5},npc_gin:{cx:.5,cy:.29,s:.34},npc_gin2:{cx:.5,cy:.29,s:.34},npc_rojin:{cx:.48,cy:.21,s:.3},kou_lauf:{cx:.5,cy:.13,s:.15}});
 Object.assign(ARMOR,{kai_decarabia:30});
 Object.assign(KAI_KEI,{kai_decarabia:'ma'});
@@ -6078,7 +6078,7 @@ SCENARIOS.push({
    手がかり「三人の写真」を開けていれば、本戦3ターン目に銀が閂を引き継いで向こうへ渡る（以後、閂は毎ターン進む）。
    結末：銀が残った／源三が残った／閉められなかった（bolt：gin・genzo・open）。open はファウストを救う条件（のちの章で読む）。 */
 const BOLTX={need:6,min:4,ginT:3,hp:10};// 閂に要るターン・最少・銀が引き継ぐターン・源三のHP上乗せ
-Object.assign(CAST,{faust:{n:'灰色のスーツの男',img:()=>'images/faust_n.png'},anri:{n:'銀髪の少女',img:f=>`images/anri_${f||'n'}.png`}});
+Object.assign(CAST,{faust:{n:'灰色のスーツの男',img:()=>'images/faust_n.webp'},anri:{n:'銀髪の少女',img:f=>`images/anri_${f||'n'}.webp`}});
 SCENARIOS.push({
   id:'dg4',arc:ARCX,n:'第4話　満月の出口',type:'最終話（第2章）',diff:'★★★',amb:'snow',
   d:'年が明けて、最初の満月の晩。寺の裏山の沢の奥、古い渡し場の跡に、出口が開く。源三は「わしが、閉めてくる」と言った。',
@@ -6539,7 +6539,7 @@ function buildScnMatch(R,key,o){
   if(S.preTeams)S.preTeams(R,key,SCN_T);
   // 借りに呑まれたキャラは、怪異に成り果てて現れる（同時には1体まで）
   const fl=(key==='main'&&!R.noFallen&&SCN_T.kai)?fallenList()[0]:null;
-  if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.png';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
+  if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.webp';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
   if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;if(R.yg&&M.tips)M.tips=ygTips(M.tips);M.tutorial=!!B.tutorial;M.holdWin=!!B.holdWin;M.lanternFail=!!B.lanternFail;M.bossEnd=!!B.bossEnd;M.barks=Object.assign({},M.barks,{lampOut:B.lampOut,cover:B.cover});M.revealFoes=B.reveal!=null?!!B.reveal:!!B.tutorial;
