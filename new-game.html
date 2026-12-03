@@ -262,6 +262,10 @@ table.st tr.me td{color:var(--own);font-weight:700}
 @keyframes rainfall{from{background-position:0 0}to{background-position:-26px 130px}}
 .vnctl .btn[aria-pressed="true"]{border-color:var(--warn);color:var(--warn)}
 .stch .btn{text-align:left}
+.scut{position:fixed;inset:0;z-index:26;display:grid;place-items:center;background:#05060b;opacity:0;transition:opacity .22s;cursor:pointer}.scut.on{opacity:1}
+.scut .scin{display:grid;gap:.6em;text-align:center;letter-spacing:.35em}.scut b{font-size:1.35em;color:var(--warn);font-weight:600}.scut b::before,.scut b::after{content:'―';margin:0 .5em;color:#6b6e8f}.scut span{font-size:.85em;color:#9a9dbd;letter-spacing:.15em}
+.goalc .gcin{display:grid;gap:.5em;width:min(92vw,420px);padding:1.1em 1.2em;background:linear-gradient(180deg,#1b1d33,#11121f);border:1px solid var(--warn);border-radius:10px;text-align:center}
+.goalc .glabel{font-size:.78em;letter-spacing:.2em;color:var(--warn)}.goalc b{font-size:1.15em;line-height:1.5}.goalc .glose{font-size:.85em;color:#b9bcd6;line-height:1.6}.goalc .gtap{font-size:.75em;color:#8a8db0}
 .intro{position:fixed;inset:0;z-index:25;display:grid;place-items:center;background:rgba(4,6,12,.55);cursor:pointer;opacity:0;transition:opacity .18s}
 .intro.on{opacity:1}
 .inband{position:relative;width:min(92vw,500px);display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;padding:14px 16px;background:linear-gradient(100deg,rgba(20,30,43,.97),rgba(11,13,22,.97));border-left:6px solid var(--warn);border-radius:6px;transform:translateX(-40px) skewX(-6deg);transition:transform .28s cubic-bezier(.2,1.3,.4,1);overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
@@ -461,6 +465,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 
 </div>
 
+<div id="goalCard" class="intro goalc" hidden></div>
+<div id="sceneCut" class="scut" hidden></div>
 <div id="intro" class="intro" hidden><div class="inband"><img id="inImg" alt=""><div class="intxt"><span class="inlabel">CHARACTER</span><b id="inName"></b><span id="inRuby"></span><span id="inAff"></span><span id="inMeta"></span><span id="inCatch"></span></div></div></div>
 <div id="cutin" class="cutin" hidden><div class="ciband"><img id="ciImg" alt=""><div class="citxt"><span id="ciSub"></span><b id="ciMain"></b></div></div></div>
 
@@ -790,7 +796,7 @@ const AFF={
 };
 // 階級：経験点の累計で上がり、スキル枠が増える（仮。成長システムを話し合うときに詰める）
 // 階級：名簿で経験点を払って昇格する（cost[i]＝階級iに上がるのに払う点）。階級が上がるとスキル枠が増える
-const RANKX={cost:[0,25,40,65,100],slots:[2,3,4,5,6]};// 1回の稼ぎ（15〜22点）では最初の昇格にぎりぎり届かない。上の階級ほど重い
+const RANKX={cost:[0,25,40,65,100],slots:[2,3,4,5,6]};// 1回の稼ぎは5〜7点（2026-12-03 に1/3：XP.gain）。最初の昇格まで4〜5話。上の階級ほど重い
 const rankOf=c=>clamp(c.rank|0,0,RANKX.slots.length-1);
 const nextRankCost=c=>rankOf(c)<RANKX.slots.length-1?RANKX.cost[rankOf(c)+1]:null;
 const slotsOf=c=>RANKX.slots[rankOf(c)];
@@ -1905,14 +1911,16 @@ const NPC_ULT={
   npc_genzo:{t:'saiki',s:'juugeki',w:'handou',n:'年寄りの冷や水',line:'まだ、若いもんには負けん'},
   tai_nanase:{t:'tooate',s:'fuuji',w:'fuantei',n:'白紙',line:'本日の記録を、消去します'},
   npc_kusakabe:{t:'ichigeki',s:'hayauchi',w:'fuantei',n:'特ダネ',line:'裏は取った'},
-  npc_bri:{t:'sousha',s:'hirogari',w:'daisho',n:'墓灯',line:'灯れ'},
-  npc_tsu:{t:'ichigeki',s:'haga',w:'daisho',n:'骸の拳',line:'アンドラス'},
-  npc_lis:{t:'shugo',s:'nidome',w:'daisho',n:'帳尻',line:'勘定は、わたしが持ちましょう'},
+  // 契約者のブリジット・ツバサは顕現（2026-12-03 作者「せっかく専用の悪魔がいるのだから」）。kp＝契約の相手（MEM は下で作る）、kpLine＝現れたときの悪魔の一言
+  npc_bri:{t:'kengen',s:'hirogari',w:'daisho',n:'墓灯',line:'灯れ',kp:'kp_bifrons',kpKind:'akuma',kpLine:'墓の上に、灯をともそう。お代は、いつものとおりだ'},
+  npc_tsu:{t:'kengen',s:'juugeki',w:'daisho',n:'骸の拳',line:'アンドラス',kp:'kp_andras',kpKind:'yokai',kpLine:'カカ……斬らせろ、壊させろ'},
+  npc_lis:{t:'shugo',s:'nidome',w:'daisho',n:'帳尻',line:'勘定は、わたしが持ちましょう'},// リスターは守護のまま（顕現にすると第3章第4話のロストが上がった。傷を引き受ける人なので）
   kai_lily:{t:'sousha',s:'juugeki',w:'daisho',n:'黒百合の褥',line:'先生、見ていてください'},
   kou_ann:{t:'tooate',s:'fuuji',w:'tame',n:'会いたいでしょう？',line:'会いたいでしょう？'},
   kou_lauf:{t:'ichigeki',s:'juugeki',w:'handou',n:'星落とし',line:'あはは、いっくよー！'},
 };
-function npcUlt(u){const x=NPC_ULT[u.mid];if(!x)return;u.ultT=x.t;u.ultName=x.n;u.ultS=x.s;u.ultW=x.w;u.ultLine=x.line;u.ultLineFoe=x.foe||'';}
+function npcUlt(u){const x=NPC_ULT[u.mid];if(!x)return;u.ultT=x.t;u.ultName=x.n;u.ultS=x.s;u.ultW=x.w;u.ultLine=x.line;u.ultLineFoe=x.foe||'';
+  if(x.kp){u.kpMid=x.kp;u.kpName=MEM[x.kp][0];u.kpKind=x.kpKind;u.kpLine=x.kpLine||'';}}
 const ultLine=(M,u)=>{const B=(M&&M.barks&&M.barks.ult)||{};return B[u.mid]||(u.side!=='P'&&u.ultLineFoe)||u.ultLine||'';};
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
 // 契約の相手：下位流派ごとの戦い方と、選べる立ち絵
@@ -1924,6 +1932,11 @@ const KPS={
 const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
 for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.webp';}
+// 第3章の契約者NPC（ブリジット・ツバサ・リスター）の契約の相手
+Object.assign(MEM,{kp_bifrons:['ビフロンス','ビ',KPSTAT.akuma[0].slice(),KPSTAT.akuma[1].slice(),KPSTAT.akuma[2].slice(),KPSTAT.akuma[3].slice(),3,3],
+  kp_andras:['アンドラス','ア',KPSTAT.yokai[0].slice(),KPSTAT.yokai[1].slice(),KPSTAT.yokai[2].slice(),KPSTAT.yokai[3].slice(),3,3],
+  kp_zagan:['ザガン','ザ',KPSTAT.kami[0].slice(),KPSTAT.kami[1].slice(),KPSTAT.kami[2].slice(),KPSTAT.kami[3].slice(),3,3]});
+Object.assign(PORT,{kp_bifrons:'images/yk_bifrons.webp',kp_andras:'images/yk_andras.webp',kp_zagan:'images/yk_zagan.webp'});
 // 顕現の相手の一覧：契約者は下位流派の種類、祀りの家は土地神（神）
 const kpSet=c=>c.sub==='matsuri'?KPS.k_kami:(KPS[c.sub]||KPS.k_akuma);
 const ultAffOk=(x,c)=>!!x&&(!x.aff||x.aff===c.aff||(x.aff2&&x.aff2===c.sub));
@@ -2161,7 +2174,7 @@ function stepTick(M){
       if(e&&e.alive&&u.kLast!==M.turn*TICKS+M.tick-1&&(v1[u.side].vis.has(e.uid)||v1[u.side].radar.has(e.uid))&&dist(u,e)<u.kite.r){const st=kiteStep(M,u,e);
         const keep=Math.min(...profiles(u).filter(p=>!p.esc&&p.k!=='blade').map(p=>pCost(u,p)).concat([3]));
         if(st&&u.cur>=st[2]+keep){u.kLast=M.turn*TICKS+M.tick;plans.set(u.uid,{k:'mv',nx:st[0],ny:st[1],c:st[2],kite:1});continue;}}}
-    const o=bestAttack(M,u,v1[u.side]);
+    const o=(u.mvFirst&&u.path.length)?null:bestAttack(M,u,v1[u.side]);// 移動を優先：予定の場所に着くまで撃たない（引き撃ち・位置取り）
     if(o){plans.set(u.uid,Object.assign({k:'atk'},o));continue;}
     if(u.escort){const st=escortStep(M,u);if(st)plans.set(u.uid,{k:'mv',nx:st[0],ny:st[1],c:st[2]});continue;}
     if(u.chase){const st=chaseStep(M,u,v1[u.side]);if(st)plans.set(u.uid,{k:'mv',nx:st[0],ny:st[1],c:st[2]});continue;}
@@ -2517,7 +2530,7 @@ function startTurn(M){
     for(const o of M.units)if(o.alive&&o.side===from){o.kg=Math.max(o.kg||0,ultNeed(o));o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}if(b.fn)b.fn(M,u);if(!b.quiet)(M.notices=M.notices||[]).push({mid:u.portMid||u.mid,name:u.name,sub:b.sub,text:b.msg||'……悪いな'});}}
   for(const u of M.units){if(!u.alive)continue;u.kite=null;u.cur=u.ap;u.wear=M.rw?Math.floor((u.wear||0)*WEARX.keep):0;u.chamOff=false;u.engaged=0;u.wallDir=null;u.aiTarget=null;u.path=[];u.ghNow=null;u.chase=null;u.chaseAt=null;u.point=null;u.escort=null;u.dmPlan=[];u.pv={f:u.f,f2:u.f2,main:u.main,sub:u.sub};}
   // プレイヤーの駒：スキルは毎ターン選び直す（選ばなければ使わない）。切り札も同じ
-  for(const u of M.units){if(!u.alive||u.side!=='P'||M.sim)continue;if(u.uses&&u.sub&&u.uses[u.sub]!=null)u.sub=null;u.ultOn=false;}
+  for(const u of M.units){if(!u.alive||u.side!=='P'||M.sim)continue;if(u.uses&&u.sub&&u.uses[u.sub]!=null)u.sub=null;u.ultOn=false;u.mvFirst=false;}
   for(const u of M.units){if(!u.alive)continue;if(u.broken){u.broken=0;u.stunNow=1;}else if(u.stunNow){u.stunNow=0;u.armor=Math.round(u.armorMax*BRX.regen);}if(u.stunNow)u.cur=0;}
   for(const u of M.units){if(!u.alive)continue;u.mvSpent=0;u.mvPlan=0;u.apT=u.ap;if(M.pve)u.stance='wait';if(!u.stance)u.stance='grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='atk';
     const W=TRIG[u.slots.M[0]];u.reloading=0;if(W&&W.ammo){if(u.ammo==null)u.ammo=W.ammo;if(u.ammo<=0){u.ammo=W.ammo;u.cur=Math.max(0,u.cur-Math.max(0,AMX.reload-(u.bg&&u.bg.juu?2:0)));u.reloading=1;}}}
@@ -3025,7 +3038,7 @@ function tickTimer(){const M=G.M;if(!M||M.phase!=='plan'||!M.deadline){stopTimer
   if(left<=0){stopTimer();execute();}}
 function rwHud(M,pts,alive){
   $('#hP').textContent=pts.P||0;$('#hE').textContent=Math.max(0,...sidesOf(M).filter(s=>s!=='P').map(s=>pts[s]||0));
-  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?(M.goalText||(M.holdWin?`目標：灯籠を守り、${maxT(M)}ターン持ちこたえる`:pw?`目標：${pw.name.split(' ')[0]}を守り、親玉を倒す`:'目標：親玉を倒す'))+(M.mark&&!M.mark.done?`　／　「${M.mark.label}」の隣でターンを終えると、名前が届く`:'')+(M.train&&M.train.lane&&M.train.at===M.turn?'　／　赤い線路に、このターンの終わりに回送列車':''):'撃破1点・生存点2';}
+  {const pw=M.protect&&byId(M,M.protect);$('#hNeed').textContent=G.scn?goalOf(M).win+(M.mark&&!M.mark.done?`　／　「${M.mark.label}」の隣でターンを終えると、名前が届く`:'')+(M.train&&M.train.lane&&M.train.at===M.turn?'　／　赤い線路に、このターンの終わりに回送列車':''):'撃破1点・生存点2';}
   if(G.scn){$('#hP').textContent=alive('P');$('#hE').textContent=sidesOf(M).filter(s=>s!=='P').reduce((a,s)=>a+alive(s),0);}
   $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
@@ -3085,7 +3098,8 @@ function hitPreview(M,u){if(!M.pve)return[];const d=destOf(u),me={x:d[0],y:d[1],
 function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
   const role=u.rope?'鐘の綱（動かない。切れば鐘が鳴らなくなる）':u.possessed?'ビフロンスに乗っ取られている（攻撃できない。鬼火を消せば戻る）':u.onibi?'ビフロンスの鬼火（消せばブリジットが我に返る）':u.town?(u.sat?'糸が切れて、座りこんでいる':'糸で結ばれた町の人（海へ歩いていく。近くの帰り人をかばう。倒れない）'):u.kaeri?'帰り人（倒すと、結ばれた町の人の糸が切れる）':u.runner?'品を持って逃げている（上の端へ）':own?(u.walker?'一人で歩いていく（隣に立てば止まる）':u.guided?'導かれている人（攻撃は当たらない）':u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
   return `<div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge">${lbl(u)}</span><b>${u.name}</b><span class="src">${role}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
-    ${u.mid===M.boss?'<p class="note warnt">親玉：倒すと勝ち。HPが半分を切ると本性を現して強くなる</p>':''}
+    ${u.noTgt&&u.noTgtWhy?`<p class="note warnt">手出しできない：${u.noTgtWhy}</p>`:''}
+    ${u.mid===M.boss&&!u.noTgt?'<p class="note warnt">親玉：倒すと勝ち。HPが半分を切ると本性を現して強くなる</p>':''}
     ${u.armorMax?`<p class="note">妖気の鎧 ${Math.max(0,Math.round(u.armor))}／${u.armorMax}${u.stunNow?'（崩れて動けない）':''}　鎧があるうちはダメージが減る。削り切ると崩れる</p>`:''}
     ${kk?`<p class="note">系統：${KEI[kk].n}（${KEI[kk].d}）</p>`:''}
     ${!own&&M.phase==='plan'?`<p class="note">行動予定：${t&&t.alive?`${t.name}を狙っている`:'様子を見ている'}</p>`:''}
@@ -3141,6 +3155,7 @@ function renderCard(){
     </div>
   </div>
   ${sC.length?`<div class="tsel"><span>スキル</span><div class="tchips">${sC.map(t=>chip('sub',t)).join('')}${chip('sub','')}</div></div><p class="note sksel">${u.sub&&sC.includes(u.sub)?`<b>${REFN[u.sub]||TRIG[u.sub].n}</b>（このターンに使う）：${trigDesc(u,u.sub)}`:'スキルは、選んだターンだけ使う。'}</p><details class="skd"><summary>スキルの効果を見る</summary>${sC.map(t=>`<p class="note"><b>${REFN[t]||TRIG[t].n}</b>：${trigDesc(u,t)}</p>`).join('')}</details>`:''}
+  <div class="tsel"><span>動き方</span><div class="tchips"><button type="button" class="tchip" id="uMv" aria-pressed="${!!u.mvFirst}">移動を優先<small>${u.mvFirst?'着くまで撃たない（引く・回りこむ）':'押すと、着くまで撃たない'}</small></button></div></div>
   ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)!==100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
   <details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
@@ -3159,6 +3174,7 @@ function renderCard(){
     u[slot]=t;
     if(t==='cham')ui.msg='隠身術の間はもう片方の手も使えません';
     fixActive(u);ui.touched[u.uid]=1;renderCard();renderChips();draw();};
+  if($('#uMv'))$('#uMv').onclick=()=>{u.mvFirst=!u.mvFirst;sfx('ui');ui.touched[u.uid]=1;renderCard();draw();};
   if($('#uUlt'))$('#uUlt').onclick=()=>{if(!ultReady(u))return;u.ultOn=!u.ultOn;sfx('ui');ui.touched[u.uid]=1;renderCard();draw();};
   for(const b of el.querySelectorAll('[data-stc]'))b.onclick=()=>{u.stance=b.dataset.stc;ui.touched[u.uid]=1;renderCard();renderChips();};
   for(const b of el.querySelectorAll('.stance button'))b.onclick=()=>{
@@ -3597,7 +3613,7 @@ function fanCells(gx,gy,f,arc,r){const M=G.M,k=[gx,gy,f,arc,r,M&&M.map.W].join('
 //   運の部分は「当たる見込みが五分より上なら当たる」「会心・急所は出ない」として決める。
 //   進路をふさぐ・横から殴って行動力を減らす、なども、そのまま結果に出る
 const FCX={step:170,hold:900};// 再生：1進みのミリ秒・最後に止める時間
-function fcSig(M){return M.turn+'|'+M.units.map(u=>u.alive?[u.uid,u.x,u.y,u.f,u.f2,u.sub||'',u.ultOn?1:0,u.chase||'',u.path.map(q=>q.join(',')).join(';')].join(':'):'').join('/');}
+function fcSig(M){return M.turn+'|'+M.units.map(u=>u.alive?[u.uid,u.x,u.y,u.f,u.f2,u.sub||'',u.ultOn?1:0,u.mvFirst?1:0,u.chase||'',u.path.map(q=>q.join(',')).join(';')].join(':'):'').join('/');}
 function forecast(M){
   const C=Object.assign({},M);C.units=M.units.map(u=>JSON.parse(JSON.stringify(u)));
   for(const k of['webs','dummies','pts','lantern','train','tide','light','zones'])if(M[k]!=null)C[k]=JSON.parse(JSON.stringify(M[k]));
@@ -3963,7 +3979,7 @@ function bindReplay(){
 
 /* ================= 総当たり ================= */
 const XP={tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
-  reward:{clear:12,fail:4,kill:2,survive:4}};
+  reward:{clear:12,fail:4,kill:2,survive:4},gain:1/3};// gain：もらう経験点の倍率（2026-12-03 作者「レベルが上がるのが早すぎる」で1/3に）
 // 難しい道（悪い世界の道）の手当て（2026-12-02 作者の決定：目安は勝率4割・ロスト1割。悪い道の先でファウストを救える）
 // シナリオの hard(R,key) が true か上書きの値を返したとき、作ったキャラのHPを足し、相手の攻撃とHPを下げる
 const HARDX={pcHp:10,allyHp:0,foeAtk:2,foeHp:.85,lantern:0};
@@ -6588,8 +6604,8 @@ SCENARIOS.push({
     const need=Math.max(BOLTX.min,BOLTX.need-(R.kui?1:0)-(lastOf(R,'dg3').meibo?1:0));
     if(gz)M.bolt={uid:gz.uid,x:8,y:1,n:0,need,doneLine:'……閂は、かかった',autoName:'銀',autoMid:'npc_gin2'};
     for(const u of M.units)if(u.side!=='P'&&gz)u.goalU=gz.uid;
-    const lf=M.units.find(u=>u.mid==='kou_lauf');if(lf){lf.ward=1;lf.noTgt=1;}// ラウフは出口を開けにかかるだけで、攻撃はしない
-    const gin=M.units.find(u=>u.mid==='npc_gin');if(gin){gin.ward=1;gin.noTgt=1;gin.goalU=null;}// 銀は渡し場の手前で見ているだけ（攻撃もされない）
+    const lf=M.units.find(u=>u.mid==='kou_lauf');if(lf){lf.ward=1;lf.noTgt=1;lf.name='ラウフ（手出しできない）';lf.noTgtWhy='出口を開けにかかっている。攻撃はしてこないが、こちらの攻撃も届かない。戦うのはデカラビアと回収班';}// ラウフは出口を開けにかかるだけで、攻撃はしない
+    const gin=M.units.find(u=>u.mid==='npc_gin');if(gin){gin.ward=1;gin.noTgt=1;gin.goalU=null;gin.noTgtWhy='見ているだけ。攻撃はしないし、されない';}// 銀は渡し場の手前で見ているだけ（攻撃もされない）
     M.goalText=`目標：源三が出口のマスで閂をかけ終えるまで（${need}ターン）守りきる`+(M.guide?'。提灯を消して、列の中の七瀬を取り返す':'');
     M.onTurnStart=M=>{
       if(M.turn===2&&M.bolt&&!M.bolt.said&&gz&&gz.alive){M.bolt.said=1;(M.notices=M.notices||[]).push({mid:'npc_genzo',name:'月岡 源三',sub:'閂をかけはじめた',text:'まったく、年寄りに立ち仕事をさせやがる',side:'P',big:0,snd:'fu'});}
@@ -6958,11 +6974,13 @@ function storyRun(){
     if(it.go){R.q=S.script[it.go].slice();R.sec=it.go;saveScn('story');$('#stImg').hidden=true;continue;}
     if(it.bg){$('#stImg').hidden=true;$('#stStage').className='vn '+it.bg.split(' ').map(x=>'bg-'+x).join(' ');continue;}
     if(it.set){it.set(R);continue;}
+    if(it.cut){if(R.skip)continue;$('#stImg').hidden=true;sceneCut(it.cut,it.sub,storyRun);return;}
     if(it.if){const ok=it.if(R);R.q.unshift(...((ok?it.then:it.else)||[]));continue;}
     if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);R.lastBattle={key:it.battle,next:it.next};R.snap=snapScn(R);saveScn('battle');startScnBattle(it.battle,it.next);return;}
     if(it.result){scnResult();return;}
     if(it.choice){R.skip=false;showChoice(it);return;}
-    if(it.ho){if(R.hoLeft==null){const cc=chars().find(x=>x.id===R.cid);R.hoLeft=it.turns+(cc&&hasBg(cc,'tochikan')?1:0);}R.hub=it;if(R.hoLeft<=0||hoList(R).every(h=>!hoAvail(R,h))){R.q=S.script[it.next].slice();continue;}R.skip=false;showHoHub(it);return;}
+    if(it.ho){if(R.hoLeft==null){const cc=chars().find(x=>x.id===R.cid);R.hoLeft=it.turns+(cc&&hasBg(cc,'tochikan')?1:0);}R.hub=it;if(R.hoLeft<=0||hoList(R).every(h=>!hoAvail(R,h))){R.q=[{cut:'調査を終えて',sub:'――夜が、動きだす'},...S.script[it.next]];R.hubIn=0;continue;}R.skip=false;
+      if(!R.hubIn){R.hubIn=1;$('#stImg').hidden=true;sceneCut('調査',(scnDef().hubText||'出発の前に'),()=>showHoHub(it));return;}showHoHub(it);return;}
     if(it.say){showLine({t:it.say(R)});return;}
     showLine(it);return;
   }
@@ -7035,6 +7053,7 @@ function buildScnMatch(R,key,o){
   M.pve=1;for(const u of M.units){u.slots.S=u.slots.S.filter(t=>!HIDE_T.includes(t));if(HIDE_T.includes(u.sub))u.sub=null;if(u.side!=='P'&&!/^(tai_in|ks_)/.test(u.mid)){u.atk+=SCNX.foe;u.tr+=SCNX.foe;}}
   const pc=M.units.find(u=>u.mid===R.pcMid);
   if(B.weather==='kitsune'){M.foxSide=ids.includes('kai')?RW_SIDES[ids.indexOf('kai')]:null;M.foxFake=true;M.foxSeed=o.seed||7;}
+  if(typeof B.goal==='string'&&!B.runner)M.goalText=B.goal.startsWith('目標')?B.goal:'目標：'+B.goal;// 戦闘ごとの勝ち方の一言（あれば）
   if(B.escape){M.escape=1;M.goalText='目標：若者たちを、上の出口まで逃がす';const es=M.units.filter(u=>B.escape.includes(u.mid)),foes=M.units.filter(u=>u.side!=='P');
     for(const u of es){u.ward=1;u.escaper=1;}foes.forEach((u,i)=>{if(es.length)u.goalU=es[i%es.length].uid;});}
   if(B.runner){const r=M.units.find(u=>u.mid===B.runner);if(r){r.runner=1;r.ward=1;r.runStep=B.runStep||RUNX.step;r.ap=r.cur=Math.max(r.ap,14);M.runEnd=1;M.goalText=B.goal||`目標：${r.name.split('（')[0]}が上の端へ逃げきる前に、倒して取り返す`;}}
@@ -7089,7 +7108,7 @@ function summonKp(M,u,ev){const f=M.units.find(x=>x.kpOf===u.uid&&x.unsummoned);
   if(!best)return;f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=f.ap;f.path=[];f.hp=f.maxhp;f.kg=0;if(u.kpGod)u.kengenN=(u.kengenN||0)+1;
   f.kpUntil=M.turn+KPX.turns-1+(u.ultS==='hirogari'?1:0);
   ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} ${u.kpGod?'土地神':'契約の相手'}「${f.name}」が顕現した${u.kpGod?'（神の使いが1段弱まる）':''}`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});
-  (M.notices=M.notices||[]).push({mid:f.mid,name:f.name,sub:u.kpGod?'土地神が顕現した':'契約の相手が顕現した',text:u.kpGod?'――古い約束を、果たしに来た':{yokai:'……呼んだか。暴れていいんだな',kami:'――約束どおり、守ってあげる',akuma:'クク……代価は、高くつくぞ'}[f.kpKind]||'……呼んだか',side:'P',big:1,snd:'ult'});}
+  (M.notices=M.notices||[]).push({mid:f.mid,name:f.name,sub:u.kpGod?'土地神が顕現した':'契約の相手が顕現した',text:u.kpLine?u.kpLine:u.kpGod?'――古い約束を、果たしに来た':{yokai:'……呼んだか。暴れていいんだな',kami:'――約束どおり、守ってあげる',akuma:'クク……代価は、高くつくぞ'}[f.kpKind]||'……呼んだか',side:'P',big:1,snd:'ult'});}
 function addFamiliars(M){
   for(const u of M.units.slice()){if(!u.alive||!u.famReady)continue;
     const T=FAMT[u.famT]||FAMT.beast,f=makeUnit(T.mid,u.side,'',u.uid+'f',false);f.familiar=u.uid;f.famT=u.famT;f.famKind=famKind(u);
@@ -7112,7 +7131,22 @@ function startScnBattle(key,next){
   ui.sel=null;ui.touched={};$('#log').innerHTML='';show('battle');try{musScene('battle');}catch(e){}enterPlan();
 }
 // 作戦開始のたびに：開戦の掛け合い・チュートリアルの助言（相棒が教えてくれる）・裏切り
-function showNotices(M){fxLoop();const list=[],pages=[];const B=M.barks||{};
+// 勝ち負けの条件（2026-12-03 作者の要望：戦闘前にはっきり見せる）。戦闘の設定 goal（文字列）があればそれを使う
+function goalOf(M){const pw=M.protect&&byId(M,M.protect),bs=M.boss&&M.units.find(u=>u.mid===M.boss),bn=bs?bs.name.replace(/（.*?）/g,'').split(' ')[0]:'';
+  const win=M.goalText||(M.holdWin?`目標：灯籠を守り、${maxT(M)}ターン持ちこたえる${bn?`（${bn}を倒しても勝ち）`:''}`:pw?`目標：${pw.name.split(' ')[0]}を守り、${bn||'親玉'}を倒す`:bn?`目標：${bn}を倒す`:'目標：敵をすべて倒す');
+  const lose=['あなたが倒れる（味方が残っていれば連れ帰ってもらえる）'];if(M.lantern&&(M.holdWin||M.lanternFail))lose.push('灯籠が壊れる');if(pw)lose.push(`${pw.name.split(' ')[0]}が倒れる`);
+  if(M.escape)lose.push('逃がす人が倒れる');if(M.runEnd)lose.push('品を持った敵に逃げきられる');if(M.guide&&!M.guide.noEnd)lose.push('導かれる人が出口に着く');if(M.walk)lose.push('七瀬が輪に着く');if(M.bolt)lose.push('源三が倒れる');if(M.bound)lose.push('町の人が出口に入りきる');
+  if(!M.holdWin&&!M.escape)lose.push(`${maxT(M)}ターンで決着がつかない`);return{win,lose};}
+// 場面の切り替えのワンカット（2026-12-03 作者の要望：調査・別の場所・戦いの前後が区切りなく入って混乱する）
+function sceneCut(t,sub,done){const el=$('#sceneCut');if(!el){done();return;}el.innerHTML=`<div class="scin"><b>${esc(t)}</b>${sub?`<span>${esc(sub)}</span>`:''}</div>`;el.hidden=false;
+  requestAnimationFrame(()=>el.classList.add('on'));let fin=0;const close=()=>{if(fin)return;fin=1;clearTimeout(tm);el.onclick=null;el.classList.remove('on');setTimeout(()=>{el.hidden=true;done();},220);};const tm=setTimeout(close,SCUTX.ms);el.onclick=close;}
+const SCUTX={ms:1300};
+function showGoal(M,done){const g=goalOf(M),el=$('#goalCard');if(!el){done();return;}
+  el.innerHTML=`<div class="gcin"><span class="glabel">この戦いの勝ち負け</span><b>${esc(g.win.replace(/^目標：/,''))}</b><span class="glose">負け：${g.lose.map(esc).join('／')}</span><span class="gtap">タップで始める</span></div>`;
+  el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));try{sfx('ui');}catch(e){}
+  const close=()=>{el.onclick=null;el.classList.remove('on');setTimeout(()=>{el.hidden=true;done();},180);};el.onclick=close;}
+function showNotices(M){if(G.scn&&!M.goalShown){M.goalShown=1;showGoal(M,()=>showNotices(M));return;}
+  fxLoop();const list=[],pages=[];const B=M.barks||{};
   const say=(l,sub)=>{if(l&&M.units.some(u=>u.mid===l[0]&&u.alive)){list.push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P'});if(l[2])pages.push(...[].concat(l[2]));}};
   if(G.scn&&!M.startBark&&M.bkey==='main'&&G.scn.req)list.push({mid:G.scn.pcMid,name:'土地神の声',sub:'神の頼み（務め）',main:REQ[G.scn.req].n,side:'P'});
   if(!M.startBark)for(const u of M.units){const D=demonOf(u);if(!D||!u.alive||u.risen)continue;u.risen=1;const by=M.units.find(o=>o.mid===D.by);list.push({mid:D.port||u.portMid||u.mid,name:'悪魔　'+D.n,sub:`${D.title}${by?'／'+by.name+'の契約悪魔':''}`,main:'――顕現',side:'E',big:1,snd:'roar',demon:D,at:[u.x,u.y]});}
@@ -7143,6 +7177,7 @@ function scnOutcome(M,R){
   if(M.lanternFail&&M.lantern&&M.lantern.hp<=0)win=false;// 灯籠が壊れたら、親玉を倒しても失敗
   const kills=Math.max(0,(M.pts.P||0)-(M.surv==='P'?2:0));
   let exp=pcAlive?(win?XP.reward.clear:XP.reward.fail)+kills*XP.reward.kill+XP.reward.survive:0;
+  exp=Math.round(exp*XP.gain);
   if(rescued&&!(R.charObj?hasBg(R.charObj,'kazoku'):(chars().find(x=>'c_'+x.id===R.pcMid)&&hasBg(chars().find(x=>'c_'+x.id===R.pcMid),'kazoku'))))exp=Math.floor(exp/2);
   const nar=M.units.find(u=>u.mid==='npc_narumi');
   const fam=pc?M.units.find(u=>u.familiar===pc.uid):null,reqOk=R.req&&REQ[R.req]?REQ[R.req].ok(M,pc,fam):null;
@@ -7156,7 +7191,7 @@ function scnBattleEnd(){
   R.inBattle=0;
   {const pc=M.units.find(u=>u.mid===R.pcMid);if(pc){R.kari=(R.kari||0)+(pc.kariGain||0);if(pc.fumiDone)R.fumiUsed=1;}}
   if(M.tutorial){R.lastWin=o.win;R.q=scnDef().script[R.next].slice();R.sec=R.next;saveScn('story');G.M=null;show('story');storyRun();return;}
-  R.out=o;R.betrayed=o.betrayed;R.battleM=M;R.q=scnDef().script[R.next].slice();R.sec=R.next;saveScn('story');G.M=null;show('story');storyRun();
+  R.out=o;R.betrayed=o.betrayed;R.battleM=M;R.q=[{cut:'戦いのあと'},...scnDef().script[R.next]];R.sec=R.next;saveScn('story');G.M=null;show('story');storyRun();
 }
 function scnResult(){
   clearScnSave();
@@ -9160,7 +9195,7 @@ function hoTry(h,c,n){
   const left=HOPX.max-(R.push||0),kei=isKeiyaku(c);
   const fin=()=>{if(ok)R.hoOk[h.id]=1;tcAdd('h:'+R.sid+':'+h.id+(ok?'':':ng'));$('#stCh').innerHTML='';
     const ms=R.hub&&R.hub.ms&&R.hub.ms[R.hoLeft],msi=ms&&!(R.msDone||{})[R.hoLeft]?(typeof ms==='function'?ms(R):ms):[];if(msi.length){R.msDone=R.msDone||{};R.msDone[R.hoLeft]=1;}
-    R.q.unshift(...(ok?h.ok:h.ng),...msi,R.hub);storyRun();};
+    R.q.unshift(...(ok?h.ok:h.ng),...(msi.length?[{cut:'そのころ',sub:'――別の場所で'},...msi,{cut:'調査に戻る'}]:[]),R.hub);storyRun();};
   $('#stCh').innerHTML=`<div class="card dice ${ok?'ok':'ng'}"><span class="num">成功率 ${eff}%</span><span class="dd ddw">${dd}</span><b>${ok?'成功':'失敗'}</b><span class="note">${ok?'手がかりを掴んだ':dd-eff<=8?'あと一歩、届かなかった':'届かなかった'}（出目が${eff}以下なら成功）</span></div>`+
     (ok?`<button type="button" class="btn pri" id="hoNext">続ける</button>`:
       `${left>0?`<button type="button" class="btn pri" id="hoPush">無理をして、もう一度（本戦のHP-${HOPX.hp}）</button>${kei?`<button type="button" class="btn" id="hoKari">借りを作って、もう一度（借り+${HOPX.kari}）</button>`:''}<p class="note">無理できるのは、このシナリオであと${left}回</p>`:'<p class="note">もう無理はきかない</p>'}<button type="button" class="btn" id="hoNext">あきらめる（断片だけ手に入る）</button>`);
