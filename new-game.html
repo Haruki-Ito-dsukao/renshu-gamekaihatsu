@@ -6956,8 +6956,8 @@ function storyRun(){
   for(let guard=0;guard<500;guard++){
     const it=R.q.shift();
     if(!it)return;// 台本の終わりは {result} で明示する
-    if(it.go){R.q=S.script[it.go].slice();R.sec=it.go;saveScn('story');continue;}
-    if(it.bg){$('#stStage').className='vn '+it.bg.split(' ').map(x=>'bg-'+x).join(' ');continue;}
+    if(it.go){R.q=S.script[it.go].slice();R.sec=it.go;saveScn('story');$('#stImg').hidden=true;continue;}
+    if(it.bg){$('#stImg').hidden=true;$('#stStage').className='vn '+it.bg.split(' ').map(x=>'bg-'+x).join(' ');continue;}
     if(it.set){it.set(R);continue;}
     if(it.if){const ok=it.if(R);R.q.unshift(...((ok?it.then:it.else)||[]));continue;}
     if(it.battle){R.skip=false;R.inBattle=1;clearTimeout(R.tm);clearTimeout(R.am);R.lastBattle={key:it.battle,next:it.next};R.snap=snapScn(R);saveScn('battle');startScnBattle(it.battle,it.next);return;}
@@ -6986,7 +6986,7 @@ function showLine(it){
   if(it.w&&PROFILE[it.w]&&!it.away&&!(R.met&&R.met[it.w])){R.met=R.met||{};R.met[it.w]=1;codexMeet(it.w);
     if(!R.skip){const img=$('#stImg');setPort(img,who.img(it.f));img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
   $('#stKick').textContent=scnTitle(S);
-  $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){setPort(img,who.img(it.f));img.hidden=false;img.classList.toggle('dim',false);}else img.classList.add('dim');
+  $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){setPort(img,who.img(it.f));img.hidden=false;img.classList.toggle('dim',false);}else{img.hidden=true;img.dataset.want='';}// 地の文では立ち絵を消す（見せたいときは show）
   if(!who&&it.show&&CAST[it.show]){setPort(img,CAST[it.show].img(it.f));img.hidden=false;img.classList.remove('dim');}
   $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
   R.log.push([who?who.n:'',txt]);
