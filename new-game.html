@@ -2496,7 +2496,9 @@ function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
 const BETX={hes:2,heal:.25};
 // 途中で駆けつける味方：最初は控え（pending・alive=false）。arriveT のターンの初めに arriveX/Y の近くへ現れる
 function freeNear(M,x,y){const{W,H}=M.map;let best=null,bd=Infinity;for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){const k=yy*W+xx;if(M.map.t[k]==='water'||M.map.h[k]>2||isCover(M,k))continue;if(M.units.some(o=>o.alive&&o.x===xx&&o.y===yy))continue;const d=Math.hypot(xx-x,yy-y);if(d<bd){bd=d;best=[xx,yy];}}return best;}
-function arrivals(M){for(const u of M.units){if(!u.pending||u.arriveT!==M.turn)continue;const sp=freeNear(M,u.arriveX,u.arriveY);if(sp){u.x=sp[0];u.y=sp[1];}
+function arrivals(M){for(const u of M.units){if(!u.pending||u.arriveT!==M.turn)continue;
+  if(u.arriveNear){const pc=M.units.find(o=>o.alive&&o.side===u.side&&String(o.mid).startsWith('c_')),L=M.lantern,t=pc||(L?{x:L.x,y:L.y}:null)||M.units.find(o=>o.alive&&o.side===u.side);if(t){u.arriveX=t.x;u.arriveY=t.y;}}// 主人公（倒れていれば灯籠）のそばに現れる
+  const sp=freeNear(M,u.arriveX,u.arriveY);if(sp){u.x=sp[0];u.y=sp[1];}
   u.alive=true;u.pending=0;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:u.arriveSub||'駆けつけた',text:u.arriveLine||'……待たせたな',side:u.side==='P'?'P':'G',big:1,snd:u.side==='P'?'fu':'roar'});}}
 function startTurn(M){
   M.tick=0;M.phase='plan';arrivals(M);if(M.onTurnStart)M.onTurnStart(M);
@@ -4850,14 +4852,13 @@ const BOND4={seal:1};// 打ち明けず（宵宮②）絆がこれ以下なら�
 // 駆けつける仲間（このキャラの記録しだい）：[人物, 来るターン, 来るときの一言]
 const ARRIVE4=[
   ['npc_narumi',3,'待たせたな。灯の礼だ。手を貸す',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
-  ['npc_shirasagi',5,'古地図、持ってきました。今度は、わたしも戦います',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'呼んだな。俺の番号に',R=>worldOf(R).washio==='number'||impOf(R,'washio')==='good'||R.callOk],
+  ['tai_washio',4,'呼んだな。俺の番号に',R=>worldOf(R).washio==='number'],// 2026-12-03 作者の決定：鷲尾は個人の番号を知っているキャラにだけ来る（「援軍を呼ぶ」を開けると2ターン目）。白鷺は第4・5話には来ない
 ];
 const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
 SCENARIOS.push({
   id:'ep4',arc:'灯籠編',
-  // 難しい道：鳴海に裏切られた・すずが去った・白鷺が去ったのうち2つ以上
-  hard:(R,key)=>key==='main'&&(lastOf(R,'ep1').betrayed?1:0)+(lastOf(R,'ep2').suzuLeft?1:0)+(lastOf(R,'ep3').shiraLeft?1:0)>=2&&{pcHp:16},
+  // 難しい道：鳴海に裏切られた世界（すずも去っていれば厚く）。2026-12-03 白鷺が来なくなったので数え直した
+  hard:(R,key)=>key==='main'&&lastOf(R,'ep1').betrayed&&(lastOf(R,'ep2').suzuLeft?{pcHp:26,foeAtk:3,foeHp:.8,lantern:1}:{pcHp:24,foeAtk:3,foeHp:.85}),
   n:'第4話　先生',type:'籠城型',diff:'★★★',
   d:'雨の夜、宵宮の事務所に黒い服の少女が現れる。「迎えに来ました、先生」――地下の灯籠を、夜明けまで守り抜け。これまでの話で縁を結んだ者が、駆けつけるかもしれない。',
   goal:'地下の灯籠を守り、夜明け（最後のターン）まで持ちこたえる。親玉を倒しても達成。灯籠が壊れたら失敗',
@@ -4878,9 +4879,9 @@ SCENARIOS.push({
     const en=M.units.find(u=>u.mid==='npc_narumi'&&u.side!=='P');if(en){en.name='鳴海 衛（結社）';en.atk=Math.max(1,en.atk-2);}},// 敵の鳴海は、ためらいで攻撃-2
   after(M,R,key){if(key!=='main')return;const{W,H}=M.map,L=M.lantern;
     // 駆けつける仲間は控えにしておき、来るターンに下の端から現れる
-    if(lastOf(R,'ep2').suzuLeft){const sz=M.units.find(x=>x.mid==='npc_suzu'&&x.side==='P');if(sz){sz.alive=false;sz.pending=1;sz.arriveT=4;sz.arriveX=Math.round(W/2);sz.arriveY=H-1;sz.arriveLine='今度は、逃げないよ。玉藻のときみたいには';}}
+    if(lastOf(R,'ep2').suzuLeft){const sz=M.units.find(x=>x.mid==='npc_suzu'&&x.side==='P');if(sz){sz.alive=false;sz.pending=1;sz.arriveT=4;sz.arriveNear=1;sz.arriveLine='今度は、逃げないよ。玉藻のときみたいには';}}
     for(const[m,t,line,ok]of ARRIVE4){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;
-      const tt=m==='tai_washio'&&R.callOk&&!((lastOf(R,'ex1').washioBond||0)>=BONDW.guard)?4:t;u.alive=false;u.pending=1;u.arriveT=tt;u.arriveX=Math.round(W/2);u.arriveY=H-1;u.arriveLine=line;}
+      const tt=m==='tai_washio'&&R.callOk?2:t;u.alive=false;u.pending=1;u.arriveT=tt;u.arriveNear=1;u.arriveLine=line;}
     if(L){if(R.yoiConf){L.hp+=2;L.max+=2;}if(R.wardOk){L.hp+=1;L.max+=1;}}
     if(R.lilyName)for(const u of M.units)if(u.mid==='cult_m')u.cur=0;// 名前を呼ばれて、信徒がためらう
     if(R.callFail)for(const u of M.units)if(M.teams[u.side]==='cult')u.cur+=3;},
@@ -5013,14 +5014,12 @@ const yoiState=R=>{const l=lastOf(R,'ep4');if(!played(R,'ep4'))return'ally';if(!
 const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4').lilyName||R.lilyNameNow));
 const ARRIVE5=[
   ['npc_narumi',3,'灯を返してくれた礼だ。最後まで付き合う',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
-  ['npc_shirasagi',4,'湊のことは、もういいんです。あの子を止めましょう',R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft],
-  ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'||impOf(R,'washio')==='good'],
+  ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'],
 ];
 SCENARIOS.push({
   id:'ep5',arc:'灯籠編',
-  // 難しい道：宵宮が連れ去られた世界。鳴海・白鷺が来ないほど手当てを厚く
-  hard(R,key){if(key!=='main'||yoiState(R)!=='taken')return false;const miss=(lastOf(R,'ep1').betrayed?1:0)+(lastOf(R,'ep3').shiraLeft?1:0);
-    return miss>=2?{foeAtk:1,foeHp:.9,allyHp:6,lantern:2}:miss===1?{foeHp:.85,lantern:1}:false;},
+  // 難しい道：宵宮が連れ去られ、鳴海にも裏切られた世界（2026-12-03 白鷺が来なくなったので鳴海だけで数える。連れ去られただけなら手当てなしで約65%）
+  hard(R,key){if(key!=='main'||yoiState(R)!=='taken')return false;return lastOf(R,'ep1').betrayed?{foeAtk:1,foeHp:.9,allyHp:6,lantern:2}:false;},
   n:'第5話　送り火',type:'最終話',diff:'★★★',
   d:'盆の終わり、送り火の夜。十年前と同じ河原で、黒百合が最後の灯籠を開こうとしている。止めるか、救うか。――これまでの夜が、この夜を決める。',
   goal:'最後の灯籠を守り、黒百合を止める。手がかりがそろえば、救える。灯籠が壊れたら失敗',
@@ -5050,7 +5049,7 @@ SCENARIOS.push({
       else{u.portMid='kai_lily2';u.name='黒百合（契約の姿）';}};},
   after(M,R,key){if(key!=='main')return;const L=M.lantern;
     // 駆けつける仲間は下の端から、白い影は最後の灯籠のそばから現れる
-    const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveX=Math.round(W/2);u.arriveY=H-1;u.arriveLine=line;}
+    const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveNear=1;u.arriveLine=line;}
     const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:8;u.arriveY=L?L.y-1:2;u.arriveSub='境から現れた';u.arriveLine='カエリタイ……';});
     if(L&&R.lanternGuard){L.hp+=2;L.max+=2;}
     if(R.weakFail)for(const u of M.units)if(u.mid==='kai_lily')u.cur+=3;},
@@ -9085,7 +9084,7 @@ HOS.ep4=[
   {id:'ward',n:'事務所の結界',who:'yoimiya',stat:'sp',hint:'事務所の結界を張り直す。灯籠が壊れにくくなる',
     ok:[NR('事務所の四隅に、札を貼り直した。'),{set:R=>{R.wardOk=1;}},NR('灯籠の周りの空気が、少しだけ重く、静かになった。')],
     ng:[NR('札の一枚が、雨に濡れて剥がれ落ちた。')]},
-  {id:'call',n:'援軍を呼ぶ',who:'washio',stat:'mob',risk:'結社に気づかれ、先に動かれる',hint:'包囲を抜けて助けを呼びに行く。本戦の4ターン目に鷲尾が駆けつける',
+  {id:'call',n:'援軍を呼ぶ',who:'washio',stat:'mob',risk:'結社に気づかれ、先に動かれる',cond:R=>worldOf(R).washio==='number',hint:'包囲を抜けて、鷲尾の番号に電話する。本戦の2ターン目に鷲尾が駆けつける（呼ばなくても4ターン目には来る）',
     ok:[NR('裏口から抜け出して、角の公衆電話に飛びついた。'),SL('washio',null,'分かった。夜明けまでには行く'),NR('電話は、それだけで切れた。'),{set:R=>{R.callOk=1;}}],
     ng:[NR('裏口を出たところで、黒いフードの影と目が合った。'),NR('気づかれた。包囲は、思ったより早く狭まるだろう。'),{set:R=>{R.callFail=1;}}]},
 ];
@@ -9134,7 +9133,7 @@ HOS.ep2=[
 ];
 Object.assign(PROFILE.oni,{notes:[...PROFILE.oni.notes,{id:'oni_core',t:'胸の奥に、さらった子どもたちの命を燃やす「核」がある。核を見抜けば、鎧は脆くなる。'}]});
 Object.assign(PROFILE.washio,{notes:[...PROFILE.washio.notes,{id:'washio_order',t:'第三班への命令は「民間人の排除を優先」。怪異よりも、目撃者を消すことを急いでいる。'}]});
-function hoList(R){return (HOS[R.sid]||[]).filter(h=>!h.aff||h.aff===R.aff);}
+function hoList(R){return (HOS[R.sid]||[]).filter(h=>(!h.aff||h.aff===R.aff)&&!(h.cond&&!h.cond(R)));}// cond：条件に合うキャラにだけ出す手がかり
 function hoAvail(R,h){return !(R.ho&&R.ho[h.id])&&(h.req||[]).every(id=>R.hoOk&&R.hoOk[id])&&(!h.reqF||h.reqF(R));}// reqF：前の話で開けた手がかりなど（reqT が理由）
 // 調査の判定：命中と同じく、2つのサイコロ（1〜100）の平均が成功率以下なら成功。画面には実際の成功率を出す
 // 振り直し：失敗したら「無理をする」で、その場でもう一度。1シナリオ HOPX.max 回まで。1回ごとに本戦をHP-HOPX.hpで始める（契約者は代わりに借り+1も選べる）
