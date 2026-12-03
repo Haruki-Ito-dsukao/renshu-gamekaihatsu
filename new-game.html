@@ -647,7 +647,7 @@ const WDESC={
   kogetsu:'近接。正面からの斬撃を受け流せる（受けの構えでなくても）',spear:'近接。間合いが長い（2.2マス）が、扇は狭い',tekko:'近接。間合いは短いが、ほぼ全方位に届き、行動力2で連打できる',
   hg_ast:'弾6発。軽く、近い距離で取り回しがいい',ar_ast:'弾4発。射程4.5で威力も高いが、すぐ撃ち切る',sg_ast:'弾3発。近いほど威力が上がる（隣なら1.3倍）',
   egret:'弾3発・射程8.5。移動中は撃てず、撃つとその場で足が止まる。撃つと位置を気取られる',
-  hound:'術。相手を追いかけて当たる（霊感で捉えた相手にも撃てる）',meteora:'術。着弾点のまわりにも爆風が届く',
+  hound:'術。相手を追いかけて当たる（物陰の向こうの相手にも撃てる）',meteora:'術。着弾点のまわりにも爆風が届く',
   shiki:'術。近くの相手を符で撃つ。戦闘中に「召喚」で式神を1体呼び出せる（名前と型は名簿で決める）',
   jugu:'近接・強力。振るたびに自分のHPが1減る',jusou:'術・強力。撃つたびに自分のHPが1減る',
 };
@@ -2342,7 +2342,7 @@ function boundInit(M,o){const K=M.units.filter(u=>u.kaeri),T=M.units.filter(u=>u
   T.forEach((t,i)=>{const k=K[i];if(!k)return;t.boundK=k.uid;k.boundT=t.uid;t.ward=1;t.noTgt=1;pairs.push([k.uid,t.uid]);});
   M.bound={pairs,exit:o.exit,need:o.need||3,step:o.step||BOUNDX.step,gone:0,show:!!o.show,fail:0,cleared:0};}
 function boundCut(M,t,why){if(!t||t.sat)return;t.sat=1;t.noTgt=1;t.path=[];
-  (M.notices=M.notices||[]).push({mid:t.mid,name:t.name,sub:why||'糸が切れて、座りこんだ',text:t.sitLine||'……あ',side:'G',big:0,snd:'fu'});}
+  (M.notices=M.notices||[]).push({mid:t.mid,name:t.name,sub:why||'糸が切れて、座りこんだ',text:t.sitLine||'……あ',side:'G',big:0,snd:'fu'});barkNote(M,'cut','糸が切れた');}
 function boundCheck(M){const B=M.bound;if(!B||B.fail||B.cleared)return;const{W}=M.map,E=B.exit;
   for(const[ku,tu]of B.pairs){const k=byId(M,ku),t=byId(M,tu);if(!t||!t.alive||t.sat)continue;
     if(!k||!k.alive){boundCut(M,t);continue;}
@@ -2464,7 +2464,7 @@ function boltCheck(M){const B=M.bolt;if(!B||B.done||B.fail)return;const h=byId(M
 function lanternTick(M){const L=M.lantern;if(!L||L.hp<=0||M.turn<=1)return;
   const near=f=>M.units.some(u=>u.alive&&f(u)&&Math.hypot(u.x-L.x,u.y-L.y)<=1.5);
   if(near(u=>u.side===L.by)&&!near(u=>u.side==='P'&&!u.familiar)){L.hp--;const a=M.units.find(u=>u.alive&&u.side===L.by);
-    (M.notices=M.notices||[]).push({mid:a?a.mid:'',name:a?a.name:'',sub:L.hp>0?`灯籠が削られている（残り${L.hp}）`:'灯籠が壊された',text:L.hp>0?(L.hitLine||'……もう少しだ'):(L.breakLine||'栓が、抜けた'),side:'G',big:L.hp<=0?1:0,snd:L.hp>0?'fu':'roar'});}}
+    (M.notices=M.notices||[]).push({mid:a?a.mid:'',name:a?a.name:'',sub:L.hp>0?`灯籠が削られている（残り${L.hp}）`:'灯籠が壊された',text:L.hp>0?(L.hitLine||'……もう少しだ'):(L.breakLine||'栓が、抜けた'),side:'G',big:L.hp<=0?1:0,snd:L.hp>0?'fu':'roar'});if(L.hp>0&&L.hp<=(L.max||LTX.hp)/2)barkNote(M,'lanternLow','灯が弱っている');}}
 // 狐の幻：狐の陣営の行動予定のいくつかが、嘘で見える（実際の動きは変わらない）。こちらの駒から FOXX.see マス以内なら見破れる
 function foxIntents(M){M.fakeInt=null;if(!M.foxFake||!M.foxSide)return;const{W,H}=M.map,r=mulberry32(((M.foxSeed||7)+M.turn*131)>>>0),pcs=M.units.filter(u=>u.alive&&u.side==='P');
   for(const u of M.units){if(!u.alive||u.side!==M.foxSide||r()>FOXX.rate)continue;if(pcs.some(p=>dist(p,u)<=FOXX.see))continue;
@@ -3488,20 +3488,34 @@ function cutsFrom(M,ev,phase){
     if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar',demon:demonOf(u),at:[u.x,u.y]});}
     if(e.k==='bail'&&B.lampOut&&!M.lampSaid){const u=byId(M,e.uid);if(u&&u.lamp&&lampsOf(M)>0){const l=pickLine(B.lampOut,M);if(l){M.lampSaid=1;out.push({mid:l[0],name:MEM[l[0]][0],sub:'提灯の灯が消えた',main:l[1],side:'P',snd:'fu'});}}}
     if(e.k==='atk'&&e.cover&&B.cover){const g=byId(M,e.cover),t=byId(M,e.e),k=g&&t&&(B.cover[g.mid+'>'+t.mid]||!String(t.mid).startsWith('c_')?g.mid+'>'+t.mid:g.mid+'>pc');if(k&&B.cover[k]&&!(M.cvSaid||{})[k]){(M.cvSaid=M.cvSaid||{})[k]=1;out.push({mid:g.mid,name:g.name,sub:`${t.name.split(' ')[0]}をかばった`,main:B.cover[k],side:'P',snd:'block'});}}
+    if(e.k==='atk'&&(e.r==='hit'||e.r==='break')&&(e.d||0)>0&&B.hurt){const t=byId(M,e.e);if(t){const k=t.side==='P'?t.mid:t.mid+'>foe',ln=B.hurt[k];if(ln&&t.alive&&!(M.bkSaid||{})['h:'+k]){(M.bkSaid=M.bkSaid||{})['h:'+k]=1;out.push({mid:t.mid,name:t.name,sub:'傷を受けた',main:ln,side:t.side==='P'?'P':'E',snd:'fu'});}}}
+    if(e.k==='atk'&&B.firstAtk){const a=byId(M,e.a);const ln=a&&a.side==='P'&&B.firstAtk[a.mid];if(ln&&!(M.bkSaid||{})['a:'+a.mid]){(M.bkSaid=M.bkSaid||{})['a:'+a.mid]=1;out.push({mid:a.mid,name:a.name,sub:'',main:ln,side:'P',snd:'fu'});}}
     if(e.k==='bail'){const u=byId(M,e.uid);
+      if(u&&u.rope){const c=barkCut(M,'rope','綱を切った');if(c)out.push(c);}
       if(u.mid===M.boss){const l=pickLine(B.bossDown,M);if(l)out.push({mid:l[0],name:MEM[l[0]][0],sub:'親玉を倒した',main:l[1],side:'P',snd:'ult'});}
       else if(String(u.mid).startsWith('c_')){const al=M.units.find(x=>x.alive&&x.side==='P'&&!x.familiar&&!x.kpOf);if(al){const l=(B.pcDown||[]).find(x=>x[0]===al.mid);out.push({mid:al.mid,name:al.name,sub:`${u.name}が倒れた`,main:l?l[1]:'しっかりしろ！ まだ終わってない！',side:'P',snd:'kill'});}}
       else if(u.side==='P'&&B.allyDown&&B.allyDown[u.mid])out.push({mid:u.mid,name:u.name,sub:'倒れた',main:B.allyDown[u.mid],side:'P',snd:'kill'});}
   }
   return out;
 }
-function pickLine(list,M){if(!list||!list.length)return null;const ok=list.filter(l=>!M||M.units.some(u=>u.mid===l[0]&&u.alive));const a=ok.length?ok:list;return a[Math.floor(Math.random()*a.length)];}
+// 出来事の一言（1戦闘に1回）：M.barks[key]＝[[話す人,台詞],...]。こちらの側で生きている人だけが話す
+function barkNote(M,key,sub){const B=M.barks||{};if(!B[key]||(M.bkSaid||{})[key])return;const l=pickLine(B[key],M);if(!l)return;(M.bkSaid=M.bkSaid||{})[key]=1;
+  (M.notices=M.notices||[]).push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',text:l[1],side:'P',big:0,snd:'fu'});}
+function barkCut(M,key,sub){const B=M.barks||{};if(!B[key]||(M.bkSaid||{})[key])return null;const l=pickLine(B[key],M);if(!l)return null;(M.bkSaid=M.bkSaid||{})[key]=1;
+  return{mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P',snd:'fu'};}
+function pickLine(list,M){if(!list||!list.length)return null;const ok=list.filter(l=>!M||M.units.some(u=>u.mid===l[0]&&u.alive&&u.side==='P'));if(M&&!ok.length)return null;const a=M?ok:list;return a[Math.floor(Math.random()*a.length)];}
+// カットインの文字が帯からはみ出さないよう、長い台詞ほど字を小さくする（帯の高さに収まるまで1pxずつ）
+function cutFit(box){const mn=$('#ciMain'),sb=$('#ciSub'),tx=box.querySelector('.citxt'),band=box.querySelector('.ciband');if(!mn||!tx||!band)return;
+  mn.style.fontSize='';sb.style.fontSize='';const H=band.clientHeight-14;let fs=parseFloat(getComputedStyle(mn).fontSize)||19,n=0;
+  while(tx.scrollHeight>H&&fs>12&&n++<40){fs-=1;mn.style.fontSize=fs+'px';}
+  if(tx.scrollHeight>H)sb.style.fontSize='10px';}
 function playCuts(list,done){
   if(!list||!list.length){done&&done();return;}
   const box=$('#cutin'),c=list[0],dur=(c.demon?FXC.cut.demon||900:0)+Math.min(FXC.cut.max,FXC.cut.base+String(c.main||'').length*FXC.cut.perChar)*(ui.speed>1?FXC.cut.fast:1);
   const im=PORT[c.mid];$('#ciImg').src=im||'';$('#ciImg').hidden=!im;const im2=c.mid2&&(PORT[c.mid2]||'');$('#ciImg2').src=im2||'';$('#ciImg2').hidden=!im2;
   $('#ciSub').textContent=`${c.name}　${c.sub||''}`;$('#ciMain').textContent=c.main;
   box.className='cutin '+(c.side==='P'?'own':c.side==='B'?'brk':'foe')+(c.big?' big':'')+(c.demon?' demon':'')+(c.mid2?' duo':'');box.style.setProperty('--dc',c.demon?`rgb(${c.demon.col})`:'');box.hidden=false;
+  cutFit(box);
   if(c.demon&&c.at)try{demonRiseFx(c.at[0],c.at[1],c.demon);}catch(e){}
   void box.offsetWidth;box.classList.add('on');if(c.snd)sfx(c.snd);if(c.big)fxFlash(true);
   let fin=false;const next=()=>{if(fin)return;fin=true;box.classList.remove('on');box.classList.add('off');setTimeout(()=>{box.hidden=true;box.classList.remove('off');playCuts(list.slice(1),done);},160);};
@@ -4162,13 +4176,13 @@ function renderOffice(){
     $('#oTitle').textContent='キャラクター';
     const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.filter(c=>c.lost);
     B.innerHTML=`<div class="card"><p class="note">キャラクターはこの端末に保存されます。シナリオで倒れたキャラはロストし、ここに記録だけが残ります。</p>
-      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button><button type="button" class="btn" id="oRand">おまかせで作る</button></div></div>
+      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button></div></div>
       ${alive.map(c=>`<button type="button" class="card cbtn" data-id="${c.id}">${charCard(c)}</button>`).join('')||'<p class="note">まだ誰もいません。</p>'}
       ${lost.length?`<details class="card"><summary>ロストしたキャラクター（${lost.length}人）</summary>${lost.map(c=>`<p class="note">${esc(c.name)}（${AFF[c.aff]?AFF[c.aff].n:''}）— ${esc(c.lostIn||'')}で倒れた。出撃${c.runs||0}回・成功${c.clears||0}回</p>`).join('')}</details>`:''}`;
     Fo.innerHTML='<button type="button" class="btn grow" id="oHome">ホームへ</button>';
     $('#oHome').onclick=()=>{show('home');initHub();};
     $('#oNew').onclick=()=>{OF={mode:'new',c:newChar('kyuka',PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]),msg:''};renderOffice();};
-    $('#oRand').onclick=()=>{const c=randomChar(),r=putChar(c);OF.msg=r==='full'?FULLMSG:`${c.name}（${AFF[c.aff].n}）を作りました`;renderOffice();};
+
     for(const b of B.querySelectorAll('.cbtn'))b.onclick=()=>{const c=chars().find(x=>x.id===b.dataset.id);OF={mode:'view',c:JSON.parse(JSON.stringify(c)),msg:''};renderOffice();};
     return;}
   const c=OF.c,isNew=OF.mode==='new',a=AFF[c.aff];
@@ -7687,6 +7701,8 @@ function scnOutcome(M,R){
 // 戦闘が終わったら：チュートリアルは物語に戻る（ロストなし）。本戦は結果を覚えて結末の場面へ
 function scnBattleEnd(){
   stopTimer();const M=G.M,R=G.scn,o=scnOutcome(M,R);
+  const c=o.win&&!M.tutorial&&barkCut(M,'win','勝った');if(c){c.snd='ult';playCuts([c],()=>scnBattleEnd2(M,R,o));return;}scnBattleEnd2(M,R,o);}
+function scnBattleEnd2(M,R,o){
   R.inBattle=0;
   {const pc=M.units.find(u=>u.mid===R.pcMid);if(pc){R.kari=(R.kari||0)+(pc.kariGain||0);if(pc.fumiDone)R.fumiUsed=1;}}
   if(M.tutorial){R.lastWin=o.win;R.q=scnDef().script[R.next].slice();R.sec=R.next;saveScn('story');G.M=null;show('story');storyRun();return;}
@@ -8430,7 +8446,7 @@ Object.assign(CAST,{
   lis:{n:'リスター',img:f=>`images/lis_${f||'n'}.webp`},
   ann:{n:'アネット',img:f=>`images/ann_${f||'n'}.webp`},
   ryoshi:{n:'老漁師',img:()=>'images/npc_ryoshi.webp'},
-  funa:{n:'船幽霊',img:()=>'images/kai_kage.webp'},
+  funa:{n:'船幽霊',img:()=>'images/yk_kage.webp'},
   umibozu:{n:'海坊主',img:()=>umibozuSvg()},
 });
 Object.assign(MEM,{
@@ -8513,7 +8529,7 @@ SCENARIOS.push({
     pre:{map:'misaki',size:13,weather:'storm',turns:7,tide:{first:2,every:1,per:1},
       teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa','kai_funa']},names:{pc:'あなたとブリジット',kai:'船幽霊'},
       zones:{pc:[.25,.72,.75,.95],kai:[.1,0,.9,.22]},
-      barks:{start:[['npc_bri','誰か知らんけど、邪魔せんといて']],allyDown:{npc_bri:'うちが……灯を……'}},
+      barks:{start:[['npc_bri','誰か知らんけど、邪魔せんといて']],hurt:{npc_bri:'平気じゃ。慣れとる'},win:[['npc_bri','……ふん']],allyDown:{npc_bri:'うちが……灯を……'}},
       tips:{2:['npc_bri','白う泡立っとるとこ、次に沈むけ。立っとったら流されるよ','tide']}},
     main:{map:'teibo',size:17,weather:'storm',turns:8,boss:'kai_umibozu',tide:R=>({first:1,every:1,per:1,ahead:!!R.tideOk}),
       teams:{pc:'PC',kai:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa']},
@@ -8750,14 +8766,14 @@ SCENARIOS.push({
     pre:{map:'arcade',size:13,weather:'storm',turns:7,bound:R=>({exit:{x:6,y:0},need:2,step:1,show:true}),
       teams:{pc:'PC',ann:['kai_kaeri','kai_kaeri','kai_kaeri','tw_okami','tw_a','tw_b']},names:{pc:'あなたとブリジット・ツバサ',ann:'帰り人と町の人'},
       zones:{pc:[.25,.78,.75,1],ann:[.2,.4,.8,.62]},
-      barks:{start:[['npc_bri','女将さん！　うちじゃ、ブリジットじゃ！']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん'}},
+      barks:{start:[['npc_bri','女将さん！　うちじゃ、ブリジットじゃ！']],cut:[['npc_bri','よし。座っとって、女将さん']],win:[['npc_tsu','怪我はないな']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん'}},
       tips:{1:['npc_tsu','女将さんを殴るな。糸の先を切れ','bound']}},
     main:{map:'ichiba',size:17,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,bound:R=>({exit:{x:8,y:2},need:3,show:!!R.cho}),
       teams:{pc:'PC+',ann:['kou_ann','kai_kaeri','kai_kaeri','kai_kaeri','kai_kaeri','kai_kaeri','tw_okami','tw_sengu','tw_a','tw_b','tw_c'],sea:['kai_umibozu','kai_funa','kai_funa']},
       names:{pc:'あなたとブリジット・ツバサ・リスター',ann:'アネットと結ばれた町の人',sea:'海坊主と船幽霊'},
       zones:{pc:[.2,.8,.8,.96],ann:[.15,.45,.85,.7],sea:[.2,0,.8,.1],def:[0,0,1,1]},
       cover:{'npc_bri>pc':'よそもんでも、うちの町の客じゃけ','npc_tsu>pc':'下がってろ'},
-      barks:{start:[['npc_tsu','町の人には手を出すな。糸の先を切れ']],
+      barks:{start:[['npc_tsu','町の人には手を出すな。糸の先を切れ']],cut:[['npc_bri','座っとって。すぐ済むけ']],hurt:{'npc_narumi>foe':'手加減なんか、してねえよ'},
         bossDown:[['npc_bri','行った……']],
         pcDown:[['npc_bri','ちょっと、寝とる場合じゃないよ！'],['npc_tsu','起きろ']],
         allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……合いませんな',npc_narumi:'くそ……'}}},
@@ -8968,7 +8984,7 @@ SCENARIOS.push({
     pre:{map:'kirium',size:13,weather:'storm',turns:7,protect:'npc_ryoshi',
       teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa','kai_funa']},names:{pc:'あなたたちと老漁師の船',kai:'船幽霊'},
       zones:{pc:[.38,.38,.62,.62],kai:[0,0,1,.2]},
-      barks:{start:[['npc_bri','船べりに、手をかけさせんで！'],['npc_tsu','船を背にしろ'],['npc_lis','船は、借り物ですでな。傷物にはできません']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}},
+      barks:{start:[['npc_bri','船べりに、手をかけさせんで！'],['npc_tsu','船を背にしろ'],['npc_lis','船は、借り物ですでな。傷物にはできません']],firstAtk:{npc_bri:'燃えなさい'},win:[['npc_bri','ほら、片づいた']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}},
       tips:{}},
     main:{map:'higata',size:17,weather:'storm',turns:8,boss:'kai_umibozu',bossEnd:1,bell:R=>({show:!!R.kaneOk}),
       teams:{pc:'PC',sea:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa','kai_musuko','kai_tsuna','kai_tsuna','kai_tsuna','kai_onibi']},
@@ -8976,7 +8992,7 @@ SCENARIOS.push({
       zones:{pc:[.2,.78,.8,.96],sea:[.1,.12,.9,.35],def:[0,0,1,1]},
       tips:{1:['npc_bri','その鐘、鳴らさんで！','bell']},
       cover:{'npc_bri>pc':'よそもんに、怪我させられん','npc_tsu>pc':'下がってろ'},
-      barks:{start:[['npc_tsu','綱を切れ。鐘を黙らせる'],['npc_lis','綱を三本。勘定は簡単ですな']],
+      barks:{start:[['npc_tsu','綱を切れ。鐘を黙らせる'],['npc_lis','綱を三本。勘定は簡単ですな']],rope:[['npc_lis','一本。残りは二本ですな']],
         bossPhase:[['npc_bri','また来る。泥の下から']],
         pcDown:[['npc_bri','起きて！'],['npc_tsu','起きろ']],
         allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……合いませんな'}}},
@@ -9129,7 +9145,7 @@ SCENARIOS.push({
     pre:{map:'saka',size:13,weather:'storm',turns:7,bound:R=>({exit:{x:6,y:0},need:2,step:1,show:true}),
       teams:{pc:'PC',ann:['kai_kaeri','kai_kaeri','kai_kaeri','tw_okami','tw_a','tw_b']},names:{pc:'あなたとブリジットたち',ann:'帰り人と町の人'},
       zones:{pc:[.25,0,.75,.3],ann:[.2,.62,.8,.92]},
-      barks:{start:[['npc_tsu','糸の先だ。町の人は殴るな'],['npc_bri','皆さん、戻ってください。ここは、危ないです']],allyDown:{npc_bri:'灯が……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}}},
+      barks:{start:[['npc_tsu','糸の先だ。町の人は殴るな'],['npc_bri','皆さん、戻ってください。ここは、危ないです']],cut:[['npc_lis','一本、勘定から外れましたな']],win:[['npc_tsu','次が本番だ']],allyDown:{npc_bri:'灯が……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}}},
     main:{map:'todai',size:17,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,holdWin:1,
       lantern:{at:[.5,.5],by:'ann',go:['ann','sea'],hp:6,hitLine:'灯の色、少しずつ変わっていきますね',breakLine:'今宵より、よく灯ります'},
       light:R=>({ahead:!!R.mawari}),
@@ -9138,7 +9154,7 @@ SCENARIOS.push({
       zones:{pc:[.3,.48,.7,.68],ann:[.2,.8,.8,1],sea:[.1,0,.9,.15],def:[0,0,1,1]},
       tips:{1:['npc_bri','照らします。その間に！','light']},
       cover:{'npc_bri>pc':'よそもんでも、もう、うちの客じゃけ','npc_tsu>pc':'下がってろ'},
-      barks:{start:[['npc_tsu','灯の前は、通すな'],['npc_narumi','……悪い。まだ、こっち側だ']],
+      barks:{start:[['npc_tsu','灯の前は、通すな'],['npc_narumi','……悪い。まだ、こっち側だ']],lanternLow:[['npc_bri','まだじゃ。まだ、消さん']],
         pcDown:[['npc_bri','起きて！'],['npc_tsu','起きろ']],
         allyDown:{npc_bri:'灯が……',npc_tsu:'……すまん',npc_lis:'帳尻が……合いませんな',npc_narumi:'くそ……'}}},
   },
