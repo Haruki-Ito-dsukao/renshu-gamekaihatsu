@@ -1523,7 +1523,7 @@ function makeUnit(mid,side,n,uid,help,slots){
   const u={uid,mid,side,name:d[0],s:d[1],n,help:!!help,src:d[6],tsrc:d[7],ap,tr,atk,def,eva,sup,tec,
     slots:sl,sk:d[5].slice(),maxhp:Math.round(15+tr*.5),x:0,y:0,f:side==='P'?0:4,f2:side==='P'?0:4,path:[],alive:true,
     cur:ap,wear:0,evaB:0,chamOff:false,engaged:0,main:null,sub:null,chase:null,point:null,escort:null,decoy:0,dmPlan:[],webT:0,learn:null,ghNow:null,mark:null};
-  u.ap0=ap;u.sk0=d[5].slice();u.hp=u.maxhp;setAP(u);defaultActive(u);return u;
+  u.ap0=ap;u.sk0=d[5].slice();u.hp=u.maxhp;setAP(u);defaultActive(u);if(typeof NPC_ULT!=='undefined')npcUlt(u);return u;
 }
 function roleOf(u){
   const ks=ALL(u).map(t=>TRIG[t].k);
@@ -1857,12 +1857,13 @@ function aiStance(M,side,onlyUid){
   for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
     const r=roleOf(u),hp=u.hp/u.maxhp;
     u.stance=hp<.35?'eva':(r==='A'&&hp>.5)?'atk':'grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='eva';
-    u.ultOn=ultReady(u);
+    u.ultOn=ultReady(u);if(u.ultOn)u.ultAi=M.turn;
     if(u.ultOn){const ut=ultType(u),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);// 発動の切り札は、効く場面でだけ使う
       if(ut==='saiki')u.ultOn=near&&u.hp<u.maxhp*.6;
       if(ut==='kengen'||ut==='honrai')u.ultOn=near;
       if(ut==='shugo')u.ultOn=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=ULTX.shugoR&&o.hp<o.maxhp*.6)||(near&&u.hp<u.maxhp*.5);
-      if(ut==='sousha'&&u.ultW==='makikomi')u.ultOn=!M.units.some(o=>o.alive&&o!==u&&o.side===u.side&&dist(o,u)<=6);}}}
+      if(ut==='sousha'&&u.ultW==='makikomi'){const R=ULTT.sousha.area+(u.ultS==='hirogari'?1:0)+.5,al=M.units.filter(o=>o.alive&&o!==u&&o.side===u.side&&!o.noTgt&&dist(o,u)<=R),fo=M.units.filter(o=>o.alive&&o.side!==u.side&&!o.noTgt&&!o.ward&&dist(o,u)<=R);// 巻き込み：味方より敵が多く、巻きこむ味方が弱っていないときだけ
+        u.ultOn=fo.length>=2&&fo.length>al.length&&al.every(o=>o.hp>o.maxhp*.5&&!o.ward&&!String(o.mid).startsWith('c_'));}}}}
 // 切り札：覚悟ゲージ（0〜100）が満ちると撃てる（撃つと0に戻る）
 const KGX={deal:3,take:4,allyDown:40,low:30,foeMul:.5};// 自分の陣営以外は覚悟が溜まりにくい
 const kgAdd=(u,v)=>{u.kg=Math.min(typeof ultNeed==='function'?ultNeed(u):100,(u.kg||0)+v*(u.side==='P'?1:KGX.foeMul)*(u.kgMul||1)*(1+(String(u.mid).startsWith('c_')?(u.sup||0)*JINX.kg:0)));};
@@ -1893,6 +1894,26 @@ const ULTW={
   fuantei:{n:'不確か',d:'必中でなくなる（命中+20だけ）',for:['ichigeki','tooate']},
   makikomi:{n:'巻き込み',d:'範囲の味方にも当たる',for:['sousha']},
 };
+// 名前のあるNPCの切り札（2026-12-03 作者が決定。docs/プロット/10_NPCの切り札.md）。line＝カットインの一言、foe＝敵の側にいるときの一言
+const NPC_ULT={
+  npc_narumi:{t:'ichigeki',s:'juugeki',w:'handou',n:'燈斬り',line:'黙って見てろ',foe:'悪いな'},
+  npc_yoimiya:{t:'tooate',s:'fuuji',w:'tame',n:'宵の雨',line:'雨の日は、古い傷が痛む'},
+  npc_suzu:{t:'sousha',s:'hayauchi',w:'makikomi',n:'つむじ猫',line:'にゃは、まとめていくよ'},
+  tai_washio:{t:'tooate',s:'haga',w:'tame',n:'鷲の目',line:'動くな。外す'},
+  npc_shirasagi:{t:'shugo',s:'juugeki',w:'daisho',n:'白羽の結',line:'今度は、絶対に'},
+  npc_yukino:{t:'sousha',s:'fuuji',w:'makikomi',n:'風花',line:'……さむいよ'},
+  npc_genzo:{t:'saiki',s:'juugeki',w:'handou',n:'年寄りの冷や水',line:'まだ、若いもんには負けん'},
+  tai_nanase:{t:'tooate',s:'fuuji',w:'fuantei',n:'白紙',line:'本日の記録を、消去します'},
+  npc_kusakabe:{t:'ichigeki',s:'hayauchi',w:'fuantei',n:'特ダネ',line:'裏は取った'},
+  npc_bri:{t:'sousha',s:'hirogari',w:'daisho',n:'墓灯',line:'灯れ'},
+  npc_tsu:{t:'ichigeki',s:'haga',w:'daisho',n:'骸の拳',line:'アンドラス'},
+  npc_lis:{t:'shugo',s:'nidome',w:'daisho',n:'帳尻',line:'勘定は、わたしが持ちましょう'},
+  kai_lily:{t:'sousha',s:'juugeki',w:'daisho',n:'黒百合の褥',line:'先生、見ていてください'},
+  kou_ann:{t:'tooate',s:'fuuji',w:'tame',n:'会いたいでしょう？',line:'会いたいでしょう？'},
+  kou_lauf:{t:'ichigeki',s:'juugeki',w:'handou',n:'星落とし',line:'あはは、いっくよー！'},
+};
+function npcUlt(u){const x=NPC_ULT[u.mid];if(!x)return;u.ultT=x.t;u.ultName=x.n;u.ultS=x.s;u.ultW=x.w;u.ultLine=x.line;u.ultLineFoe=x.foe||'';}
+const ultLine=(M,u)=>{const B=(M&&M.barks&&M.barks.ult)||{};return B[u.mid]||(u.side!=='P'&&u.ultLineFoe)||u.ultLine||'';};
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
 // 契約の相手：下位流派ごとの戦い方と、選べる立ち絵
 const KPS={
@@ -2115,6 +2136,7 @@ function stepTick(M){
   M_CUR=M;
   const ev=[],U=M.units.filter(u=>u.alive);
   if(M.guide&&!lampsOf(M))for(const u of U)if(u.guided)u.path=[];
+  for(const u of U)if(u.alive&&u.ultOn&&u.ultAi===M.turn&&u.ultW==='makikomi'&&U.some(o=>o.alive&&o!==u&&o.side===u.side&&!o.noTgt&&(String(o.mid).startsWith('c_')||o.ward||o.hp<=o.maxhp*.5)&&dist(o,u)<=ULTT.sousha.area+(u.ultS==='hirogari'?1:0)+1e-6&&los(M.map,u.x,u.y,o.x,o.y)))u.ultOn=false;// CPUが決めた巻き込みは、撃つ瞬間に範囲に作ったキャラ・守る相手・弱った味方がいれば見送る
   if(M.tick===0){for(const u of U)if(u.ultOn&&ultReady(u)&&u.ultW==='tame'){u.path=[];u.chase=null;}useSkillsAtStart(M,ev);for(const u of U){u.apT=u.cur;u.mvPlan=pathCost(M,u);u.mvSpent=0;}}
   const clk=M.turn*TICKS+M.tick;
   for(const u of U){u.ghNow=null;u.decoyOn=!!u.decoy&&u.decoy>=clk+1;}
@@ -3408,7 +3430,7 @@ function cutsFrom(M,ev,phase){
   const out=[],B=M.barks||{};
   const vis=uid=>{const u=byId(M,uid);return u&&(u.side==='P'||(ui.vis&&ui.vis.vis.has(uid)));};
   for(const e of ev){
-    if(phase==='pre'&&e.k==='ult'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'切り札',main:e.n,side:u.side,big:1,snd:'ult'});}
+    if(phase==='pre'&&e.k==='ult'&&vis(e.uid)){const u=byId(M,e.uid);const ln=ultLine(M,u);out.push({mid:u.portMid||u.mid,name:u.name,sub:ln?`切り札「${e.n}」`:'切り札',main:ln||e.n,side:u.side,big:1,snd:'ult'});}
     if(phase!=='post')continue;
     if(e.k==='break'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'妖気の鎧が砕けた',main:'崩し！',side:'B',snd:'brk'});}
     if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar',demon:demonOf(u),at:[u.x,u.y]});}
