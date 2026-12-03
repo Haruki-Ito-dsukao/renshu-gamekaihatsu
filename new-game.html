@@ -234,6 +234,10 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .cutin.demon #ciImg{height:300px;width:170px;margin-top:70px;filter:drop-shadow(0 0 14px var(--dc))}
 .cutin.demon #ciMain{font-size:34px;color:var(--dc);text-shadow:0 0 12px var(--dc),0 2px 0 #000}
 .cutin.demon #ciSub{font-size:13px;color:#e8dcff;letter-spacing:.1em}
+#ciImg2{position:absolute;left:34px;bottom:-6px;height:190px;width:104px;object-fit:cover;object-position:top;transform:skewX(12deg);z-index:1;filter:drop-shadow(0 0 6px #000)}
+.cutin.duo #ciImg{margin-left:58px;width:150px}
+.cutin.demon.duo #ciSub{font-size:11px;letter-spacing:0}
+.cutin.demon.duo #ciMain{font-size:22px;line-height:1.4}
 @keyframes dmIn{from{background-color:rgba(255,255,255,.5)}to{background-color:transparent}}
 .tchip.ult[aria-pressed="true"]{background:var(--warn);border-color:var(--warn);color:var(--ink)}
 .tchip.ult:not(:disabled){box-shadow:0 0 0 2px rgba(255,210,74,.5)}
@@ -468,7 +472,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 <div id="goalCard" class="intro goalc" hidden></div>
 <div id="sceneCut" class="scut" hidden></div>
 <div id="intro" class="intro" hidden><div class="inband"><img id="inImg" alt=""><div class="intxt"><span class="inlabel">CHARACTER</span><b id="inName"></b><span id="inRuby"></span><span id="inAff"></span><span id="inMeta"></span><span id="inCatch"></span></div></div></div>
-<div id="cutin" class="cutin" hidden><div class="ciband"><img id="ciImg" alt=""><div class="citxt"><span id="ciSub"></span><b id="ciMain"></b></div></div></div>
+<div id="cutin" class="cutin" hidden><div class="ciband"><img id="ciImg2" alt="" hidden><img id="ciImg" alt=""><div class="citxt"><span id="ciSub"></span><b id="ciMain"></b></div></div></div>
 
 <div id="modal" class="modal" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="mRes">
   <div class="kicker" id="mKick"></div>
@@ -2377,6 +2381,36 @@ function lightSweep(M,ev){const L=M.light;if(!L)return;const cells=lightCells(M,
 const DEMONX={dmg:.3,r:1.5,first:2,every:3,everyPh:2,ai:14};
 const DEMON={kai_decarabia:{n:'デカラビア',title:'星の侯爵',by:'kou_lauf',col:'255,214,110',sigil:5,sk:'星降り',skLine:'流れ星、ぜんぶ落としちゃえ',cnt:2,first:1,every:2,everyPh:2}};
 function demonOf(u){return u&&DEMON[u.mid]||null;}
+/* ---- 契約者の口上（戦闘の始まりの顕現）。docs/プロット/11_戦闘の型と口上.md の3章 ----
+   形：口上（契約者、1〜2行）→ 契約者と悪魔のカットイン（悪魔の短い一言）→ 開戦の一言。
+   キーは「シナリオID:戦闘」。by＝契約者の駒（戦場にいるときだけ）、dm＝悪魔の駒（いれば、その足もとに印）、
+   d＝悪魔（KOJO_D のキー）、l＝口上、dl＝悪魔の一言、go＝開戦の一言、n＝名前の上書き、when＝出す条件。
+   口上をした契約者の barks.start は出さない（しゃべりすぎないように） */
+const KOJO_D={
+  decarabia:{n:'デカラビア',title:'星の侯爵',port:'kai_decarabia',col:'255,214,110',sigil:5},
+  bifrons:{n:'ビフロンス',title:'墓に火を灯す者',port:'kp_bifrons',col:'150,215,255',sigil:6},
+  astaroth:{n:'アスタロト',title:'過去を語る竜',port:'yk_astaroth',col:'255,150,205',sigil:6},
+  andras:{n:'アンドラス',title:'不和を撒く鴉',port:'kp_andras',col:'120,230,140',sigil:5},
+  zagan:{n:'ザガン',title:'値を変える者',port:'kp_zagan',col:'230,190,90',sigil:4}};
+const KOJO={
+  'dg3:main':[{by:'kou_lauf',dm:'kai_decarabia',d:'decarabia',l:['星、数えたことある？　ぼくはあるよ。ぜんぶ、ぼくの','おいで、デカラビア'],dl:'五つ数えろ。落ちるまでに',go:'いーち'}],
+  'dg4:main':[{by:'kou_lauf',dm:'kai_decarabia',d:'decarabia',l:['満月って、星が見えなくてつまんないね','だから、今夜はぜんぶ落とす。おいで'],dl:'帳面の残りは、三行だ',go:'知ってる。だから、ぜんぶ'}],
+  'sh1:main':[{by:'npc_bri',d:'bifrons',l:['迷うたもんは、うちが照らす','ビフロンス。灯を'],dl:'墓の数だけ、火を',go:'灯れ'}],
+  'sh2:main':[{by:'kou_ann',dm:'kou_ann',d:'astaroth',l:['会いたいでしょう？　わたしも、会いたいの','アスタロト。思い出させてあげて'],dl:'失くしたものの名を言え。言えぬなら、我が言う',go:'ね。会いたいでしょう？'},
+    {by:'npc_tsu',d:'andras',l:['取り立てなら、俺から取れ','アンドラス'],dl:'肩まで来たぞ',go:'まだ、腕は二本ある'}],
+  'sh3:main':[{by:'npc_lis',d:'zagan',l:['さて、お客さん。勘定の時間ですな','ザガン。帳場を'],dl:'手数料は、いつもどおり',go:'ええ。わたしの寿命から'}],
+  'sh4:main':[{by:'kou_ann',dm:'kou_ann',d:'astaroth',l:['灯は、帰り道になるの。先生が、そう言ったから'],dl:'その先生は、帰り道を照らしたことがあるのか',go:'始めましょう？'},
+    {by:'npc_bri',d:'bifrons',n:'凪',when:R=>R.bond>=BONDD.guard||!!lastOf(R,'sh3').nagi,l:['凪じゃ。うちの名前は','最後の一度じゃ、ビフロンス'],dl:'名を得た者に、我の火は要らぬはずだが',go:'それでも。照らして'},
+    {by:'npc_bri',d:'bifrons',when:R=>!(R.bond>=BONDD.guard||lastOf(R,'sh3').nagi),l:['灯は、うちが守ります'],dl:'よく燃える。昔の誰かのように',go:'灯れ'}]};
+// 第3話の乗っ取り（その場で）：ブリジットの口を借りたビフロンス
+const KOJO_BIF={d:'bifrons',l:['この灯は、よく燃えますね','町ひとつ、墓にするには足りるでしょう'],dl:'器の名は、聞かぬことにしている'};
+// 口上のカットインを並べる（u＝契約者の駒、side＝カットインの色、sub＝口上の小見出し）
+function kojoCuts(M,K,u,o){o=o||{};const D=KOJO_D[K.d],side=o.side||(u.side==='P'?'P':'E'),nm=o.name||K.n||u.name.split('（')[0],out=[];
+  K.l.forEach((t,i)=>out.push({mid:u.mid,name:nm,sub:i===K.l.length-1&&o.sub?o.sub:(o.voice||''),main:t,side}));
+  const dm=K.dm&&M.units.find(x=>x.mid===K.dm&&x.alive),at=dm||u;if(dm)dm.risen=1;
+  out.push({mid:D.port,mid2:u.mid,name:'悪魔　'+D.n,sub:`${D.title}／${nm}の契約悪魔`,main:K.dl,side,big:1,snd:'roar',demon:D,at:[at.x,at.y]});
+  if(K.go)out.push({mid:u.mid,name:nm,sub:'',main:K.go,side,big:1});
+  return out;}
 function demonCellsHit(M,x,y,side){for(const u of M.units){if(!u.alive||!u.dmCells||u.dmAt!==M.turn||u.side===side)continue;if(u.dmCells.some(c=>c[0]===x&&c[1]===y))return u;}return null;}
 function demonTick(M){for(const u of M.units){const D=demonOf(u);if(!D||!u.alive||u.pending)continue;if(u.dmAt==null)u.dmAt=D.first||DEMONX.first;if(u.dmAt!==M.turn||u.dmCells)continue;
   const foes=M.units.filter(o=>o.alive&&!o.pending&&!o.noTgt&&o.side!==u.side);if(!foes.length){u.dmAt=M.turn+1;continue;}
@@ -3465,9 +3499,9 @@ function pickLine(list,M){if(!list||!list.length)return null;const ok=list.filte
 function playCuts(list,done){
   if(!list||!list.length){done&&done();return;}
   const box=$('#cutin'),c=list[0],dur=(c.demon?FXC.cut.demon||900:0)+Math.min(FXC.cut.max,FXC.cut.base+String(c.main||'').length*FXC.cut.perChar)*(ui.speed>1?FXC.cut.fast:1);
-  const im=PORT[c.mid];$('#ciImg').src=im||'';$('#ciImg').hidden=!im;
+  const im=PORT[c.mid];$('#ciImg').src=im||'';$('#ciImg').hidden=!im;const im2=c.mid2&&(PORT[c.mid2]||'');$('#ciImg2').src=im2||'';$('#ciImg2').hidden=!im2;
   $('#ciSub').textContent=`${c.name}　${c.sub||''}`;$('#ciMain').textContent=c.main;
-  box.className='cutin '+(c.side==='P'?'own':c.side==='B'?'brk':'foe')+(c.big?' big':'')+(c.demon?' demon':'');box.style.setProperty('--dc',c.demon?`rgb(${c.demon.col})`:'');box.hidden=false;
+  box.className='cutin '+(c.side==='P'?'own':c.side==='B'?'brk':'foe')+(c.big?' big':'')+(c.demon?' demon':'')+(c.mid2?' duo':'');box.style.setProperty('--dc',c.demon?`rgb(${c.demon.col})`:'');box.hidden=false;
   if(c.demon&&c.at)try{demonRiseFx(c.at[0],c.at[1],c.demon);}catch(e){}
   void box.offsetWidth;box.classList.add('on');if(c.snd)sfx(c.snd);if(c.big)fxFlash(true);
   let fin=false;const next=()=>{if(fin)return;fin=true;box.classList.remove('on');box.classList.add('off');setTimeout(()=>{box.hidden=true;box.classList.remove('off');playCuts(list.slice(1),done);},160);};
@@ -4294,6 +4328,7 @@ const INTRO1={
   def:'宵宮に声をかけられ、手を貸すことになった。最初の仕事は、この男との夜回りだった。',
 };
 const SL=(w,f,t)=>({w,f,t});// 台詞（w=人物、f=表情、t=文。w が null ならナレーション）
+const VO=(n,t,p)=>({vn:n,t,vp:p});// 名前のない声（立ち絵なし・名前だけ出す。狐の侍女・女将の声・隊員など）
 const NR=t=>({t});
 const SCENARIOS=[{
   id:'ep1',arc:'灯籠編',n:'第1話　雨宮町の神隠し',type:'1本道',diff:'★☆☆',
@@ -4336,117 +4371,293 @@ const SCENARIOS=[{
       betrayLine:'悪い。灯を返すって、あの女が言ったんだ。あんたを、ここで止める'},
   },
   script:{
-    // 1. いきなり事件：雨の夜回り → 鎌鼬
-    s1:[{bg:'street rain'},
+    s1:[
+      {bg:'street rain'},
       NR('午前一時。雨宮町の路地には、街灯が三つおきにしか点いていない。'),
-      NR('濡れたアスファルトに、自販機の明かりだけが四角く落ちている。傘も差さずに歩く男が一人、その中を横切った。'),
-      SL('narumi','n','宵宮のおっさんの紹介だろ。鳴海だ。足手まといにはなるなよ'),
+      NR('自販機の明かりの中を、傘も差さずに男が一人、横切っていく。'),
+      SL('narumi','n','宵宮のおっさんの紹介だろ。鳴海だ'),
+      SL('narumi','closed','足手まといにはなるなよ'),
       {say:R=>INTRO1[R.aff]||INTRO1.def},
-      SL('narumi','closed','この町は境が薄い。雨の夜は、特にな。ろくなもんが出ねえ'),
-      NR('しばらく、二人分の足音だけが続いた。'),
-      SL('narumi','surp','止まれ'),
-      NR('電柱の陰で、雨粒が逆さに舞い上がった。風が渦を巻いて、獣の形を取る。前脚の先が、鎌のように光った。'),
-      SL('narumi','angry','鎌鼬だ。二匹か。ちょうどいい、あんたの腕を見せてもらう'),
-      {battle:'tut',next:'s2'}],
-    // 2. 戦いのあと：相棒の人柄
-    s2:[{bg:'street rain'},
-      {if:R=>R.lastWin===false,then:[NR('どうにか追い払った。脇腹が痛む。鳴海の肩を借りて、路地を抜けた。'),SL('narumi','trouble','無茶すんな。初日で死なれたら、所長になんて言やいいんだ')],
-        else:[NR('最後の一匹が、雨に溶けるように消えた。路地に、ただの風が戻ってくる。'),SL('narumi','n2','悪くねえ。所長が拾ってくるだけはあるな')]},
+      SL('narumi','n','行くぞ。夜回りだ'),
       {choice:[
-        {t:'黙ってうなずく',bond:1,then:[SL('narumi','n','愛想がねえのはお互い様か。嫌いじゃねえよ、そういうの')]},
-        {t:'鳴海の腕の傷を気にかける',bond:1,then:[SL('narumi','trouble','かすり傷だ。……まあ、礼は言っとく')]},
-        {t:'得意げに笑ってみせる',bond:0,then:[SL('narumi','angry','調子に乗んな。次は二匹じゃ済まねえぞ')]},
+        {t:'「傘は？」と聞く',then:[SL('narumi','n','差すと、刀が抜けねえ'),SL('narumi','closed','濡れんのは慣れてる')]},
+        {t:'黒い竹刀袋に目をやる',then:[SL('narumi','n','中身は竹刀じゃねえ。見りゃ分かるだろ'),SL('narumi','closed','重さでな')]},
+        {t:'黙って隣に並ぶ',then:[NR('鳴海は横目でこちらを見て、歩く速さを少しだけ落とした。')]},
+      ]},
+      SL('narumi','closed','この町は、境が薄い。雨の夜は、特にな'),
+      SL('narumi','n','ろくなもんが出ねえ。だから、こうして歩いてる'),
+      NR('川沿いの道。増水した川が、低い音を立てている。'),
+      NR('橋のたもとの祠で、ろうそくが一本だけ燃えていた。'),
+      SL('narumi','n','見ろ。この雨で、火がまっすぐ立ってる'),
+      SL('narumi','n','火が揺れてなきゃ、このへんは平気だ'),
+      SL('narumi','closed','揺れてたら、近くに何かいる。覚えとけ'),
+      {choice:[
+        {t:'「誰がろうそくを替えているんだ」と聞く',then:[SL('narumi','n','町の婆さんたちだ。毎晩な'),SL('narumi','closed','何のためか知ってる奴は、もうほとんどいねえけど')]},
+        {t:'黙って火を見る',then:[SL('narumi','closed','見とれてんじゃねえよ'),SL('narumi','n','まあ、きれいだけどな')]},
+      ]},
+      NR('次の角を曲がる。塀の上の空き缶が、風もないのにかたりと鳴った。'),
+      SL('narumi','surp','止まれ'),
+      SL('narumi','angry','火を見なくても分かる。いるぞ'),
+      NR('電柱の陰で、雨粒が逆さに舞い上がった。'),
+      NR('風が渦を巻いて、獣の形になる。前脚の先が、鎌のように光る。'),
+      SL('narumi','angry','鎌鼬だ。二匹か'),
+      SL('narumi','n','ちょうどいい。あんたの腕、見せてもらう'),
+      {battle:'tut',next:'s2'}],
+    s2:[
+      {bg:'street rain'},
+      {if:R=>R.lastWin===false,then:[
+      NR('どうにか追い払った。脇腹が、焼けるように痛む。'),
+      SL('narumi','trouble','肩貸せ。いや、逆か。俺が貸す'),
+      SL('narumi','trouble','無茶すんな。初日で死なれたら、所長になんて言やいいんだ')],else:[
+      NR('最後の一匹が、雨に溶けて消えた。'),
+      SL('narumi','n2','悪くねえ。所長が拾ってくるだけはあるな'),
+      SL('narumi','closed','袖、持ってかれた。安くねえんだぞ、これ')]},
+      {choice:[
+        {t:'黙ってうなずく',bond:1,then:[SL('narumi','n','愛想がねえのはお互い様か'),SL('narumi','n2','嫌いじゃねえよ、そういうの')]},
+        {t:'鳴海の腕の傷を気にかける',bond:1,then:[SL('narumi','trouble','かすり傷だ。舐めときゃ治る'),NR('鳴海は裂けた袖を引っぱって、傷を隠した。'),SL('narumi','closed','まあ、礼は言っとく')]},
+        {t:'得意げに笑ってみせる',then:[SL('narumi','angry','調子に乗んな'),SL('narumi','closed','次は二匹じゃ済まねえぞ')]},
       ]},
       NR('鳴海の上着のポケットで、携帯が震えた。'),
-      SL('narumi','open','母さん？　こんな時間に、どうし――'),
-      NR('鳴海の足が止まった。'),
+      SL('narumi','n','こんな時間に、誰だよ'),
+      SL('narumi','open','母さん？　どうし――'),
       SL('narumi','surp','灯が、帰ってない？'),
-      NR('電話を切ったあとも、鳴海はしばらく画面を見つめていた。雨が、その手の甲を叩いている。'),
-      SL('narumi','down','妹だ。中二の。……今夜で、三人目の神隠しだ'),
-      {go:'s3'}],
-    // 3. 事務所：世界の説明と、相棒の焦り
-    s3:[{bg:'office'},
-      NR('宵宮調査事務所は、古い雑居ビルの三階にある。'),
-      NR('灯りはデスクランプがひとつだけ。古い扇風機が、首を振るたびにきしんでいる。'),
-      SL('yoimiya','closed','話は聞いたよ。まずは座りなさい。衛、君もだ'),
-      NR('鳴海は座らなかった。宵宮は小さく息をついて、窓の外の雨に目をやった。'),
-      SL('yoimiya','n','この町には、この世と異界とを隔てる「境」がある。昔から、町のあちこちに灯籠を置いて、栓をしてきた'),
+      SL('narumi','angry','塾は？　友達のとこは？　電話した？'),
+      SL('narumi','angry','分かった。分かったから。俺が探す'),
+      NR('電話を切っても、鳴海は画面から目を離さない。雨が、その手の甲を叩いている。'),
       {choice:[
-        {t:'「その灯籠が、どうしたんです」と聞く',then:[SL('yoimiya','n','ここ数か月で、それが一つずつ壊されている')]},
-        {t:'黙って続きを待つ',then:[NR('宵宮は、机の上で指を一本ずつ折った。一つ、二つ。'),SL('yoimiya','n','ここ数か月で、灯籠が一つずつ壊されている')]},
+        {t:'「灯？」と聞く',then:[SL('narumi','down','妹だ。中二の')]},
+        {t:'黙って待つ',bond:1,then:[SL('narumi','down','悪い。妹だ。中二の')]},
       ]},
-      SL('yoimiya','down','壊されるたびに、人が消える。今夜で三人目だ'),
+      SL('narumi','closed','今月に入って、この町で子どもが二人消えてる'),
+      SL('narumi','closed','今夜で、三人目だ'),
+      SL('narumi','angry','所長んとこ行く。あのおっさんなら、何か知ってる'),
+      {choice:[
+        {t:'「一緒に行く」と言う',then:[SL('narumi','closed','勝手にしろ')]},
+        {t:'黙ってついていく',bond:1,then:[NR('鳴海は振り返らない。けれど曲がり角のたびに、こちらがいるかを確かめていた。')]},
+      ]},
+      NR('歩きながら、鳴海はもう一度電話をかけた。呼び出し音だけが、雨の中で鳴り続ける。'),
+      SL('narumi','closed','あいつ、九時には寝るんだ。携帯も、枕元に置いて'),
+      SL('narumi','angry','出ねえってことは'),
+      SL('narumi','closed','いや。考えんのは、あとだ'),
+      NR('遠くで、踏切の警報機が鳴りはじめた。'),
+      SL('narumi','surp','聞こえたか、今の'),
+      SL('narumi','closed','終電、とっくに終わってんだよ。遮断機も、下りてねえ'),
+      SL('narumi','angry','いい。急ぐぞ'),
+      NR('駅前の古い雑居ビル。三階の窓にだけ、小さな灯りがついていた。'),
+      {go:'s3'}],
+    s3:[
+      {bg:'office'},
+      NR('灯りはデスクランプがひとつだけ。古い扇風機が、首を振るたびにきしむ。'),
+      NR('机の向こうで、白髪まじりの男が湯呑みを置いた。'),
+      SL('yoimiya','closed','話は、お母さんから聞いたよ。まずは座りなさい'),
+      SL('yoimiya','n','衛、君もだ'),
+      SL('narumi','angry','座ってる場合かよ'),
+      SL('yoimiya','n','そうだね。じゃあ、立ったまま聞きなさい'),
+      SL('yoimiya','n','新しい人に、まず話しておくことがある'),
+      SL('yoimiya','n','この町には、この世と向こうとを隔てる『境』がある。薄い紙のようなものだと思ってくれればいい'),
+      {choice:[
+        {t:'「向こう、というのは」と聞く',then:[SL('yoimiya','n','怪異の棲むところだよ。今夜、君たちが斬ったものの、ふるさとだ')]},
+        {t:'黙って続きを待つ',then:[SL('yoimiya','smirk','聞き上手だね。年寄りは、つけ上がるよ')]},
+      ]},
+      SL('yoimiya','n','昔の人は、町のあちこちに灯籠を置いて、紙の破れ目に栓をした'),
+      SL('yoimiya','down','ここ数か月で、その灯籠が一つずつ壊されている'),
+      {choice:[
+        {t:'「壊されると、どうなるんです」と聞く',then:[SL('yoimiya','down','栓が抜ける。向こうのものが、こちらへ手を伸ばしてくる'),SL('yoimiya','down','それで、子どもが消える')]},
+        {t:'「誰が壊しているんです」と聞く',then:[SL('yoimiya','closed','それが分かれば、苦労はしないんだがね'),SL('yoimiya','down','分かっているのは、壊されるたびに子どもが消える、ということだけだ')]},
+      ]},
       NR('棚の上で、猫が大きく欠伸をした。尻尾が、二本ある。'),
-      SL('suzu','smug','にゃは。三つ目の灯籠は、高台の古い神社。消えた子たちの匂いも、そっちへ続いてたよ'),
-      NR('猫の姿が揺らいで、着物の娘が棚の上に腰かけていた。この事務所の情報屋、猫又のすずだ。'),
-      SL('suzu','n','それと、もうひとつ。黒い花みたいな、甘い匂いがした。弱ってる人間が、ふらっと寄っていきそうな匂い'),
-      {if:R=>R.aff==='keiyaku',then:[SL('suzu','smug','あんたも、ちょっと面白い匂いがするねえ。誰と、何を約束したんだい？'),NR('金色の目が、こちらを見ていた。契約のことは、誰にも話していない。'),SL('suzu','closed','ま、いいや。黙っといてあげる。魚、もう一匹ね')]},
-      SL('yoimiya','firm','対策室も動いている。あそこは怪異ごと、見た人間まで消す連中だ'),
+      SL('suzu','smug','にゃは。おじさんの話、長いんだよねえ'),
+      NR('猫の輪郭が湯気のように揺らいで、着物の娘が棚の上に腰かけていた。'),
+      SL('suzu','n','はじめまして。ここの情報屋。払いは、魚でいいよ'),
+      SL('suzu','n','で、本題。三つ目の灯籠は、高台の古い神社'),
+      SL('suzu','n','消えた子たちの匂いも、そっちへ続いてたよ'),
+      SL('narumi','angry','灯もか'),
+      SL('suzu','n','たぶんね。甘いお菓子の匂いが、一つ増えてた'),
+      SL('narumi','down','飴だ。あいつ、いつも持ってる'),
+      SL('suzu','closed','それと、もうひとつ'),
+      SL('suzu','closed','黒い花みたいな、甘い匂いがした。弱ってる人間が、ふらっと寄っていきそうな匂い'),
+      SL('yoimiya','closed','黒い、花'),
+      SL('suzu','closed','所長？'),
+      SL('yoimiya','n','いや。続けて'),
+      {if:R=>R.aff==='keiyaku',then:[
+      SL('suzu','smug','あんたも、ちょっと面白い匂いがするねえ。誰と、何を約束したんだい？'),
+      NR('契約のことは、誰にも話していない。'),
+      SL('suzu','closed','ま、いいや。黙っといてあげる。魚、もう一匹ね')]},
+      SL('yoimiya','firm','対策室も動いている。国の、怪異を片づける部署だ'),
+      SL('yoimiya','firm','あそこは怪異ごと、見た人間まで消す'),
       SL('narumi','angry','関係ねえ。俺は行く。今すぐだ'),
       SL('yoimiya','down','衛。十年前のことを、まだ――'),
       SL('narumi','angry','その話はいい！'),
-      NR('扇風機のきしむ音だけが、しばらく部屋に残った。'),
+      NR('扇風機のきしむ音だけが、部屋に残った。'),
       SL('narumi','closed','灯は、俺が連れて帰る'),
       {choice:[
-        {t:'鳴海を止める',bond:-1,then:[SL('narumi','angry','止めんな。あんたに何が分かる'),SL('yoimiya','n','冷静な目が要る。頼むよ')]},
-        {t:'一緒に行くと告げる',bond:1,then:[SL('narumi','surp','……は？'),SL('narumi','closed','勝手にしろ。足、引っ張んなよ'),SL('suzu','smug','ほんと、素直じゃないねえ')]},
-        {t:'黙って立ち上がる',bond:0,then:[SL('yoimiya','smirk','決まりだね。二人とも、気をつけて')]},
+        {t:'鳴海を止める',then:[SL('narumi','angry','止めんな。あんたに何が分かる'),SL('yoimiya','n','いや、止めるのは無理だよ。だから、冷静な目が要る'),SL('yoimiya','n','頼むよ')]},
+        {t:'一緒に行くと告げる',bond:1,then:[SL('narumi','surp','は？'),SL('narumi','closed','勝手にしろ。足、引っ張んなよ'),SL('suzu','smug','ほんと、素直じゃないねえ')]},
+        {t:'黙って立ち上がる',then:[SL('yoimiya','smirk','決まりだね'),SL('yoimiya','n','二人とも、気をつけて')]},
       ]},
       {go:'inv'}],
-    // 3.5 調査パート：手がかりを開ける
-    inv:[{bg:'office'},
-      NR('鳴海が濡れた上着を羽織り直す。宵宮は壁の時計を見て、首を振った。'),
-      SL('yoimiya','n','神社へ上がるのは、夜が更けてからにしよう。それまでに、気になることがあれば当たっておくといい'),
-      {ho:'hub',turns:3,next:'s4'}],
-    // 4. 神社への道：相棒の過去。絆が深ければ、隠していたことを打ち明ける
-    s4:[{bg:'street rain'},
-      NR('高台へ続く石段は、百段を超える。雨に濡れた苔で、足もとが滑った。'),
-      NR('半分ほど上ったところで、前を行く鳴海が口を開いた。'),
-      SL('narumi','down','灯は、怖がりなんだ。暗いところに一人で置いとくと、泣く'),
-      SL('narumi','closed','十年前もそうだった。目の前で、ダチの弟が消えた。俺は、突っ立ってただけだ'),
+    inv:[
+      {bg:'office'},
+      SL('yoimiya','n','ただ、神社へ上がるのは、雨が弱まってからにしよう'),
+      SL('yoimiya','n','あの石段で足を滑らせたら、元も子もない'),
+      SL('yoimiya','n','それまでに、気になることがあれば当たっておくといい'),
+      SL('narumi','angry','待ってられるかよ'),
+      SL('suzu','n','待つんじゃなくて、備えるの。あんたの妹のためにさ'),
+      NR('鳴海は舌打ちをして、ドアの横の壁に背中をつけた。'),
+      NR('すずが棚から降りてきて、こちらの隣の椅子の背に腰かける。'),
+      SL('suzu','n','衛のこと、ちょっとだけ教えとくね'),
+      SL('suzu','n','鳴海の家は、古い退魔の家。衛は、そこの次男坊'),
+      SL('suzu','closed','十年前のことがあってから、家を飛び出して、ここに入り浸ってる'),
       {choice:[
-        {t:'足を止めて、話を聞く',bond:1,then:[SL('narumi','n2','悪い。こんな話、するつもりじゃなかった'),SL('narumi','n','でも、あんたには話しといてよかったのかもな')]},
-        {t:'先を急ごうと促す',bond:0,then:[SL('narumi','closed','ああ。今は灯だ')]},
+        {t:'「十年前に、何があった」と聞く',then:[SL('suzu','closed','それは、本人から聞きな'),SL('suzu','smug','あたしがしゃべったって知れたら、魚の骨しかもらえなくなる')]},
+        {t:'「どうして自分に話す」と聞く',then:[SL('suzu','n','今夜、衛の隣にいるのは、あんただから'),SL('suzu','smug','頼んだよ。口は悪いけど、根は、まあ、口ほどは悪くない')]},
       ]},
-      {if:R=>R.confessed,then:[SL('narumi','n','さっきは、聞いてくれて助かった。行こう'),NR('鳴海の足取りが、少しだけ軽くなった。')],
-        else:[{if:R=>R.bond<=BOND.betray,then:[NR('鳴海は何か言いかけて、やめた。ポケットの中で、携帯の画面が光っている。')],else:[NR('鳴海は前だけを見て、黙って石段を上っていく。')]}]},
+      NR('ドアの横で、鳴海が携帯を取り出して、すぐにしまった。'),
+      SL('suzu','closed','今の、見た？'),
+      SL('suzu','n','なんでもない。行っといで'),
+      {ho:'hub',turns:3,next:'s4'}],
+    s4:[
+      {bg:'street rain'},
+      NR('雨は、細くなっていた。'),
+      NR('高台へ続く石段は百段を超える。濡れた苔で、足もとが滑る。'),
+      SL('narumi','n','足もと気をつけろ。ここで転ぶと、下まで止まらねえ'),
+      SL('narumi','closed','ガキのころ、一回やった。灯に笑われた'),
+      SL('narumi','down','灯は、怖がりなんだ'),
+      SL('narumi','down','暗いところに一人で置いとくと、泣く。いまも、たぶん泣いてる'),
+      {choice:[
+        {t:'「急ごう」と言う',then:[SL('narumi','closed','ああ')]},
+        {t:'「泣いてても、待ってる」と言う',bond:1,then:[SL('narumi','surp','そうだな'),SL('narumi','n','あいつ、待つのだけは得意だ')]},
+      ]},
+      SL('narumi','closed','十年前も、こんな雨だった'),
+      SL('narumi','closed','目の前で、ダチの弟が消えた。俺は、突っ立ってただけだ'),
+      {choice:[
+        {t:'足を止めて、話を聞く',bond:1,then:[NR('鳴海も、足を止めた。'),SL('narumi','n2','悪い。こんな話、するつもりじゃなかった'),SL('narumi','n','でも、あんたには話しといてよかったのかもな')]},
+        {t:'先を急ごうと促す',then:[SL('narumi','closed','ああ。今は灯だ')]},
+      ]},
+      NR('石段の脇に、首から上のない石仏が一つ。切り口は、苔に覆われている。'),
+      SL('narumi','n','そいつの弟、まだ見つかってねえんだ'),
+      SL('narumi','closed','ダチは、町を出てった。俺のことは、一度も責めなかった'),
+      SL('narumi','down','責めてくれりゃ、楽だったのにな'),
+      {if:R=>R.confessed,then:[
+      SL('narumi','n','さっきは、聞いてくれて助かった'),
+      SL('narumi','n','携帯、切っといた。もう鳴らねえ'),
+      SL('narumi','n','行こう')],else:[
+      {if:R=>R.bond<=BOND.betray,then:[
+      SL('narumi','closed','なあ。もし――'),
+      SL('narumi','closed','いや、いい'),
+      NR('ポケットの中で、携帯の画面が光っている。鳴海はそれを、手のひらで覆った。')],else:[
+      SL('narumi','closed','行くぞ。上まで、あと少しだ')]}]},
       {go:'s5'}],
-    // 5. 神社：対策室と怪異
-    s5:[{bg:'shrine rain'},
-      NR('石段を上りきると、雨の音が変わった。'),
-      NR('古い鳥居の向こう、境内の奥で、灯籠の火が青く揺れている。その手前に、黒い雨合羽の男たちが並んでいた。'),
-      SL('washio',null,'止まれ。特異事案対策室だ'),
-      SL('washio',null,'この区域は封鎖した。境が開く前に、ここにいるものはすべて処理する。民間人も含めてな'),
+    s5:[
+      {bg:'shrine rain'},
+      NR('石段を上りきる手前で、雨の音が変わる。何かやわらかいものに、吸いこまれるような音。'),
+      SL('narumi','closed','音が痩せた。境が近え'),
+      NR('鳥居の向こうで、灯籠の火が青く揺れている。その手前に、黒い雨合羽の男たちが並んでいた。'),
+      SL('washio','n','止まれ。対策室だ'),
+      SL('narumi','angry','どけよ'),
+      SL('washio','n','この区域は封鎖した'),
+      SL('washio','n','境が開く前に、ここにいるものはすべて処理する。民間人も含めてな'),
       SL('narumi','angry','ふざけんな。中に子どもがいるんだぞ！'),
-      NR('鷲尾が答えるより先に、鳥居の奥で何かが立ち上がった。灯籠の青い火が、その背中に隠れる。'),
+      SL('washio','n','知っている。だから急ぐ'),
+      {if:R=>R.taiLate,then:[
+      NR('男たちの後ろで、誰かが無線に怒鳴っている。'),
+      VO('隊員','班長、車が動きません。タイヤが','tai_in1'),
+      SL('washio','n','歩け')]},
+      NR('鳥居の奥で、何かが立ち上がった。屋根よりも高い背中が、灯籠の青い火を隠す。'),
       SL('oni',null,'人ノ子……マタ、来タカ……'),
+      NR('鬼の足もとに、小さな影がいくつもうずくまっている。その中の一人が、顔を上げた。'),
+      SL('narumi','surp','灯！'),
+      SL('akari','sad','お兄ちゃん……？'),
       NR('背後で、聞き覚えのある笑い声がした。'),
       SL('suzu','smug','にゃは。仕方ないねえ。魚三匹で、手伝ってあげる'),
+      SL('narumi','angry','すず！'),
+      SL('suzu','n','所長がうるさいの。行けって'),
       SL('narumi','angry','行くぞ！'),
       {battle:'main',next:'end'}],
-    // 6. 結末（戦闘の結果で分かれる）
-    end:[{if:R=>!R.out.pcAlive,then:[{bg:'shrine rain'},NR('雨の境内で、あなたは倒れた。'),NR('濡れた石段に、あなたの名刺だけが残っていた。')],
-      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
-        NR('鬼が崩れ落ちると、雨がやんだ。'),
-        NR('鳥居の奥の暗がりから、子どもたちが一人、また一人と歩いてくる。裸足の足が、濡れた石畳を踏んだ。'),
-        {if:R=>!R.betrayed,then:[
-          SL('akari','sad','……お兄ちゃん？'),
-          SL('narumi','surp','灯！'),
-          SL('akari','smile','お兄ちゃん、来てくれた'),
-          NR('鳴海は膝をついて、妹を抱きしめた。その肩が、震えていた。'),
-          SL('narumi','down','遅くなって、ごめんな'),
-          {if:R=>R.bond>=BOND.guard,then:[SL('narumi','n2','ありがとな。あんたがいなかったら、俺はたぶん、間違えてた')],
-            else:[SL('narumi','n','借りができたな。いつか返す')]}],
-          else:[
-          SL('akari','sad','お兄ちゃんは？　お兄ちゃんの声、聞こえた気がしたのに'),
-          NR('鳴海の姿は、どこにもなかった。石段に、黒い花びらが一枚落ちていた。')]},
-        {bg:'office'},NR('明け方の事務所。扇風機は止まっていて、窓の外が白みはじめていた。'),
-        SL('yoimiya','closed','壊された灯籠は、これで三つ目だ'),SL('suzu','n','黒い花の匂い、まだ消えてないよ')],
-      else:[{bg:'shrine rain'},
-        NR('鬼は境の奥へ退いていった。子どもたちは、戻らなかった。'),
-        {if:R=>!R.betrayed,then:[SL('narumi','down','灯……'),SL('narumi','angry','次は、絶対に連れて帰る。あんたも、来てくれるか')],
-          else:[NR('鳴海は、黒い服の女と並んで、暗がりの奥へ消えていった。一度も、振り返らなかった。')]},
-        {bg:'office'},SL('yoimiya','down','一度、立て直そう。まだ、終わっていない')]}]},
+    end:[
+      {if:R=>!R.out.pcAlive,then:[
+      {bg:'shrine rain'},
+      NR('雨の境内で、あなたは倒れた。灯籠の青い火が、ゆっくりと遠くなっていく。'),
+      SL('narumi','angry','おい！　おい、しっかりしろ！'),
+      NR('濡れた石段に、あなたの名刺だけが残っていた。')],else:[
+      {if:R=>R.out.win,then:[
+      {bg:'dawn'},
+      {if:R=>!R.betrayed,then:[
+      NR('鬼が崩れ落ちると、雨がやんだ。灯籠の火が、青から橙へ戻っていく。'),
+      SL('akari','smile','お兄ちゃん、来てくれた'),
+      SL('narumi','surp','灯！'),
+      NR('鳴海は膝をついて、妹を抱きしめた。その肩が、震えている。'),
+      SL('narumi','down','遅くなって、ごめんな'),
+      SL('akari','sad','飴、ぜんぶ食べちゃった。こわくて'),
+      SL('narumi','trouble','いい。いくらでも買ってやる'),
+      {if:R=>R.bond>=BOND.guard,then:[
+      SL('narumi','n2','ありがとな'),
+      SL('narumi','n2','あんたがいなかったら、俺はたぶん、間違えてた')],else:[
+      SL('narumi','n','借りができたな'),
+      SL('narumi','n','いつか返す')]},
+      NR('石段の下で、黒い雨合羽の男たちが引き上げていく。鷲尾が一度だけ、こちらを振り返った。'),
+      SL('washio','n','第三班、撤収。処理対象、なし')],else:[
+      NR('鬼が崩れ落ちると、雨がやんだ。暗がりから、子どもたちが歩いてくる。'),
+      SL('akari','sad','お兄ちゃんは？'),
+      SL('akari','sad','お兄ちゃんの声、聞こえた気がしたのに'),
+      {choice:[
+        {t:'「先に帰った」と嘘をつく',then:[SL('akari','sad','うそ。お兄ちゃん、わたしを置いて帰ったりしない')]},
+        {t:'黙って手を差し出す',then:[NR('灯は、差し出した手を見て、それから石段の上を振り返った。')]},
+      ]},
+      NR('石段に、黒い花びらが一枚落ちていた。拾い上げると、甘い匂いがする。')]}],else:[
+      {bg:'shrine rain'},
+      NR('鬼は、境の奥へ退いていった。灯籠の火が、細くなって、消える。'),
+      {if:R=>!R.betrayed,then:[
+      SL('narumi','down','灯'),
+      SL('narumi','down','灯……！'),
+      SL('narumi','angry','次は、絶対に連れて帰る'),
+      SL('narumi','n','あんたも、来てくれるか')],else:[
+      NR('鳴海は、黒い服の女と並んで、暗がりの奥へ歩いていく。'),
+      SL('narumi','closed','悪いな。灯は、俺が向こうで見つける')]}]},
+      {bg:'office'},
+      NR('明け方の事務所。扇風機は止まっていて、窓の外が白みはじめている。'),
+      {if:R=>R.out.win,then:[
+      {if:R=>!R.betrayed,then:[
+      SL('yoimiya','closed','壊された灯籠は、これで三つ目だ'),
+      SL('yoimiya','n','子どもたちが帰ってきたのは、君たちのおかげだよ'),
+      SL('suzu','n','黒い花の匂い、まだ消えてないよ'),
+      SL('suzu','closed','あの神社にも、ちょっとだけ残ってた'),
+      {choice:[
+        {t:'「黒い花の女に、心当たりは」と宵宮に聞く',then:[SL('yoimiya','smirk','年を取ると、心当たりが多くてね'),SL('suzu','exasp','それ、笑うとこ？'),SL('yoimiya','n','笑うところだよ。すべったね')]},
+        {t:'すずに聞く',then:[SL('suzu','smug','情報はタダじゃないよ'),SL('suzu','closed','それに、あたしより詳しい人が、そこにいるし'),SL('yoimiya','n','年寄りは、早寝なんだ。おやすみ')]},
+      ]}],else:[
+      SL('yoimiya','down','衛は、灯ちゃんのために向こうへ行った。そういうことだね'),
+      SL('suzu','closed','あの子、最後まで携帯を手放さなかった。気づいてたのに、あたし'),
+      SL('yoimiya','n','誰のせいでもないよ。少なくとも、君たちのせいではない'),
+      NR('宵宮は黒い花びらを、机の引き出しにしまった。鍵をかける音が、小さく鳴る。')]}],else:[
+      SL('yoimiya','down','一度、立て直そう'),
+      SL('yoimiya','n','まだ、終わっていない。灯籠も、あの子たちもだ'),
+      SL('suzu','closed','あたし、もう一回、匂いたどってくる')]},
+      {if:R=>R.out.win&&!R.betrayed,then:[
+      {cut:'三日後'},
+      {bg:'day'},
+      NR('三日後。雨宮町には、めずらしく晴れ間が出ていた。'),
+      NR('駅のホームに、鳴海と灯がいる。鳴海は竹刀袋のほかに、大きな旅行鞄を提げていた。'),
+      SL('narumi','n','よう。見送りなんて、柄じゃねえだろ'),
+      SL('narumi','n','実家に戻る'),
+      SL('narumi','closed','灯を、しばらく本家に預ける。あそこなら、境の外だ'),
+      {choice:[
+        {t:'「事務所は」と聞く',then:[SL('narumi','n','籍は残しとく。おっさんには言ってある'),SL('narumi','closed','寄り合いの爺さんたちに、今度のことを話さなきゃなんねえ。灯籠のことも')]},
+        {t:'灯に声をかける',then:[SL('akari','smile','お兄ちゃんが、ずっとそばにいてくれたって言ってた'),SL('narumi','trouble','余計なこと言うな')]},
+      ]},
+      SL('akari','smile','あの、ありがとうございました'),
+      SL('akari','sad','暗いところで、ずっと、誰かの足音を待ってたんです'),
+      SL('akari','smile','そしたら、二人分、聞こえた'),
+      SL('narumi','closed','寄り合いの爺さんたちは、灯籠のことを何か知ってる。たぶん、おっさんも'),
+      SL('narumi','angry','聞き出してやる。黙ってたら、ぶん殴ってでも'),
+      SL('narumi','trouble','いや、殴らねえ。灯が見てる'),
+      SL('akari','smile','見てるよ'),
+      NR('電車が入ってきた。風が、ホームの砂ぼこりを巻き上げる。'),
+      {if:R=>R.bond>=BOND.guard,then:[
+      SL('narumi','n','なんかあったら、呼べ'),
+      SL('narumi','n2','すぐには来れねえかもしれねえ。けど、来る')],else:[
+      SL('narumi','n','借りは、忘れてねえからな'),
+      NR('扉が閉まる前に、灯が窓に手のひらを押しつけて振った。鳴海は振らずに、一度だけ顎を引いた。')]}]}]},
       {result:1}],
   },
 }];
@@ -4526,136 +4737,274 @@ SCENARIOS.push({
         allyDown:{npc_suzu:'ごめん、ちょっと、無理……'}}},
   },
   script:{
-    // 1. いきなり事件：天気雨の商店街 → 狐の侍女
-    s1:[{bg:'sunrain'},
-      NR('晴れているのに、雨が降っていた。'),
-      NR('狐坂商店街のアーケードを、細い雨が叩いている。屋根の継ぎ目からのぞく空は、嘘みたいに青い。'),
-      NR('シャッターの半分下りた魚屋の軒先で、猫が一匹、雨宿りをしていた。尻尾が、二本ある。'),
-      NR('猫はこちらに気づくと、ひょいと軒先から飛び降りた。地面に着くころには、着物の娘の姿になっている。'),
+    s1:[
+      {bg:'sunrain'},
+      NR('晴れているのに、雨が降っている。狐坂商店街のアーケードの継ぎ目から、嘘みたいに青い空がのぞく。'),
+      NR('魚屋の軒先で雨宿りをしていた二本尻尾の猫が、ひょいと飛び降りた。着地するころには、着物の娘の姿だ。'),
       {if:R=>played(R,'ep1'),then:[
-        SL('suzu','smug','来た来た。なんだ、あんたか。神社の夜以来だね'),
-        {if:R=>lastOf(R,'ep1').betrayed,then:[SL('suzu','closed','鳴海の坊やのことは、聞いてる。あんたのせいじゃないよ')],
-          else:[{if:R=>cleared(R,'ep1'),then:[SL('suzu','n','鳴海の坊や、あんたのこと褒めてたよ。口では絶対に言わないけどね')],
-            else:[SL('suzu','trouble','あの夜は、子どもたちを連れて帰れなかったね。今度は、取りこぼさないよ')]}]}],
-        else:[SL('suzu','smug','来た来た。遅いよ。待ちくたびれて、干物になるとこだった'),
-          SL('suzu','n','あんたが所長の言ってた人？　ふうん。思ってたより、頼りなさそう。にゃは、冗談だって'),
-          {say:R=>INTRO2[R.aff]||INTRO2.def}]},
-      SL('suzu','n','この雨ね、天気雨じゃないんだ。狐の嫁入り。本物を見るのは、あたしも百年ぶりかな'),
-      NR('すずはそれきり空を見上げて黙った。二本の尻尾だけが、落ち着きなく揺れている。'),
-      NR('どこかで、鈴が鳴った。'),
-      NR('通りの向こう、閉まった店の前に、赤い袴の娘が二人並んでいる。傘も差さずに、こちらを見て笑っていた。'),
-      SL('suzu','angry','露払いのお出ましだ。気をつけて。天気雨の中の狐は、見えてるとおりの場所にはいないよ'),
-      {battle:'pre',next:'s2'}],
-    // 2. 戦いのあと：狐の嫁入りとは。すずの様子がおかしい
-    s2:[{bg:'sunrain'},
-      {if:R=>R.lastWin===false,then:[NR('狐の娘たちは、笑い声だけを残して雨の向こうへ消えた。'),SL('suzu','trouble','あいたた。遊ばれたね、こりゃ')],
-        else:[NR('最後の一人を斬ると、娘の姿は濡れた木の葉になってほどけた。'),SL('suzu','smug','やるじゃん。所長が目をかけるわけだ')]},
-      NR('すずは足もとの木の葉を一枚拾って、指先でくるりと回した。'),
-      SL('suzu','n','今夜、この商店街から婿が一人、向こうへ行く。狐の嫁入りってのは、そういう儀式'),
+      SL('suzu','smug','来た来た。なんだ、あんたか'),
+      SL('suzu','n','神社の夜以来だね。ちゃんと寝てる？'),
+      {if:R=>lastOf(R,'ep1').betrayed,then:[
+      SL('suzu','closed','鳴海の坊やのことは、聞いてる'),
+      SL('suzu','closed','あんたのせいじゃないよ。あたしが、もっと早く気づいてればよかった'),
+      NR('すずはそれだけ言って、魚屋のひさしを見上げた。')],else:[
+      {if:R=>cleared(R,'ep1'),then:[
+      SL('suzu','n','鳴海の坊や、実家に戻ったよ。灯ちゃん連れて'),
+      SL('suzu','smug','所長に手紙が来てた。あんたのこと、ちょっとだけ書いてあった'),
+      SL('suzu','smug','何て書いてあったかは、魚二匹')],else:[
+      SL('suzu','trouble','あの夜は、子どもたちを連れて帰れなかったね'),
+      SL('suzu','n','今度は、取りこぼさないよ')]}]}],else:[
+      SL('suzu','smug','来た来た。遅いよ。待ちくたびれて、干物になるとこだった'),
+      SL('suzu','n','あんたが所長の言ってた人？　ふうん'),
+      SL('suzu','smug','思ってたより、頼りなさそう。にゃは、冗談だって')]},
+      {say:R=>INTRO2[R.aff]||INTRO2.def},
+      SL('suzu','n','ほら、手ぇ出してみな'),
+      SL('suzu','n','雨粒、金色でしょ。この雨ね、ただの天気雨じゃないんだ'),
+      SL('suzu','closed','狐の嫁入り。本物を見るのは、あたしも百年ぶりかな'),
       {choice:[
-        {t:'「向こう？」と聞く',then:[SL('suzu','n','異界、だよ。行ったら、まず帰ってこない')]},
-        {t:'「婿？」と聞く',then:[SL('suzu','exasp','そ。花嫁が狐で、婿が人間。異界じゃ、こっちが嫁ぐほうなんだよ'),SL('suzu','n','行ったら、まず帰ってこないけどね')]},
-        {t:'黙って続きを待つ',then:[SL('suzu','n','行き先は異界。行ったら、まず帰ってこない')]},
+        {t:'「嬉しそうじゃないな」と言う',bond:1,then:[SL('suzu','exasp','顔に出てた？'),SL('suzu','closed','ま、いろいろあんのよ。猫にも')]},
+        {t:'「百年ぶり？」と聞く',then:[SL('suzu','smug','三百年生きてりゃ、百年なんてすぐだよ')]},
       ]},
-      SL('suzu','closed','花嫁の名前は、玉藻。尻尾が九本ある、とびきりの大妖'),
-      NR('すずの指から、木の葉が落ちた。'),
+      NR('どこかで、鈴が鳴った。'),
+      NR('閉まった店の前に、赤い袴の娘が二人。頭に、三角の耳。'),
+      VO('狐の侍女','ふふ。猫がいる','kai_kitsune'),
+      VO('狐の侍女','猫と、人間。どっちから化かそうか','kai_kitsune'),
+      SL('suzu','closed','笑い声、後ろから聞こえるでしょ。あれが狐のやり口'),
+      SL('suzu','angry','露払いのお出ましだ'),
+      SL('suzu','angry','気をつけて。天気雨の中の狐は、見えてるとおりの場所にはいないよ'),
+      {battle:'pre',next:'s2'}],
+    s2:[
+      {bg:'sunrain'},
+      {if:R=>R.lastWin===false,then:[
+      NR('狐の娘たちは、笑い声だけを残して雨の向こうへ消えた。'),
+      SL('suzu','trouble','あいたた。遊ばれたね、こりゃ'),
+      SL('suzu','exasp','着物、泥だらけ。所長に経費で落としてもらお')],else:[
+      NR('最後の一人を斬ると、娘の姿は濡れた木の葉になってほどけた。'),
+      SL('suzu','smug','やるじゃん。所長が目をかけるわけだ'),
+      SL('suzu','n','見て。木の葉。化けの皮が剥がれると、こうなるの')]},
+      NR('閉まった駄菓子屋の軒下。色あせたラムネの看板が、雨に濡れている。'),
+      SL('suzu','n','今夜、この商店街から婿が一人、向こうへ行く'),
+      SL('suzu','n','狐の嫁入りってのは、そういう儀式'),
+      {choice:[
+        {t:'「向こう？」と聞く',then:[SL('suzu','n','異界、だよ。あんたたちの言う、あの世のちょっと手前'),SL('suzu','closed','行ったら、まず帰ってこない')]},
+        {t:'「婿？」と聞く',then:[SL('suzu','n','そ。花嫁が狐で、婿が人間'),SL('suzu','smug','異界じゃ、人間のほうが嫁ぐんだよ。持参金は、こっちの寿命')]},
+        {t:'黙って続きを待つ',then:[SL('suzu','exasp','この葉っぱ、立たないなあ'),SL('suzu','n','あ、ごめん。行き先は異界。行ったら、まず帰ってこない')]},
+      ]},
+      SL('suzu','closed','花嫁の名前は、玉藻'),
+      SL('suzu','closed','尻尾が九本ある、とびきりの大妖'),
+      NR('すずの指から、木の葉が落ちた。すずは、拾おうとしない。'),
       {choice:[
         {t:'「知り合いなのか」と聞く',bond:1,then:[SL('suzu','surp','鋭いね'),SL('suzu','closed','昔の話だよ。ずうっと、昔の')]},
-        {t:'「どうやって止める」と聞く',bond:0,then:[SL('suzu','n','止めるだけなら簡単。花嫁を斬ればいい。……簡単、なんだけどね')]},
-        {t:'黙ってすずの顔を見る',bond:1,then:[SL('suzu','exasp','なにさ。猫の顔に何かついてる？'),NR('すずは、ふいと目を逸らした。')]},
+        {t:'「どうやって止める」と聞く',then:[SL('suzu','n','止めるだけなら簡単。花嫁を斬ればいい'),SL('suzu','closed','簡単、なんだけどね')]},
+        {t:'黙ってすずの顔を見る',bond:1,then:[SL('suzu','exasp','なにさ。猫の顔に何かついてる？'),SL('suzu','closed','見ないでよ。ばれるじゃん')]},
       ]},
       {go:'s3'}],
-    // 3. 婿に選ばれた青年。対策室も来る
-    s3:[{bg:'street'},
-      NR('葛城堂は、商店街の中ほどにある古い和菓子屋だ。'),
-      NR('格子戸の向こうに、水羊羹の並んだ硝子のケースが見える。店番をしていたのは、二十歳前の青年だった。'),
-      NR('この店の一人息子。今夜の婿は、彼だという。'),
-      SL('makoto','sulk','あんたたち、宵宮さんとこの人？　悪いけど、帰ってくれないかな'),
+    s3:[
+      {bg:'street'},
+      NR('雨にまじって、小豆を炊く甘い匂い。古い和菓子屋「葛城堂」の格子戸の向こうに、前掛けの青年が立っている。'),
+      SL('suzu','n','あの子だよ。今夜の、婿'),
+      SL('suzu','smug','水羊羹がおいしいの。あたしは、もらったことないけど'),
+      SL('makoto','sulk','宵宮さんとこの人？'),
+      SL('makoto','sulk','悪いけど、帰ってくれないかな。今日は、もう閉めるんだ'),
+      SL('suzu','n','まだ四時前だよ'),
+      SL('makoto','sulk','閉めるんだよ'),
       SL('makoto','n','俺は、自分で決めたんだ。今夜、行くって'),
       SL('suzu','surp','自分で？'),
       {choice:[
         {t:'理由を聞く',then:[SL('makoto','closed','言っても、分かんないよ'),SL('makoto','trouble','いいから、ほっといてくれ')]},
-        {t:'「行けば帰れない」と告げる',then:[SL('makoto','sulk','知ってるよ。それでもいいって、言ってるんだ')]},
+        {t:'「行けば帰れない」と告げる',then:[SL('makoto','sulk','知ってるよ'),SL('makoto','sulk','それでもいいって、言ってるんだ')]},
         {t:'店の奥に目をやる',then:[NR('店の奥で、誰かが咳きこむ音がした。誠の肩が、小さく跳ねた。'),SL('makoto','trouble','母さんだよ。気にしないで')]},
       ]},
-      NR('そのとき、エンジンの音が雨を割った。'),
-      NR('黒い車が、商店街の入り口をふさぐように止まる。降りてきたのは、黒いコートの大柄な男だった。'),
-      {if:R=>played(R,'ep1'),then:[SL('washio',null,'また会ったな。神社の夜の')],else:[SL('washio',null,'特異事案対策室の鷲尾だ')]},
-      SL('washio',null,'今夜、この商店街を封鎖する。行列が出たら、婿ごとまとめて処理する'),
+      NR('硝子のケースの上の、狐の面。誠はそれを、前掛けの下に隠した。'),
+      SL('suzu','closed','その面、もらったの？'),
+      SL('makoto','sulk','関係ないだろ'),
+      NR('エンジンの音が雨を割った。黒い車が、商店街の入り口をふさぐように止まる。'),
+      {if:R=>played(R,'ep1'),then:[
+      SL('washio','n','神社の夜の'),
+      SL('washio','n','生きていたか')],else:[
+      SL('washio','n','対策室だ')]},
+      SL('washio','n','今夜、この商店街を封鎖する'),
+      SL('washio','n','行列が出たら、婿ごとまとめて処理する'),
       SL('makoto','surp','え？'),
       SL('suzu','angry','相変わらずだね、対策室は'),
-      NR('鷲尾は答えず、車へ戻っていった。'),
-      {go:'inv'}],
-    // 3.5 調査パート
-    inv:[{bg:'sunrain'},
-      NR('日が傾きはじめた。雨は、まだ上がらない。'),
-      SL('suzu','n','行列が出るのは夕暮れだね。それまで、ちょっと嗅ぎ回ってみようか'),
-      {ho:'hub',turns:4,next:'s4'}],
-    // 4. 夕暮れ：すずの迷い
-    s4:[{bg:'dusk'},
-      NR('夕暮れ。細い雨が、西日を受けて金色に光っている。'),
-      NR('閉店したたこ焼き屋の軒下で、すずが帯の鈴を指でいじっていた。'),
-      SL('suzu','closed','ねえ。もし、あたしが玉藻を斬れなかったら、どうする？'),
+      SL('washio','n','夕方までに、店を閉めろ。それだけだ'),
+      NR('鷲尾は誠の顔を一度だけ見て、車へ戻っていった。'),
+      SL('suzu','n','こっち。裏に回ろ'),
+      NR('葛城堂の裏口に、紫陽花の鉢がいくつも並んでいる。雨を受けて、重そうに首を垂れていた。'),
+      SL('suzu','n','あの子、毎朝ここで水やりしてるんだよ'),
+      SL('suzu','smug','あたし、この辺の野良とは顔なじみだからさ。いろいろ知ってる'),
       {choice:[
-        {t:'「そのときは自分が斬る」',bond:0,then:[SL('suzu','exasp','はは。正直だね。嫌いじゃないよ')]},
-        {t:'「斬らずに済む方法を探そう」',bond:1,then:[SL('suzu','surp','……'),SL('suzu','n','うん。ありがと')]},
-        {t:'「無理に戦わなくていい」',bond:1,then:[SL('suzu','trouble','そういうこと言われると、逆に逃げられないじゃんか')]},
+        {t:'「誠は、どんな人なんだ」と聞く',then:[SL('suzu','n','ぶっきらぼうで、口が悪い。でも、野良に煮干しくれるの、あの子だけ'),SL('suzu','closed','お母さんが寝こんでから、店も一人で回してる')]},
+        {t:'「なぜ止めたいんだ」と聞く',bond:1,then:[SL('suzu','surp','止めたいなんて、言ったっけ'),NR('すずは紫陽花の葉を、爪の先で一度はじいた。'),SL('suzu','closed','言ってないけど、そうなのかもね')]},
       ]},
-      {if:R=>R.suzuConf,then:[SL('suzu','n','玉藻のことは、あたしが話す。最後まで、隣にいるよ'),NR('すずは鈴から手を離して、前を向いた。尻尾は、もう揺れていない。')],
-        else:[{if:R=>R.bond<=BOND2.leave,then:[NR('すずは答えず、雨の向こうを見ていた。尻尾が、力なく垂れている。')],else:[NR('すずは小さくうなずいて、前を向いた。')]}]},
+      NR('二階の窓に、布団が干しっぱなしになっている。裏口の戸が開いて、誠が顔を出した。'),
+      SL('makoto','sulk','まだいたのかよ'),
+      SL('suzu','smug','いたよ。猫は、しつこいの'),
+      SL('makoto','sulk','煮干しなら、ないぞ'),
+      SL('suzu','surp','え、ばれてる？'),
+      {choice:[
+        {t:'「布団が濡れている」と教える',then:[SL('makoto','surp','あ'),SL('makoto','trouble','母さんの、だ。取りこむの、忘れてた'),SL('makoto','closed','最近、忘れてばっかだ')]},
+        {t:'黙って紫陽花の鉢を一つ運ぶ',then:[SL('makoto','closed','どうも'),SL('makoto','n','母さんが、好きなんだ。これ')]},
+      ]},
+      VO('女将の声','まこと……？　誰か、来てるの……？'),
+      SL('makoto','n','なんでもない。寝てて'),
+      NR('戸が閉まった。'),
+      {go:'inv'}],
+    inv:[
+      {bg:'sunrain'},
+      NR('日が傾きはじめた。シャッターが一軒、また一軒と下りていく。'),
+      SL('suzu','closed','対策室の車、出口ぜんぶに止まってる。本気だね'),
+      SL('suzu','n','行列が出るのは、日が落ちてから'),
+      SL('suzu','n','それまで、ちょっと嗅ぎ回ってみようか'),
+      {choice:[
+        {t:'「何から当たる」と聞く',then:[SL('suzu','smug','あんたが決めなよ。あたしは鼻、あんたは足'),SL('suzu','n','ぜんぶは回れないからね。日が落ちたら、おしまい')]},
+        {t:'「玉藻のことを、もう少し聞かせてくれ」と頼む',then:[SL('suzu','closed','あとでね'),SL('suzu','n','ちゃんと話すから。あとで')]},
+      ]},
+      NR('アーケードの明かりが、ひとりでにちかちかと点いた。'),
+      SL('suzu','closed','お出迎えの支度だ。急ご'),
+      {ho:'hub',turns:4,next:'s4'}],
+    s4:[
+      {bg:'dusk'},
+      NR('夕暮れ。細い雨が、西日を受けて金色に光っている。'),
+      NR('たこ焼き屋の軒下で、すずが帯の古い鈴を鳴らした。少し、濁った音。'),
+      SL('suzu','closed','ねえ'),
+      SL('suzu','closed','もし、あたしが玉藻を斬れなかったら、どうする？'),
+      {choice:[
+        {t:'「そのときは自分が斬る」',then:[SL('suzu','exasp','はは。正直だね'),SL('suzu','n','嫌いじゃないよ、そういうの')]},
+        {t:'「斬らずに済む方法を探そう」',bond:1,then:[SL('suzu','surp','……'),SL('suzu','n','うん。ありがと')]},
+        {t:'「無理に戦わなくていい」',bond:1,then:[SL('suzu','trouble','そういうこと言われると、逆に逃げられないじゃんか'),NR('すずは鈴を、ぎゅっと握った。')]},
+      ]},
+      {if:R=>R.suzuConf,then:[
+      SL('suzu','n','玉藻のことは、あたしが話す'),
+      SL('suzu','n','最後まで、隣にいるよ'),
+      NR('すずは鈴から手を離して、前を向いた。尻尾は、もう揺れていない。')],else:[
+      {if:R=>R.bond<=BOND2.leave,then:[
+      SL('suzu','closed','……なんて、ね。忘れて'),
+      NR('尻尾が、力なく垂れている。')],else:[
+      SL('suzu','n','うん。行こ')]}]},
+      NR('商店街の真ん中、薬局の隣の小さな祠。石の灯籠の中で、青い火が燃えている。'),
+      SL('suzu','n','これが、この町の栓。三つ目は、神社で壊された'),
+      SL('suzu','closed','これが四つ目にならなきゃいいけど'),
+      {if:R=>R.lanternGuard,then:[
+      SL('suzu','n','封、ちゃんと効いてる。触ると、あったかい')],else:[
+      {if:R=>R.cultEarly,then:[
+      SL('suzu','angry','足跡。黒い靴。あたしたちより先に来てる'),
+      NR('祠の屋根の上に、黒い花びらが一枚、貼りついていた。'),
+      SL('suzu','angry','あの匂いだ。神社のときと、同じ')]}]},
+      NR('商店街の出口の黒い車。窓が下りて、鷲尾が火の点いていない煙草を指にはさんでいた。'),
+      SL('washio','n','下がれ。ここから先は封鎖だ'),
+      {choice:[
+        {t:'「婿まで撃つ気か」と問う',then:[SL('washio','n','命令だ'),SL('washio','n','行列に入った人間は、もう人間として数えない。そういう決まりだ')]},
+        {t:'「誠の母親は病気だ」と告げる',then:[NR('ワイパーが、二度、三度と往復した。'),SL('washio','n','知っている。調べた')]},
+        {t:'黙って立っている',then:[SL('washio','n','用がないなら、帰れ')]},
+      ]},
+      SL('suzu','angry','行こ。話の通じる相手じゃないよ'),
+      NR('窓が上がる直前、ダッシュボードの紙が見えた。手書きの、葛城堂の住所。'),
+      SL('suzu','closed','今の、見た？　あいつ、なんで住所なんか'),
       {go:'s5'}],
-    // 5. 嫁入り行列
-    s5:[{bg:'dusk'},
-      NR('鈴の音が、近づいてくる。'),
-      NR('雨の向こうから、提灯の列が商店街を下ってきた。担ぎ手の顔は、みな狐の面だ。'),
-      NR('列の真ん中に、白無垢の花嫁がいた。その背で、九本の尾が金色に揺れている。'),
-      SL('tamamo','cool','あら。すず。久しぶりね'),
+    s5:[
+      {bg:'dusk'},
+      NR('鈴の音。雨の向こうから、狐の面の提灯の列が商店街を下ってくる。'),
+      NR('列の真ん中に、白無垢の花嫁。その背で、九本の尾が金色に揺れていた。'),
+      SL('tamamo','cool','あら。すず'),
+      SL('tamamo','cool','久しぶりね'),
       SL('suzu','trouble','……玉藻'),
       SL('tamamo','n','三百年ぶりかしら。相変わらず、人間の飼い猫をしているの？'),
-      SL('tamamo','glare','邪魔をしないで。今夜は、わたくしの婚礼。誰にも、渡さない'),
-      NR('アーケードの反対側で、黒いフードの影が動いた。手に、鈍く光る杭を握っている。'),
-      SL('cult',null,'灯籠は、商店街の真ん中だ。騒ぎに紛れて、抜け'),
-      {if:R=>R.lanternGuard,then:[NR('祠の封は、先に固めてある。そう簡単には抜けないはずだ。')]},
-      SL('washio',null,'全隊、処理を開始しろ'),
+      SL('suzu','angry','飼われてないよ。居候'),
+      SL('tamamo','open','同じことよ'),
+      SL('tamamo','glare','邪魔をしないで。今夜は、わたくしの婚礼'),
+      SL('tamamo','glare','誰にも、渡さない'),
+      VO('結社の使い','騒ぎに紛れろ。灯籠を抜け','cult_agent'),
+      SL('suzu','angry','杭持ってる。祠、狙われてるよ！'),
+      {if:R=>R.lanternGuard,then:[
+      SL('suzu','smug','でも封は固めてある。そう簡単には抜けないよ')]},
+      NR('商店街の出口で、黒い車のドアが一斉に開いた。'),
+      SL('washio','n','全隊、処理を開始しろ'),
       SL('suzu','angry','行くよ！'),
       {battle:'main',next:'end'}],
-    // 6. 結末
-    end:[{if:R=>!R.out.pcAlive,then:[{bg:'dusk'},NR('金色の雨の中で、あなたは倒れた。'),NR('嫁入りの鈴の音が、遠ざかっていく。'),{result:1}],
-      else:[{if:R=>R.out.win,then:[{bg:'dusk'},
-        NR('九本の尾が、一本ずつ消えていく。玉藻は、濡れた石畳に膝をついた。'),
-        SL('tamamo','down','ふふ。負けね。三百年ぶりに、負けた'),
-        {if:R=>!(R.out.left||[]).includes('npc_suzu'),then:[
-          SL('suzu','trouble','玉藻。なんで、こんなこと'),
-          SL('tamamo','down','帰りたかったのよ、すず。向こうへ。あの女が、道を開けてくれるって'),
-          SL('suzu','surp','あの女？'),
-          SL('tamamo','cool','黒い百合の花の女。灯籠を一つ壊せば、道が開く。婿取りは、そのための目くらまし'),
-          NR('玉藻の体が、金色の木の葉になってほどけていく。'),
-          SL('tamamo','n','すず。あなたは、こっちで幸せにね'),
-          SL('suzu','closed','……ばか'),
-          NR('すずは、残った木の葉を一枚だけ拾って、袖にしまった。')],
-          else:[SL('tamamo','cool','黒い百合の女に、伝えて。約束は、果たせなかったって'),NR('玉藻の体が、金色の木の葉になってほどけていった。'),NR('振り返っても、すずの姿はどこにもなかった。')]},
-        {if:R=>R.out.lanternBroken,then:[NR('商店街の真ん中で、灯籠が砕けていた。青い火は、もう灯らない。'),NR('足もとを、冷たい風が抜けていった。境が、また一つ薄くなった。')]},
-        {go:'groom'}],
-      else:[{bg:'dusk'},
-        NR('雨が上がると同時に、行列は消えた。提灯の明かりも、鈴の音も、何ひとつ残っていない。'),
-        NR('葛城堂の一人息子は、その夜から行方が分からない。'),
-        {if:R=>R.out.lanternBroken,then:[NR('商店街の真ん中で、灯籠が砕けていた。')]},
-        {go:'last'}]}]}],
-    groom:[{bg:'dawn'},
+    end:[
+      {if:R=>!R.out.pcAlive,then:[
+      {bg:'dusk'},
+      NR('金色の雨の中で、あなたは倒れた。'),
+      SL('suzu','trouble','ちょっと……ねえ、起きてよ……！'),
+      NR('嫁入りの鈴の音が、遠ざかっていく。'),
+      {result:1}],else:[
+      {if:R=>R.out.win,then:[
+      {bg:'dusk'},
+      {if:R=>!(R.out.left||[]).includes('npc_suzu'),then:[
+      NR('九本の尾が、一本ずつ消えていく。玉藻は、濡れた石畳に膝をついた。'),
+      SL('tamamo','down','ふふ。負けね'),
+      SL('tamamo','down','三百年ぶりに、負けた'),
+      SL('suzu','trouble','玉藻。なんで、こんなこと'),
+      SL('tamamo','down','帰りたかったのよ、すず。向こうへ'),
+      SL('suzu','surp','帰りたいなら、勝手に帰ればいいじゃない。婿なんか取らなくたって'),
+      SL('tamamo','cool','道が閉じているの。あの女が、開けてくれるって'),
+      SL('suzu','surp','あの女？'),
+      SL('tamamo','cool','黒い百合の花の女'),
+      SL('tamamo','cool','灯籠を一つ壊せば、道が開く。婿取りは、そのための目くらまし'),
+      NR('玉藻の指先が、金色の木の葉になってほどけはじめた。'),
+      SL('suzu','angry','あたしに言えばよかったじゃない。三百年も、黙って'),
+      SL('tamamo','down','言ったら、あなたは止めるでしょう'),
+      SL('tamamo','n','昔から、そう。わたくしが社を出ると言ったときも、あなたは一晩じゅう鳴いていた'),
+      NR('すずの尻尾が、石畳を一度だけ打った。'),
+      SL('tamamo','n','すず。あなたは、こっちで幸せにね'),
+      SL('suzu','closed','……ばか'),
+      SL('suzu','closed','これ、返す。あんたにもらった鈴'),
+      NR('すずは古い鈴を、玉藻のいたところに置いた。木の葉を一枚だけ拾って、袖にしまう。')],else:[
+      NR('九本の尾が、一本ずつ消えていく。玉藻は、濡れた石畳に膝をついた。'),
+      SL('tamamo','cool','すずは、行ってしまったのね'),
+      SL('tamamo','cool','黒い百合の女に、伝えて。約束は、果たせなかったって'),
+      SL('tamamo','n','あの子、昔から逃げ足だけは速いの'),
+      NR('玉藻の体が、金色の木の葉になってほどけていった。たこ焼き屋の軒下に、古い鈴が一つ落ちている。')]},
+      {if:R=>R.out.lanternBroken,then:[
+      NR('商店街の真ん中で、灯籠が砕けていた。足もとを、冷たい風が抜けていく。')]},
+      {go:'groom'}],else:[
+      {bg:'dusk'},
+      NR('雨が上がると同時に、行列は消えた。葛城堂の格子戸が、開いたままになっている。'),
+      VO('女将の声','まこと……？　まこと、どこ……？'),
+      NR('葛城堂の一人息子は、その夜から行方が分からない。'),
+      {if:R=>R.out.lanternBroken,then:[
+      NR('商店街の真ん中で、灯籠が砕けていた。足もとを、冷たい風が抜けていく。')]},
+      {go:'last'}]}]}],
+    groom:[
+      {bg:'dawn'},
+      NR('夜明け。葛城堂の前に、狐の面を持った誠が立っていた。'),
       {if:R=>R.groomKnown,then:[
-        NR('夜明け。葛城堂の前に、誠が立っていた。手に、狐の面を持っている。'),
-        SL('makoto','trouble','玉藻さんがいなくなっても、約束はまだ生きてる。向こうへ行けば、母さんの病は治るんだ'),
-        {choice:[
-          {t:'見送る',then:[{set:R=>{R.groomGo=1;}},SL('makoto','n2','ありがとう。母さんには、旅に出たって言っといて'),NR('誠は狐の面をつけて、朝もやの中へ歩いていった。'),NR('三日後。葛城堂の女将の病は、嘘のように消えた。')]},
-          {t:'引き止める',then:[{set:R=>{R.groomStay=1;}},SL('makoto','sulk','なんでだよ'),SL('makoto','closed','……分かってる。俺がいなくなったら、母さんは泣くよな'),NR('誠は、狐の面を川に投げた。'),NR('女将の病は、まだ治らない。それでも今朝も、葛城堂の灯りはついている。')]},
-        ]}],
-        else:[NR('夜明け。和菓子屋の一人息子は、無事に家へ帰された。'),SL('makoto','sulk','余計なことしやがって'),NR('そう言いながら、誠は母親の部屋へ駆けていった。')]},
+      SL('makoto','trouble','玉藻さんがいなくなっても、約束はまだ生きてる'),
+      SL('makoto','trouble','向こうへ行けば、母さんの病は治るんだ'),
+      SL('makoto','closed','あんたなら、どうする'),
+      {choice:[
+  {t:'見送る',then:[{set:R=>{R.groomGo=1;}},SL('makoto','n2','ありがとう'),SL('makoto','n','母さんには、旅に出たって言っといて。水羊羹は、冷蔵庫の二段目'),NR('誠は狐の面をつけて、朝もやの中へ歩いていった。'),NR('三日後。葛城堂の女将の病は、嘘のように消えた。')]},
+  {t:'引き止める',then:[{set:R=>{R.groomStay=1;}},SL('makoto','sulk','なんでだよ'),VO('女将の声','まこと？　お店、開けるの？'),SL('makoto','closed','……ああ。開けるよ'),SL('makoto','closed','分かってる。俺がいなくなったら、母さんは泣くよな'),NR('誠は、狐の面を川に投げた。今朝も、葛城堂の灯りはついている。')]},
+]}],else:[
+      SL('makoto','sulk','余計なことしやがって'),
+      VO('女将の声','まこと？　おかえり'),
+      SL('makoto','sulk','……ただいま'),
+      NR('しばらくして、店の奥から小豆を炊く匂いが流れてきた。')]},
+      NR('黒い車が、葛城堂の前で一度だけ速度を落として、朝もやの中へ走り去った。'),
+      {if:R=>!(R.out.left||[]).includes('npc_suzu'),then:[
+      SL('suzu','n','あいつ、来るだけ来て、何もしなかったね'),
+      SL('suzu','closed','撃つ気、最初からなかったのかも。分かんないけど')]},
       {go:'last'}],
-    last:[{bg:'office'},
-      NR('雨上がりの事務所。窓の外で、濡れた電線が朝日に光っていた。'),
+    last:[
+      {bg:'office'},
+      NR('雨上がりの事務所。窓の外で、濡れた電線が朝日に光っている。'),
       SL('yoimiya','closed','黒い百合、か'),
-      {if:R=>R.out.win&&!(R.out.left||[]).includes('npc_suzu'),then:[SL('suzu','closed','所長。あの匂いの女、知ってるんでしょ'),SL('yoimiya','down','……ああ。昔、少しだけ')],else:[SL('yoimiya','down','まだ、終わっていないようだね')]},
-      NR('宵宮はそれきり何も言わず、窓の外を見ていた。'),
+      {if:R=>R.out.win&&!(R.out.left||[]).includes('npc_suzu'),then:[
+      SL('suzu','closed','所長。あの匂いの女、知ってるんでしょ'),
+      SL('yoimiya','down','ああ。昔、少しだけ'),
+      SL('suzu','closed','少しだけ、ね'),
+      SL('suzu','n','いいよ。言いたくなったら、言って。あたし、待つのは得意だから'),
+      NR('宵宮は引き出しを開けて、何かを確かめるように見て、また閉めた。'),
+      {if:R=>cleared(R,'ep1')&&!lastOf(R,'ep1').betrayed,then:[
+      SL('yoimiya','n','そうだ。衛から、また手紙が来ていたよ'),
+      SL('yoimiya','smirk','灯ちゃんが、中学の合唱の伴奏をするそうだ。衛は、それを見に行くために、寄り合いを一つ休んだらしい'),
+      SL('suzu','smug','あの坊やが？　似合わないの')]},
+      {choice:[
+        {t:'宵宮に「昔」のことを聞く',then:[SL('yoimiya','smirk','年寄りの昔話は、長いよ'),SL('yoimiya','down','いつか、ちゃんと話す。灯籠が全部壊される前に')]},
+        {t:'すずに声をかける',bond:1,then:[SL('suzu','n','ありがと。隣にいてくれて')]},
+      ]}],else:[
+      SL('yoimiya','down','まだ、終わっていないようだね')]},
       {result:1}],
   },
 });
@@ -4754,99 +5103,227 @@ SCENARIOS.push({
         allyDown:{npc_shirasagi:'ごめんなさい……湊……',npc_kuon:'…………'}}},
   },
   script:{
-    // 1. 事件の現場：生還者の死 → 白い影
-    s1:[{bg:'night'},
-      NR('十年前の送り火の夜。異界に呑まれた十七人のうち、帰ってきたのは三人だけだった。'),
-      NR('その一人が、昨夜、自宅のアパートで死んでいた。喉を、何かに裂かれていたという。'),
-      NR('アパートの前には、まだ黄色いテープが張られている。その手前で、傘を差した若い女性がこちらに会釈した。'),
-      SL('shirasagi','n','はじめまして。民俗学研究会の白鷺です。宵宮さんから、あなたと組むように言われました'),
+    s1:[
+      {bg:'night'},
+      NR('古いアパートの外階段を、雨が叩いている。二階の一番奥の部屋の前に、黄色いテープと、白い菊の花束がいくつも。'),
+      NR('テープの手前で、傘を差した若い女性が小さく会釈した。'),
+      SL('shirasagi','n','白鷺です。宵宮さんから、聞いています'),
       {say:R=>INTRO3[R.aff]||INTRO3.def},
-      SL('shirasagi','down','亡くなったのは、十年前の生還者の一人です。わたし、ずっと生還者のことを調べていて'),
-      SL('shirasagi','closed','弟が、あの夜に消えたので'),
-      NR('白鷺は、それ以上は言わなかった。'),
-      NR('二階の廊下に、看護師の制服の女性が立ち尽くしていた。夜勤明けなのか、顔が青白い。'),
-      SL('kuon',null,'久遠です。わたしも、生還者なんです。……次は、わたしなんでしょうか'),
-      NR('そのとき、廊下の蛍光灯が、奥から一本ずつ消えていった。'),
-      NR('暗くなった突き当たりに、白い人影が二つ立っている。顔が、ない。'),
-      SL('shirasagi','surp','来ます！　久遠さんを守って！'),
+      SL('shirasagi','closed','亡くなったのは、この部屋の人です。一昨日の夜に'),
+      SL('shirasagi','down','喉を、何かに裂かれていたそうです'),
+      {choice:[
+        {t:'「何かに？」と聞く',then:[SL('shirasagi','closed','刃物では、ないそうです。警察は、それ以上は何も'),SL('shirasagi','closed','何も、分からないことにしたいんだと思います')]},
+        {t:'「なぜ、研究会の人が」と聞く',then:[SL('shirasagi','n','亡くなった人を、ずっと調べていたので。正確には、亡くなった人が昔、巻きこまれたことを'),SL('shirasagi','closed','くわしくは、あとで話します')]},
+      ]},
+      NR('廊下の反対側で、ドアが開いた。看護師の制服にカーディガンの女性が、新しい菊を一本持って出てくる。'),
+      SL('kuon',null,'あ。すみません、お邪魔でしたか'),
+      SL('shirasagi','n','久遠さん。来ていたんですね'),
+      SL('kuon',null,'夜勤の前に、お花だけでも、と思って'),
+      SL('kuon',null,'傘、いいですよ。白鷺さんが濡れちゃう'),
+      SL('shirasagi','n','いいんです。お参り、してください'),
+      NR('久遠は菊を立てかけて、長いあいだ手を合わせていた。'),
+      SL('kuon',null,'同じ夜に、同じところから帰ってきたんです。わたしと、この人と、もう一人'),
+      SL('kuon',null,'次は、わたしなんでしょうか'),
+      NR('廊下の蛍光灯が、奥から一本ずつ消えていった。暗くなった突き当たりに、白い人影が二つ。顔が、ない。'),
+      SL('shirasagi','surp','来ます！'),
+      SL('shirasagi','angry','久遠さんを、後ろへ！'),
+      SL('kuon',null,'は、はい！'),
       {battle:'pre',next:'s2'}],
-    // 2. 対策室の申し出。もう一人の生還者
-    s2:[{bg:'night'},
-      {if:R=>R.lastWin===false,then:[NR('影は、久遠の腕に爪痕を残して消えた。'),SL('kuon',null,'大丈夫です。看護師ですから、自分で手当てできます')],
-        else:[NR('影は、白い煙になってほどけた。廊下の蛍光灯が、一本ずつ点き直していく。'),SL('shirasagi','n','ありがとうございます。あなたがいなかったら、久遠さんは')]},
-      {bg:'office'},
-      NR('翌朝。宵宮調査事務所に、黒いスーツの男が訪ねてきた。'),
-      NR('濡れた傘をきっちり畳んで、扉の脇に立てかける。そういう男だった。'),
-      SL('souma',null,'特異事案対策室、主任の相馬です。鷲尾の上役、と言えば分かりますか'),
-      SL('souma',null,'生還者の保護に、手を貸していただきたい。残る二人を、今夜、市立病院の旧館で匿います'),
-      SL('yoimiya','closed','対策室が、民間に協力を頼むとはね'),
-      {if:R=>played(R,'ep2'),then:[SL('yoimiya','smirk','狐の件は、すずから聞いたよ。今度も、頼りにしている')],
-        else:[{if:R=>played(R,'ep1'),then:[SL('yoimiya','n','神社の件では、世話になったね。今度も、頼りにしている')]}]},
+    s2:[
+      {bg:'night'},
+      {if:R=>R.lastWin===false,then:[
+      NR('影は、久遠の腕に爪痕を残して消えた。'),
+      SL('kuon',null,'大丈夫です。看護師ですから、自分で手当てできます'),
+      SL('kuon',null,'白鷺さん、そこ、押さえててもらえます？　包帯、うまく巻けなくて'),
+      SL('shirasagi','closed','はい')],else:[
+      NR('影は、白い煙になってほどけた。蛍光灯が、一本ずつ点き直していく。'),
+      SL('shirasagi','n','ありがとうございます'),
+      SL('shirasagi','closed','あなたがいなかったら、久遠さんは'),
+      SL('kuon',null,'わたし、生きてますよ。白鷺さん、そんな顔しないで')]},
+      NR('駐車場に、黒い車が水たまりを避けて止まった。降りてきた男が、濡れた傘をきっちり畳む。'),
+      SL('souma',null,'対策室の相馬です'),
+      {if:R=>played(R,'ep1')||played(R,'ep2'),then:[
+      SL('souma',null,'鷲尾が、お世話になっています')]},
+      SL('souma',null,'生還者の保護に、手を貸していただきたい'),
+      SL('souma',null,'今夜、残る二人を、市立病院の旧館に匿います。あそこは、いまは使っていない'),
+      {choice:[
+        {t:'「対策室が、民間に頼むのか」と問う',then:[SL('souma',null,'人手が足りないのです。それに、あなたがたは、あれを見た'),SL('souma',null,'見た人間を、遊ばせておく理由はありません')]},
+        {t:'「残る二人？」と聞く',then:[SL('souma',null,'久遠さんと、もう一人'),SL('souma',null,'お連れしています。三枝さん、どうぞ')]},
+      ]},
+      NR('後部座席から、灰色のコートの細身の男が降りてきた。'),
+      SL('saegusa',null,'三枝です。高校で、国語を教えています'),
+      SL('saegusa',null,'正直、怖いですよ。でも、久遠さんが一緒なら心強い'),
+      SL('kuon',null,'三枝さん。お久しぶりです'),
+      SL('saegusa',null,'十年ぶりかな。久遠さんは、変わらないね'),
+      NR('三枝は、にこりと笑った。その笑顔は、写真のように動かない。'),
       SL('souma',null,'手段は選びません。それが仕事ですので'),
-      NR('相馬の後ろから、細身の男が顔を出した。もう一人の生還者、高校教師の三枝 透だ。十年前のことは、何も覚えていないという。'),
-      SL('saegusa',null,'三枝です。正直、怖いですよ。でも、久遠さんが一緒なら心強い'),
+      SL('souma',null,'では、今夜'),
+      {bg:'day'},
+      NR('駅前の喫茶店。窓際の席で、白鷺はミルクティーに砂糖を三つ入れ、かき混ぜずにカップを見つめている。'),
+      SL('shirasagi','n','研究会では、送り火のことを調べています'),
+      SL('shirasagi','n','お盆の終わりに、河原で火を焚いて、帰ってきた人たちを向こうへ送る。この町では、少し変わったやり方をするんです'),
       {choice:[
-        {t:'白鷺に、弟のことを聞く',bond:1,then:[SL('shirasagi','down','湊、っていいます。八歳でした。あの夜、わたしの手を離れて'),SL('shirasagi','closed','すみません。今は、仕事の話を')]},
-        {t:'相馬を信用できるか、白鷺に聞く',bond:1,then:[SL('shirasagi','sulk','信用はしていません。でも、人手は要ります'),SL('shirasagi','n','あなたの目でも、見ていてください')]},
-        {t:'三枝に話しかける',bond:0,then:[SL('saegusa',null,'送り火の夜のことは、本当に何も。気がついたら、河原に倒れてたんです'),NR('三枝は笑った。目は、笑っていなかった。')]},
+        {t:'「変わったやり方？」と聞く',then:[SL('shirasagi','n','川に、灯籠を流すんです。一つだけ、流さずに河原に残す'),SL('shirasagi','closed','残した灯籠が、向こうとこちらの境の栓になる。そう伝わっています')]},
+        {t:'「さっきの、巻きこまれたこと、というのは」と聞く',then:[SL('shirasagi','closed','十年前の送り火の夜、河原にいた人たちが、たくさん消えました'),SL('shirasagi','down','帰ってきたのは、三人だけです')]},
       ]},
+      SL('shirasagi','closed','十年前の夜のことは、記録がほとんど残っていません'),
+      SL('shirasagi','closed','残っているのは、帰ってきた三人の名前と、消えた人の数だけ'),
+      SL('shirasagi','surp','あ。砂糖、溶けてない'),
+      {choice:[
+        {t:'「どうして、それを調べている」と聞く',bond:1,then:[SL('shirasagi','closed','消えた人の中に、弟がいるんです'),SL('shirasagi','down','八歳でした。湊、っていいます'),SL('shirasagi','sulk','甘い。入れすぎました')]},
+        {t:'「三枝という人を、どう思った」と聞く',then:[SL('shirasagi','sulk','よく、分かりません。笑い方が、少し'),SL('shirasagi','n','いえ。人を見た目で決めつけるのは、よくないですね')]},
+        {t:'黙ってコーヒーを飲む',then:[NR('窓の外を、通学の自転車が何台も過ぎていく。'),SL('shirasagi','n','静かな人ですね、あなたは'),SL('shirasagi','shy','いえ、悪い意味じゃなくて')]},
+      ]},
+      NR('店のテレビで、天気予報。今夜は、大雨になるという。'),
       {go:'inv'}],
-    // 2.5 調査パート
-    inv:[{bg:'office'},
-      NR('夜まで、まだ時間がある。白鷺は窓の外の雨を見て、鞄を膝の上に抱え直した。'),
-      SL('shirasagi','n','暗くなる前に、確かめておきたいことがあります。手分けしましょう'),
+    inv:[
+      {bg:'day'},
+      NR('喫茶店を出ると、雨はいったん上がっていた。雲の切れ間から、薄い日が差している。'),
+      SL('shirasagi','n','夜まで、まだ時間があります'),
+      SL('shirasagi','n','確かめておきたいことが、いくつか。手分けしましょう'),
+      SL('shirasagi','closed','わたしは研究会の資料を。この地図、古いけど、まだ使えるはずなので'),
       {ho:'hub',turns:4,next:'s4'}],
-    // 3. 夜の病院：白鷺の迷い
-    s4:[{bg:'ward'},
-      NR('夜。市立病院の旧館。'),
-      NR('消灯した廊下に、非常口の灯りだけが緑に光っている。古い床板が、歩くたびに鳴った。'),
-      SL('shirasagi','closed','ひとつ、聞いてもいいですか。もし、弟を返してもらえるなら。あなたなら、何を差し出しますか'),
+    s4:[
+      {bg:'ward'},
+      NR('新しい病棟の裏に、蔦の這う三階建ての旧館。窓の半分に板が打ちつけてあり、玄関の上の時計は四時十分で止まっている。'),
+      NR('古いナースステーションで、久遠が懐中電灯の電池を確かめていた。'),
+      SL('kuon',null,'わたし、この病院で働いているんです。新しいほうですけど'),
+      SL('kuon',null,'旧館は、研修のときに一度来ただけ。夜に来るのは初めて'),
       {choice:[
-        {t:'「何も差し出さない」',bond:0,then:[SL('shirasagi','sulk','強いんですね。わたしは、そうは言えない')]},
-        {t:'「取り戻したい気持ちは分かる」',bond:1,then:[SL('shirasagi','surp','……'),SL('shirasagi','down','ありがとうございます。少しだけ、楽になりました')]},
-        {t:'「誰かに、そう言われたのか」',bond:1,then:[SL('shirasagi','shy','……'),SL('shirasagi','closed','今は、言えません')]},
+        {t:'「怖くないか」と聞く',then:[SL('kuon',null,'怖いですよ。でも、夜勤で慣れてますから'),SL('kuon',null,'ほら。電池、新しいの入れました。予備も三本')]},
+        {t:'「十年前のことを、覚えているか」と聞く',then:[SL('kuon',null,'何も。気がついたら、河原に寝ていたんです'),SL('kuon',null,'足が泥だらけで、片方の靴がなかった。それだけ')]},
       ]},
-      {if:R=>R.shiraConf,then:[SL('shirasagi','n','灯籠の封は、わたしが見ています。今度は、間違えません'),NR('白鷺は鞄を開けて、古地図を自分から広げてみせた。')],
-        else:[{if:R=>R.bond<=BOND3.unseal,then:[NR('白鷺は、鞄の中の古地図を、何度も確かめていた。')],else:[NR('白鷺は小さくうなずいて、廊下の先を見た。')]}]},
+      NR('廊下の向こうから、三枝が缶コーヒーを二本持って歩いてきた。'),
+      SL('saegusa',null,'久遠さん、どうぞ。温かいの'),
+      SL('kuon',null,'ありがとうございます'),
+      SL('kuon',null,'……冷たい'),
+      SL('saegusa',null,'あれ。おかしいな。温かいのを押したんだけど'),
+      SL('saegusa',null,'自販機も古いからね。この旧館と同じで'),
+      NR('玄関では、黒いスーツの男たちが窓に板を足していく。相馬は、止まった時計を見上げていた。'),
+      VO('対策室の隊員','主任、二階の窓、終わりました','tai_in1'),
+      SL('souma',null,'三階もだ。一枚残らず'),
+      SL('souma',null,'四時十分。十年前の、あの夜も、この時計は止まっていたそうです'),
+      SL('souma',null,'誰も直さない。直すと、また止まるので'),
+      {choice:[
+        {t:'「十年前を知っているのか」と聞く',then:[SL('souma',null,'報告書で読んだだけです'),NR('答えるのが、少しだけ早かった。')]},
+        {t:'「生還者を守る理由は」と聞く',then:[SL('souma',null,'仕事ですので'),SL('souma',null,'理由を聞かれて答えられる仕事は、そう多くありません')]},
+      ]},
+      SL('souma',null,'宵宮さんは、お元気ですか'),
+      SL('souma',null,'いえ。返事は結構です。元気でないと困る方ですので'),
+      NR('夜。雨が窓板を叩き、非常口の灯りだけが緑に光っている。'),
+      NR('見回りの途中で、白鷺が足を止めた。窓板の隙間から、遠くの堤防の明かりが見える。'),
+      SL('shirasagi','closed','あの河原です。十年前の'),
+      SL('shirasagi','closed','湊は、わたしの浴衣の袖をつかんでいました。人が多くて、わたしは袖を振りほどいた。暑かったから'),
+      SL('shirasagi','closed','それだけです。それだけのことで'),
+      NR('白鷺は、窓板の隙間に指をかけた。ささくれが刺さっても、離さない。'),
+      SL('shirasagi','closed','ひとつ、聞いてもいいですか'),
+      SL('shirasagi','down','もし、弟を返してもらえるなら。あなたなら、何を差し出しますか'),
+      {choice:[
+        {t:'「何も差し出さない」',then:[SL('shirasagi','sulk','強いんですね'),SL('shirasagi','closed','わたしは、そうは言えない。言えたら、楽だったのに')]},
+        {t:'「取り戻したい気持ちは分かる」',bond:1,then:[SL('shirasagi','surp','分かる、んですか'),NR('白鷺が、窓板から指を離した。指先に、小さな血の粒。'),SL('shirasagi','down','ありがとうございます。少しだけ、楽になりました')]},
+        {t:'「誰かに、そう言われたのか」',bond:1,then:[SL('shirasagi','shy','どうして、そう思うんですか'),SL('shirasagi','closed','今は、言えません。ごめんなさい')]},
+      ]},
+      {if:R=>R.shiraConf,then:[
+      SL('shirasagi','n','灯籠の封は、わたしが見ています'),
+      SL('shirasagi','n','今度は、間違えません。この印、見てください。×のところは、もう固めました')],else:[
+      {if:R=>R.bond<=BOND3.unseal,then:[
+      NR('白鷺は、鞄の中の古地図を何度も確かめている。目が合うと、鞄の口をそっと閉じた。'),
+      SL('shirasagi','closed','なんでもありません')],else:[
+      SL('shirasagi','n','行きましょう。もうすぐ、二時です')]}]},
       {go:'s5'}],
-    // 4. 午前二時
-    s5:[{bg:'ward'},
-      NR('午前二時。廊下の蛍光灯が、また一本ずつ消えていく。'),
-      NR('どこか遠くで、川の水音がした。この病院の近くに、川はない。'),
+    s5:[
+      {bg:'ward'},
+      NR('午前二時。蛍光灯が、また一本ずつ消えていく。どこか遠くで、川の水音。この病院の近くに、川はない。'),
       SL('souma',null,'来たか。各員、配置につけ'),
-      {if:R=>R.saeKnown||R.saeAlert,then:[NR('三枝の足もとに、影が映っていない。'),SL('saegusa',null,'あれ。ばれてたのか'),NR('三枝の顔が、溶けるように崩れた。その下には、何もなかった。')],
-        else:[SL('saegusa',null,'久遠さん、こっちへ。一緒にいれば、大丈夫ですから'),NR('三枝が、久遠の手を取った。その指は、ひどく冷たかった。')]},
-      {if:R=>R.soumaOk,then:[SL('souma',null,'命令書のことは、忘れてください。今夜は、あなたたちと同じ側に立ちます')],
-        else:[{if:R=>R.soumaAlert,then:[SL('souma',null,'嗅ぎ回っていたのは、あなたですね。予定を早めます'),NR('対策室の銃口が、こちらを向いた。')]}]},
+      VO('対策室の隊員','了解！','tai_in1'),
+      {if:R=>R.saeKnown||R.saeAlert,then:[
+      NR('懐中電灯の光が、三枝の足もとを照らした。影が、映っていない。'),
+      SL('saegusa',null,'あれ。ばれてたのか'),
+      SL('saegusa',null,'せっかく、十年も先生をやったのにね'),
+      NR('三枝の顔が、溶けるように崩れた。その下には、何もなかった。')],else:[
+      SL('saegusa',null,'久遠さん、こっちへ。一緒にいれば、大丈夫ですから'),
+      SL('kuon',null,'三枝さん、手が'),
+      SL('kuon',null,'手が、冷たい'),
+      SL('saegusa',null,'大丈夫。すぐ、慣れるよ')]},
+      {if:R=>R.soumaOk,then:[
+      SL('souma',null,'命令書のことは、忘れてください'),
+      SL('souma',null,'今夜は、あなたがたと同じ側に立ちます')],else:[
+      {if:R=>R.soumaAlert,then:[
+      SL('souma',null,'嗅ぎ回っていたのは、あなたですね'),
+      SL('souma',null,'予定を早めます'),
+      NR('対策室の銃口が、こちらを向いた。')]}]},
       SL('shirasagi','angry','久遠さんを、守って！'),
       {battle:'main',next:'end'}],
-    // 5. 結末
-    end:[{if:R=>!R.out.pcAlive,then:[{bg:'ward'},NR('病院の廊下で、あなたは倒れた。'),NR('非常口の緑の灯りだけが、朝まで点いていた。'),{result:1}],
-      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
-        NR('朝の光が窓から差しこむと、顔のない男は、ただの影になって消えた。'),
-        SL('kuon',null,'思い出しました。あの夜のこと'),
-        SL('kuon',null,'向こう側で、黒い服の女の子に会ったんです。「帰りたい？」って聞かれて、わたし、うなずいた'),
-        SL('kuon',null,'三枝さんは、帰りたくないって言ったんです。だから、向こうの何かが、代わりに帰ってきた'),
-        {if:R=>(R.out.left||[]).includes('npc_shirasagi'),then:[NR('白鷺の姿は、どこにもなかった。病室の机の上に、古地図だけが残されていた。')],
-          else:[SL('shirasagi','down','黒い服の、女の子'),SL('shirasagi','closed','わたしも、会ったことがあります。弟を返すって、言われました')]},
-        {go:'lily'}],
-      else:[{bg:'ward'},
-        {if:R=>R.out.protectLost,then:[NR('久遠は、助からなかった。'),NR('十年前の生還者は、もう誰もいない。境の向こうを知る者は、いなくなった。')],
-          else:[NR('顔のない男は、夜明けとともに姿を消した。'),NR('久遠は守りきった。けれど、あれはまた来るだろう。')]},
-        {go:'lily'}]}]}],
-    lily:[{bg:'office'},
-      NR('その日の夕方。事務所には、雨の匂いがこもっていた。'),
+    end:[
+      {if:R=>!R.out.pcAlive,then:[
+      {bg:'ward'},
+      NR('病院の廊下で、あなたは倒れた。'),
+      SL('kuon',null,'しっかりして！　ねえ、目を開けて！'),
+      NR('非常口の緑の灯りだけが、朝まで点いていた。'),
+      {result:1}],else:[
+      {if:R=>R.out.win,then:[
+      {bg:'dawn'},
+      NR('窓板の隙間から、朝の光が差しこんだ。光が届くと、顔のない男はただの影になって消えた。灰色のコートだけが、床に落ちている。'),
+      NR('久遠が、壁にもたれて座りこんでいた。懐中電灯を、両手で握ったまま。'),
+      SL('kuon',null,'思い出しました。あの夜のこと'),
+      {choice:[
+        {t:'「何があった」と聞く',then:[SL('kuon',null,'暗い川のそばで、黒い服の女の子に会ったんです')]},
+        {t:'黙って隣に座る',then:[SL('kuon',null,'ありがとう。少し、手が震えてて'),SL('kuon',null,'黒い服の、女の子がいたんです。暗い川のそばに')]},
+      ]},
+      SL('kuon',null,'その子に、『帰りたい？』って聞かれて。わたし、うなずいた'),
+      SL('kuon',null,'三枝さんも、隣にいました。三枝さんは、首を振ったんです'),
+      {choice:[
+        {t:'「帰りたくないと？」と聞く',then:[SL('kuon',null,'向こうのほうが、静かでいいって。三枝さん、学校でいろいろあったみたいで')]},
+        {t:'「それで、どうなった」と聞く',then:[SL('kuon',null,'三枝さんは、残りました。それで、向こうの何かが、三枝さんの代わりに')]},
+      ]},
+      SL('kuon',null,'帰ってきたんです。三枝さんの顔をして'),
+      SL('kuon',null,'わたし、十年間ずっと、あの人と年賀状をやりとりしてたんですよ'),
+      {if:R=>!(R.out.left||[]).includes('npc_shirasagi'),then:[
+      SL('shirasagi','down','黒い服の、女の子'),
+      SL('shirasagi','closed','わたしも、会ったことがあります。弟を返すって、言われました'),
+      SL('kuon',null,'白鷺さんも？'),
+      SL('shirasagi','n','はい。でも、断りました。今は、断ってよかったと思っています'),
+      {choice:[
+        {t:'白鷺に「これから、どうする」と聞く',bond:1,then:[SL('shirasagi','n','研究会に、十年前の古い記録が残っているはずです。誰も開けていない箱が'),SL('shirasagi','closed','湊が、どこへ行ったのか。黒い服の女の子に頼らずに、自分で探します'),SL('shirasagi','shy','時間はかかると思います。でも、今度は、手を離しません')]},
+        {t:'黙ってうなずく',then:[NR('白鷺は、差しこむ光に右手をかざした。指先の小さな傷は、もう乾いている。'),SL('shirasagi','n','朝、ですね')]},
+      ]}],else:[
+      NR('白鷺の姿は、どこにもない。ナースステーションの机に、古地図だけが残されていた。'),
+      SL('kuon',null,'この地図。×の印、一つ増えてます')]}],else:[
+      {bg:'ward'},
+      {if:R=>R.out.protectLost,then:[
+      NR('久遠は、助からなかった。懐中電灯が、廊下の床で点いたまま転がっている。'),
+      SL('shirasagi','down','久遠さん。朝ですよ。夜勤、明けましたよ')],else:[
+      NR('顔のない男は、夜明けとともに姿を消した。灰色のコートは、どこにも残っていない。'),
+      SL('kuon',null,'守ってくれて、ありがとう。でも、あの人、また来ますよね')]}]},
+      NR('旧館の玄関。止まった時計の下で、相馬が無線に何か話していた。'),
+      {if:R=>R.soumaOk&&!R.out.protectLost,then:[
+      SL('souma',null,'保護対象、無事。三枝透は、昨夜のうちに行方不明。そう報告します'),
+      SL('souma',null,'嘘ではありません。三枝さんは、十年前から行方不明でしたので'),
+      SL('souma',null,'では。宵宮さんに、よろしく')],else:[
+      SL('souma',null,'今夜のことは、報告書には残りません。あなたがたのことも'),
+      NR('相馬は振り返らずに黒い車に乗り、雨の中へ走り去った。')]},
+      {go:'lily'}]}],
+    lily:[
+      {bg:'office'},
+      NR('その日の夕方。事務所には、雨の匂いがこもっていた。机の上の湯呑みが、三つに増えている。'),
       SL('yoimiya','closed','さて。報告を聞こうか'),
-      NR('事務所の扉が、ノックもなく開いた。'),
-      NR('黒い服の少女が立っていた。胸元に、黒い百合の花を挿している。'),
-      {if:R=>lastOf(R,'ep2').win&&!lastOf(R,'ep2').suzuLeft,then:[NR('黒い百合。玉藻が、消える前に口にした名だ。')]},
+      SL('yoimiya','n','ああ、その湯呑みかい。気にしないでいい。古い癖だ'),
+      NR('事務所の扉が、ノックもなく開いた。黒い服の少女。胸元に、黒い百合の花。'),
+      {if:R=>lastOf(R,'ep2').win&&!lastOf(R,'ep2').suzuLeft,then:[
+      NR('黒い百合。玉藻が、消える前に口にした名だ。')]},
       SL('kuroyuri','n','お久しぶりです、先生'),
-      SL('yoimiya','surp','……君は'),
-      SL('kuroyuri','closed','今日は、ご挨拶だけ。灯籠は、あと二つです'),
-      {if:R=>lastOf(R,'ep1').betrayed,then:[SL('kuroyuri','open','ああ、あなたが。鳴海さんは、元気にしていますよ。あなたにも、よろしくと')]},
-      {if:R=>lastOf(R,'ep2').groomGo,then:[SL('kuroyuri','n','葛城堂の息子さんも、向こうで元気です。約束は、守りましたから')]},
-      NR('瞬きをするあいだに、少女の姿は消えていた。床に、黒い花びらが一枚落ちている。'),
-      NR('宵宮は、その花びらを長いあいだ見下ろしていた。'),
+      SL('yoimiya','surp','君は'),
+      NR('宵宮が腰を浮かせた。湯呑みが一つ、机の上で倒れる。'),
+      SL('kuroyuri','closed','今日は、ご挨拶だけ'),
+      SL('kuroyuri','closed','灯籠は、あと二つです'),
+      {if:R=>lastOf(R,'ep1').betrayed,then:[
+      SL('kuroyuri','open','ああ、あなたが。鳴海さんは、元気にしていますよ'),
+      SL('kuroyuri','open','あなたにも、よろしくと')]},
+      {if:R=>lastOf(R,'ep2').groomGo,then:[
+      SL('kuroyuri','n','葛城堂の息子さんも、向こうで元気です。約束は、守りましたから')]},
+      {if:R=>R.out&&(R.out.left||[]).includes('npc_shirasagi'),then:[
+      SL('kuroyuri','n','白鷺さんにも、もうすぐ弟さんを会わせてあげられます')]},
+      NR('瞬きをするあいだに、少女の姿は消えていた。床に、黒い花びらが一枚。'),
       SL('yoimiya','down','迎えに来た、ということか'),
       {result:1}],
   },
@@ -4867,8 +5344,8 @@ Object.assign(KAI_KEI,{kai_shuten:'oni'});
 const BOND4={seal:1};// 打ち明けず（宵宮②）絆がこれ以下なら、3ターン目に宵宮が自分の身を封にする
 // 駆けつける仲間（このキャラの記録しだい）：[人物, 来るターン, 来るときの一言]
 const ARRIVE4=[
-  ['npc_narumi',3,'待たせたな。灯の礼だ。手を貸す',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
-  ['tai_washio',4,'呼んだな。俺の番号に',R=>worldOf(R).washio==='number'],// 2026-12-03 作者の決定：鷲尾は個人の番号を知っているキャラにだけ来る（「援軍を呼ぶ」を開けると2ターン目）。白鷺は第4・5話には来ない
+  ['npc_narumi',3,R=>lastOf(R,'ep1').win?'待たせたな。灯の礼だ。手を貸す':'灯のことは、あとだ。ここが落ちたら、灯も帰ってこねえ',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
+  ['tai_washio',4,R=>R.callOk?'呼んだな。俺の番号に':'かけてこないから、来た',R=>worldOf(R).washio==='number'],// 2026-12-03 作者の決定：鷲尾は個人の番号を知っているキャラにだけ来る（「援軍を呼ぶ」を開けると2ターン目）。白鷺は第4・5話には来ない
 ];
 const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
 SCENARIOS.push({
@@ -4897,7 +5374,7 @@ SCENARIOS.push({
     // 駆けつける仲間は控えにしておき、来るターンに下の端から現れる
     if(lastOf(R,'ep2').suzuLeft){const sz=M.units.find(x=>x.mid==='npc_suzu'&&x.side==='P');if(sz){sz.alive=false;sz.pending=1;sz.arriveT=4;sz.arriveNear=1;sz.arriveLine='今度は、逃げないよ。玉藻のときみたいには';}}
     for(const[m,t,line,ok]of ARRIVE4){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;
-      const tt=m==='tai_washio'&&R.callOk?2:t;u.alive=false;u.pending=1;u.arriveT=tt;u.arriveNear=1;u.arriveLine=line;}
+      const tt=m==='tai_washio'&&R.callOk?2:t;u.alive=false;u.pending=1;u.arriveT=tt;u.arriveNear=1;u.arriveLine=typeof line==='function'?line(R):line;}
     if(L){if(R.yoiConf){L.hp+=2;L.max+=2;}if(R.wardOk){L.hp+=1;L.max+=1;}}
     if(R.lilyName)for(const u of M.units)if(u.mid==='cult_m')u.cur=0;// 名前を呼ばれて、信徒がためらう
     if(R.callFail)for(const u of M.units)if(M.teams[u.side]==='cult')u.cur+=3;},
@@ -4917,100 +5394,227 @@ SCENARIOS.push({
       zones:{pc:[.36,.42,.64,.66],cult:[0,0,1,.16],def:[0,0,1,1]},
       lantern:{at:[.5,.55],by:'cult',hp:4,hitLine:'灯籠を、いただきます',breakLine:'栓が抜けた。先生、迎えに来ました'},
       tips:{1:['npc_yoimiya','夜明けまで、灯籠を守りなさい','hold']},
-      barks:{start:[['npc_yoimiya','夜明けまで、持ちこたえるぞ'],['kai_shuten','灯籠はどこだ。黒百合が欲しがっている']],
+      barks:{start:[['npc_suzu','階段はあたしが見る。所長は灯籠！'],['kai_shuten','酒が冷める。さっさと済ませるぞ']],
         bossPhase:[['kai_shuten','面白い。ならば、酔いを覚まして相手をしてやろう！']],
         bossDown:[['npc_yoimiya','鬼の王が、退いたか']],
         pcDown:[['npc_yoimiya','しっかりしなさい！　私が運ぶ']],
         allyDown:{npc_yoimiya:'すまない、百合……'}}},
   },
   script:{
-    // 1. 雨の夜の事務所 → 結社の信徒
-    s1:[{bg:'office'},
-      NR('雨の夜だった。宵宮調査事務所の窓を、風が叩いている。'),
-      NR('古いビルの階段を上りきった先の、小さな事務所。下の階の明かりは、とうに消えていた。'),
-      NR('宵宮は珍しく、来客用の湯呑みを二つ出していた。一つは、誰も手をつけないまま冷めていく。'),
-      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[NR('応接の長椅子では、すずが丸くなって、尻尾の先だけを動かしていた。寝ているふりだ。')],
-        else:[NR('応接の長椅子に、猫の毛が一本だけ残っていた。そこで丸くなっていた情報屋は、もうずいぶん顔を見せていない。')]},
-      {if:R=>anyPlayed(R),then:[SL('yoimiya','smirk','また君に頼ることになりそうだ。年を取ると、人に甘えるのが上手くなってね')],else:[SL('yoimiya','n','宵宮だ。君に、頼みがある')]},
+    s1:[
+      {bg:'office'},
+      NR('雨の夜。古いビルの三階、宵宮調査事務所の窓を風が叩いている。'),
+      NR('机の上の湯呑みは二つ。一つは誰も手をつけないまま冷めていく。壁の時計の下に、写真立てが一つ伏せてあった。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','smug','寝てないよ。寝てるふりしてるだけ'),
+      SL('suzu','n','所長がお茶を二つ出すときは、ろくなことがないからね'),
+      SL('yoimiya','smirk','よく見ているね')],else:[
+      NR('応接の長椅子に、猫の毛が一本だけ残っていた。'),
+      SL('yoimiya','closed','そこは、すずの席だ。狐の嫁入りの夜から、空いたままでね')]},
+      {if:R=>anyPlayed(R),then:[
+      SL('yoimiya','smirk','また君に頼ることになりそうだ'),
+      SL('yoimiya','smirk','年を取ると、人に甘えるのが上手くなってね')],else:[
+      SL('yoimiya','n','宵宮だ。来てくれて、ありがとう')]},
+      SL('yoimiya','n','君に、頼みがある'),
       SL('yoimiya','closed','今夜、ここに客が来る'),
       SL('yoimiya','closed','十年前に、私が迎えに行けなかった子だ'),
-      NR('宵宮は、冷めていく湯呑みの縁を指でなぞった。それ以上は、言わなかった。'),
-      NR('窓の外で、ふっと雨音が止んだ。'),
-      NR('代わりに、階段を上ってくる足音がする。ひとつ、ふたつ。もっと多い。'),
-      SL('yoimiya','firm','地下に灯籠がある。この街に残った、数少ない栓のひとつだ'),
-      SL('yoimiya','n','守ってくれ。私ひとりでは、少し手に余る'),
+      {choice:[
+        {t:'「どんな客だ」と聞く',then:[SL('yoimiya','smirk','傘を持たない客だよ。それでいて、濡れない'),SL('yoimiya','closed','冗談のつもりだったんだが。笑えないね')]},
+        {t:'湯呑みのことを聞く',bond:1,then:[SL('yoimiya','down','あの子は、熱いお茶が飲めなかった。冷めるのを、いつも待っていた'),SL('yoimiya','closed','だから、早めに淹れておく。十年前も、そうしていた')]},
+      ]},
+      NR('窓の外で、ふっと雨音が止んだ。階段を上ってくる足音。ひとつ、ふたつ。もっと多い。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      NR('すずが長椅子から飛び降りた。床に着くころには、着物の娘の姿だ。'),
+      SL('suzu','angry','黒い花の匂い。こんなに濃いの、初めてだよ')]},
+      VO('結社の信徒','灯籠を。灯籠を、あの方に','cult_m'),
+      SL('yoimiya','firm','この下に、灯籠がある。この町に残った、数少ない栓のひとつだ'),
+      SL('yoimiya','n','階段を上らせないでくれ。私ひとりでは、少し手に余る'),
       {battle:'pre',next:'s2'}],
-    // 2. 黒百合
-    s2:[{bg:'office'},
-      {if:R=>R.lastWin===false,then:[NR('信徒たちは、灯籠に傷を残して退いた。')],else:[NR('信徒たちは、黒い花びらを残して消えた。')]},
-      NR('雨音が戻ってきた。階段には、濡れた足跡だけが残っている。'),
-      NR('階段の灯りが、一つずつ消えていく。最後の一つが消えたとき、事務所の扉が静かに開いた。'),
-      NR('黒い服の少女が立っていた。傘も持っていないのに、髪も服も、少しも濡れていない。'),
+    s2:[
+      {bg:'office'},
+      {if:R=>R.lastWin===false,then:[
+      NR('信徒たちは、灯籠に傷を残して退いた。階段の手すりに、黒い爪の跡。'),
+      SL('yoimiya','closed','灯籠は無事だ。少し、欠けたがね')],else:[
+      NR('信徒たちは、黒い花びらを残して消えた。'),
+      SL('yoimiya','n','助かったよ。階段の掃除が、少し大変そうだが')]},
+      NR('雨音が戻ってきた。階段の灯りが下から一つずつ消え、最後の一つが消えたとき、事務所の扉が静かに開く。'),
+      NR('黒い服の少女。傘も持っていないのに、髪も服も、少しも濡れていない。'),
       SL('kuroyuri','n','お久しぶりです、先生'),
-      {if:R=>played(R,'ep3'),then:[SL('kuroyuri','closed','あなたとも、また会いましたね')]},
-      SL('yoimiya','down','……百合'),
+      {if:R=>played(R,'ep3'),then:[
+      SL('kuroyuri','closed','あなたとも、また会いましたね')]},
+      SL('yoimiya','down','百合'),
       SL('kuroyuri','open','その名前で呼んでくれるんですね。十年ぶりに'),
-      NR('少女は、机の上の冷めた湯呑みに目をやった。誰の分なのか、分かっているようだった。'),
+      NR('少女は、冷めた湯呑みを両手で包んで、一口だけ飲んだ。'),
+      SL('kuroyuri','n','ちょうどいい温度です。先生は、覚えていてくれた'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','angry','勝手に飲んでんじゃないよ'),
+      {if:R=>lastOf(R,'ep2').win,then:[
+      SL('kuroyuri','n','猫又さん。玉藻さんのこと、残念でした'),
+      SL('suzu','angry','あんたが、その名前を言うな')],else:[
+      SL('kuroyuri','n','猫又さんも、お元気そうで'),
+      SL('suzu','angry','気安く呼ぶな')]}]},
+      SL('kuroyuri','n','あなたは、誰かを亡くしたことがありますか'),
+      {choice:[
+        {t:'「ある」と答える',then:[SL('kuroyuri','open','なら、分かるでしょう。会いたいって思うのは、悪いことじゃない')]},
+        {t:'「ない」と答える',then:[SL('kuroyuri','n','そうですか。それは、とても幸せなことです'),SL('kuroyuri','closed','いつか、分かります')]},
+        {t:'答えない',then:[SL('kuroyuri','n','いいんです。答えにくいことを聞きました')]},
+      ]},
       SL('kuroyuri','n','迎えに来ました。先生も、一緒に向こうへ行きましょう'),
       SL('kuroyuri','open','父も母も、あっちで待ってるんです'),
       SL('yoimiya','closed','それは、できない'),
-      NR('少女は、少しだけ首を傾げた。言いつけを聞かないおとなを見る、七つの子どものような顔だった。'),
-      SL('kuroyuri','shadow','そうですか。では、灯籠をいただきます。夜明けまでに'),
-      NR('少女の姿が消えると、街の灯りが一斉に揺らいだ。'),
-      NR('窓の外の暗がりに、鬼と結社の気配がひしめいている。どれも、まだ近づいてはこない。'),
-      NR('宵宮は、少女の立っていた場所を見たまま、しばらく動かなかった。'),
+      NR('少女は、少しだけ首を傾げた。言いつけを聞かないおとなを見る、七つの子どものような顔。'),
+      SL('kuroyuri','shadow','そうですか'),
+      SL('kuroyuri','shadow','では、灯籠をいただきます。夜が明けるまでに'),
+      NR('少女の姿が消えると、街の灯りが一斉に揺らいだ。湯呑みの底に、黒い花びらが一枚沈んでいる。'),
       {choice:[
         {t:'「あの子は何者だ」と聞く',bond:1,then:[SL('yoimiya','down','十年前の送り火の夜に、両親を呑まれた子だ'),SL('yoimiya','closed','私が引き取るはずだった。迎えに行くと、約束もしていた'),SL('yoimiya','down','その約束を、私は守れなかった')]},
-        {t:'「夜明けまで守ればいいんだな」',bond:0,then:[SL('yoimiya','smirk','話が早い。頼もしいね'),NR('宵宮は笑ったが、目は扉のほうを向いたままだった。')]},
-        {t:'黙って宵宮の隣に立つ',bond:1,then:[SL('yoimiya','surp','……'),SL('yoimiya','n','ありがとう')]},
+        {t:'「夜明けまで守ればいいんだな」',then:[SL('yoimiya','smirk','話が早い。頼もしいね'),SL('yoimiya','closed','外は、鬼と結社でいっぱいだ。まだ、近づいてはこないが')]},
+        {t:'黙って宵宮の隣に立つ',bond:1,then:[SL('yoimiya','n','ありがとう'),SL('yoimiya','smirk','年寄りは、隣に誰かいるだけで、ずいぶん違うものだよ')]},
       ]},
       {go:'inv'}],
-    // 2.5 調査パート
-    inv:[{bg:'office'},
-      NR('宵宮が、地下へ下りる扉の鍵を開けた。冷たい空気が、足もとを這い上がってくる。'),
-      NR('夜明けまで、あと数時間。地下から、灯籠の脈打つ音がかすかに響いてくる。'),
+    inv:[
+      {bg:'office'},
+      NR('宵宮が、黒電話の受話器を置いた。古い事務所に、一台だけ残っている電話。'),
+      {if:R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed&&lastOf(R,'ep1').win,then:[
+      SL('yoimiya','n','衛には知らせた。灯ちゃんを本家に預けて、すぐ出ると言っていた'),
+      SL('yoimiya','smirk','寄り合いの最中だったらしい。年寄りたちの前で、怒鳴って出てきたそうだ')]},
+      {if:R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed&&!lastOf(R,'ep1').win,then:[
+      SL('yoimiya','n','衛には知らせた。まだ、灯ちゃんを探している最中だ'),
+      SL('yoimiya','closed','それでも、来ると言った。ここが落ちたら、灯ちゃんも帰ってこない、とね')]},
+      {if:R=>lastOf(R,'ep1').betrayed,then:[
+      SL('yoimiya','down','衛の番号は、もうつながらない'),
+      SL('yoimiya','closed','分かっていて、かけてしまうものだね')]},
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','n','衛の坊やが来るなら、ちょっとは楽になるね'),
+      SL('suzu','smug','あたしは、ここにいるよ。魚の分は働く')],else:[
+      SL('yoimiya','n','すずにも、声はかけておいた。網の野良たちに、言づてを頼んでね'),
+      SL('yoimiya','closed','来るかどうかは、あの子が決めることだ')]},
+      {if:R=>worldOf(R).washio==='number',then:[
+      SL('yoimiya','n','それと、君は対策室の鷲尾と、個人的な付き合いがあったね'),
+      SL('yoimiya','smirk','あの男は、上に黙って動けるほど器用ではないが'),
+      SL('yoimiya','n','番号を知っているなら、使うといい。使わなくても、あの男は来るかもしれない')]},
+      NR('宵宮が、地下へ下りる扉の鍵を開けた。冷たい空気と、灯籠の脈打つ音が這い上がってくる。'),
+      SL('yoimiya','n','夜明けまで、まだ数時間ある'),
       SL('yoimiya','n','包囲が狭まる前に、打てる手は打っておこう'),
-      {ho:'hub',turns:4,next:'s4'}],
-    // 3. 午前三時
-    s4:[{bg:'office'},
-      NR('午前三時。'),
-      NR('雨はまた強くなっていた。地下にいても、ビルを叩く音が低く響いてくる。'),
-      NR('地下の灯籠が、青く脈打っている。宵宮は灯籠の前に膝をついて、その火をじっと見ていた。'),
+      {choice:[
+        {t:'「灯守の家は、もうないのか」と聞く',then:[SL('yoimiya','n','看板を下ろしただけだよ。灯籠の番は、私ひとりで続けている'),SL('yoimiya','closed','寄り合いの年寄りたちは、それが気に食わないらしいがね')]},
+        {t:'「なぜ一人で抱える」と聞く',bond:1,then:[SL('yoimiya','smirk','抱えているつもりはないんだが'),SL('yoimiya','down','十年前、人に頼って、間に合わなかった。それだけのことだよ')]},
+      ]},
+      {ho:'hub',turns:4,next:'s35'}],
+    s35:[
+      {bg:'office'},
+      NR('午前二時。踊り場の窓から、向かいのビルの屋上が見える。給水塔の陰に、黒いフードの影がいくつも。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','n','所長がこの事務所を開いたの、十年前なんだって'),
+      SL('suzu','n','それまでは、灯守の家の当主。町じゅうの灯籠の番をする、いちばん古い家'),
+      SL('suzu','closed','十年前に灯籠を守れなくて、家を畳んだんだって。あたしも、くわしくは知らない'),
+      {choice:[
+        {t:'「すずは、いつからここに」と聞く',then:[SL('suzu','smug','所長が開いた次の年。雨の日に、軒先で雨宿りしてたら、お茶を出された'),SL('suzu','n','猫にお茶だよ。変な人だと思って、居ついちゃった')]},
+        {t:'「宵宮は、なぜ灯籠の番をやめた」と聞く',then:[SL('suzu','closed','やめたんじゃないと思う。守れなかったから、ここで続けてるんだよ'),SL('suzu','n','事務所の地下に灯籠があるの、偶然じゃないでしょ')]},
+      ]},
+      SL('suzu','smug','べー、だ。ああいうの、見られてると思うと腹立つんだよね')],else:[
+      NR('踊り場の手すりに、猫の爪の跡が細く残っていた。ずいぶん古い跡だ。')]},
+      SL('yoimiya','n','冷えるだろう。下へおいで。地下は、灯籠の火で少しは温かい'),
+      SL('yoimiya','closed','ああ、それと。事務所の写真立ては、起こさないでおいてくれ。まだ、ね'),
+      {go:'s4'}],
+    s4:[
+      {bg:'office'},
+      NR('午前三時。地下にいても、ビルを叩く雨の音が低く響いてくる。'),
+      NR('青く脈打つ灯籠の前に、宵宮が膝をついていた。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','n','階段は、あたしが見てる。耳はいいんだ、猫だから')]},
       SL('yoimiya','closed','私が一緒に行けば、あの子は止まるかもしれない'),
       SL('yoimiya','n','そう思うことがある。この十年、ずっとね'),
       {choice:[
-        {t:'「行かせない」',bond:1,then:[SL('yoimiya','surp','……'),SL('yoimiya','smirk','君は、時々ひどく頑固だね')]},
-        {t:'「それは逃げだ」',bond:1,then:[SL('yoimiya','down','そうだな。そうかもしれない')]},
-        {t:'「好きにすればいい」',bond:-1,then:[SL('yoimiya','closed','……そうか')]},
+        {t:'「行かせない」',bond:1,then:[SL('yoimiya','surp','君は'),SL('yoimiya','smirk','君は、時々ひどく頑固だね')]},
+        {t:'「それは逃げだ」',bond:1,then:[SL('yoimiya','down','そうだな。そうかもしれない'),SL('yoimiya','n','逃げるのは、十年で十分だ')]},
+        {t:'「好きにすればいい」',then:[SL('yoimiya','closed','そうか'),NR('宵宮は、また灯籠に目を戻した。')]},
       ]},
-      {if:R=>R.yoiConf,then:[SL('yoimiya','firm','灯守の術は、私が張る。君たちは、灯籠の前に立ってくれ'),NR('宵宮は立ち上がって、杖の先で床に円を描いた。青い火が、その線に沿って燃え広がる。')],
-        else:[{if:R=>R.bond<=BOND4.seal,then:[NR('宵宮は答えず、上着の内ポケットに手を当てていた。')],else:[NR('宵宮は、杖を握り直した。')]}]},
-      NR('階段を、重い足音が下りてくる。天井の電球が、その足音に合わせて揺れた。'),
-      NR('酒の匂いが、地下にまで流れこんできた。'),
-      SL('shuten',null,'灯籠はどこだ。黒百合が欲しがっている'),
-      {if:R=>lastOf(R,'ep1').betrayed,then:[NR('鬼の後ろに、見覚えのある顔があった。'),SL('narumi','closed','悪いな。俺は、あっち側だ'),NR('鳴海は、こちらと目を合わせようとしなかった。')]},
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','angry','所長。行ったら、許さないからね'),
+      SL('suzu','closed','玉藻は、帰りたいって言って、いなくなった。所長まで、そうなったら'),
+      SL('suzu','angry','あたし、もう、雨宿りする軒先がないんだよ')]},
+      {if:R=>R.yoiConf,then:[
+      SL('yoimiya','firm','灯守の術は、私が張る。君たちは、灯籠の前に立ってくれ'),
+      NR('宵宮が杖の先で床に円を描くと、青い火がその線に沿って燃え広がった。')],else:[
+      {if:R=>R.bond<=BOND4.seal,then:[
+      NR('宵宮は答えず、上着の内ポケットに手を当てている。紙のこすれる音。'),
+      SL('yoimiya','closed','なんでもない。古い書き付けだよ')],else:[
+      SL('yoimiya','n','さて。来るよ')]}]},
+      NR('階段を、重い足音が下りてくる。天井の電球が揺れ、酒の匂いが地下にまで流れこんできた。'),
+      SL('shuten',null,'灯籠はどこだ'),
+      SL('shuten',null,'黒百合が欲しがっている。おとなしく渡せば、喰わずにおいてやろう'),
+      {if:R=>lastOf(R,'ep1').betrayed,then:[
+      NR('鬼の後ろに、見覚えのある顔があった。'),
+      SL('narumi','closed','悪いな。俺は、あっち側だ'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','angry','衛の、ばか')]},
+      SL('yoimiya','down','衛。灯ちゃんは、それで帰ってくるのか'),
+      SL('narumi','angry','帰ってくるって、あの女は言った。あんたは、十年何もしなかった'),
+      SL('yoimiya','closed','そうだね。それは、言われても仕方がない')]},
       SL('yoimiya','firm','夜明けまで、持ちこたえるぞ'),
       {battle:'main',next:'end'}],
-    // 4. 結末
-    end:[{if:R=>!R.out.pcAlive,then:[{bg:'office'},NR('事務所の床で、あなたは倒れた。'),NR('地下のほうで、灯籠の青い火が揺れているのが、遠く見えた気がした。'),NR('割れた窓から、夜明けの光が差しこんでいた。'),{result:1}],
-      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
-        NR('東の空が白みはじめると、鬼の気配が霧のように薄れていった。'),
-        NR('雨は上がっていた。割れた窓から、冷たい朝の空気が入ってくる。'),
-        {if:R=>R.yoiSealed,then:[NR('宵宮は、灯籠の前に座りこんだまま、目を開けなかった。息は、ある。'),NR('その膝の上に、宵宮の名を書いた封の札が載っていた。')],else:[SL('yoimiya','closed','夜が、明けたね'),SL('yoimiya','smirk','年寄りに徹夜は堪える。いや、笑うところだよ')]},
-        NR('割れた窓の向こうに、黒い服の少女が立っていた。'),
-        SL('kuroyuri','closed','今日は、引きます。先生'),
-        {if:R=>R.lilyName,then:[SL('kuroyuri','open','あなたも、わたしの名前を知っていたんですね。信徒たちが、困っていました')]},
-        SL('kuroyuri','n','でも、灯籠はあと一つ。送り火の河原で、待っています'),
-        NR('少女は、雨の名残の中へ溶けるように消えた。'),
-        NR('窓枠に、黒い花びらが一枚だけ張りついていた。'),
-        {if:R=>R.yoiSealed,then:[NR('宵宮の机の上で、古い地図が、送り火の河原を指していた。')],else:[SL('yoimiya','n','送り火の河原。十年前の、あの夜の場所だ'),SL('yoimiya','firm','今度こそ、迎えに行こう。あの子を')]}],
-      else:[{bg:'office'},
-        {if:R=>R.out.lanternBroken,then:[NR('地下の灯籠が、音もなく砕けた。')]},
-        NR('黒い服の少女が、宵宮の手を取った。'),
-        SL('kuroyuri','n','迎えに来ました、先生'),
-        NR('宵宮は、その小さな手を振りほどかなかった。一度だけ、こちらを振り返った。'),
-        SL('yoimiya','down','……すまない'),
-        NR('宵宮の姿は、少女と一緒に、闇の中へ消えた。机の上に、冷めた湯呑みが二つ残っていた。')]},
+    end:[
+      {if:R=>!R.out.pcAlive,then:[
+      {bg:'office'},
+      NR('事務所の床で、あなたは倒れた。'),
+      SL('yoimiya','down','すまない。また、間に合わなかった'),
+      NR('割れた窓から、夜明けの光が差しこんでいた。'),
+      {result:1}],else:[
+      {if:R=>R.out.win,then:[
+      {bg:'dawn'},
+      NR('東の空が白みはじめると、鬼の気配が霧のように薄れていった。割れた窓から、冷たい朝の空気。'),
+      {if:R=>R.yoiSealed,then:[
+      NR('宵宮は灯籠の前に座りこんだまま、目を開けない。息は、ある。膝の上に、宵宮の名を書いた封の札。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','closed','所長。ねえ、所長。朝だよ'),
+      SL('suzu','closed','起きないと、お茶、ぜんぶ飲んじゃうから')]}],else:[
+      SL('yoimiya','closed','夜が、明けたね'),
+      SL('yoimiya','smirk','年寄りに徹夜は堪える。いや、笑うところだよ'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','exasp','笑えないって')]}]},
+      NR('割れた窓の向こうに、黒い服の少女が立っていた。'),
+      SL('kuroyuri','closed','今日は、引きます。先生'),
+      {if:R=>R.lilyName,then:[
+      SL('kuroyuri','open','あなたも、わたしの名前を知っていたんですね。信徒たちが、困っていました')]},
+      SL('kuroyuri','n','でも、灯籠はあと一つ。送り火の河原で、待っています'),
+      NR('少女は、雨の名残の中へ溶けるように消えた。窓枠に、黒い花びらが一枚。'),
+      {if:R=>R.yoiSealed,then:[
+      NR('宵宮の机の上で、古い地図が送り火の河原を指していた。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft,then:[
+      SL('suzu','angry','行くよ。所長の代わりに、あたしたちで')]}],else:[
+      SL('yoimiya','n','送り火の河原。十年前の、あの夜の場所だ'),
+      SL('yoimiya','firm','今度こそ、迎えに行こう。あの子を'),
+      NR('宵宮は、伏せてあった写真立てを起こした。幼い少女が、髪のまだ黒い宵宮の袖をつかんで笑っている。'),
+      {choice:[
+        {t:'「迎えに行けるさ」と言う',then:[SL('yoimiya','n','ああ'),SL('yoimiya','smirk','君が言うと、そんな気がしてくるから困る')]},
+        {t:'黙って写真を見る',then:[SL('yoimiya','n','七つだった。熱いお茶が飲めなくてね'),SL('yoimiya','smirk','さて。熱いのを、三つ淹れようか')]},
+      ]}]},
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_narumi'&&u.side==='P'&&u.alive&&!u.pending))||(R.battleM&&R.battleM.units.some(u=>u.mid==='tai_washio'&&u.side==='P'&&u.alive&&!u.pending))||(lastOf(R,'ep2').suzuLeft&&(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_suzu'&&u.side==='P'&&u.alive&&!u.pending))),then:[
+      NR('階段の踊り場で、駆けつけた者たちが壁にもたれて息を整えていた。'),
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_narumi'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('narumi','n','河原にも、行く。寄り合いが何て言おうと'),
+      SL('narumi','trouble','爺さんたちには、後で怒鳴られとく。慣れてる')]},
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='tai_washio'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('washio','n','報告書には、書かない。それだけだ'),
+      SL('washio','n','茶か。もらう')]},
+      {if:R=>lastOf(R,'ep2').suzuLeft&&(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_suzu'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('suzu','trouble','ただいま、って言っていいのかな'),
+      {if:R=>!R.yoiSealed,then:[
+      SL('yoimiya','n','いいんだよ。ここは、君の居場所だ')]}]}]}],else:[
+      {bg:'office'},
+      NR('地下の灯籠が、音もなく砕けた。黒い服の少女が、宵宮の手を取る。'),
+      SL('kuroyuri','n','迎えに来ました、先生'),
+      SL('kuroyuri','open','やっと、約束を守ってもらえますね'),
+      SL('yoimiya','down','すまない'),
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_suzu'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('suzu','angry','所長！'),
+      NR('すずが飛びついたときには、もう誰もいなかった。')]},
+      NR('夜が明けた。事務所の床に、宵宮の杖が転がっている。握りのところが、まだ温かかった。'),
+      {if:R=>!lastOf(R,'ep2').suzuLeft||(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_suzu'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('suzu','closed','所長、お茶、二つ淹れてた'),
+      SL('suzu','closed','あの子の分と、もう一つ。あれ、誰の分だったんだろうね')],else:[
+      NR('机の上の写真立てを起こすと、幼い少女が十年前の宵宮の袖をつかんで笑っていた。')]}]},
       {result:1}]}],
   },
 });
@@ -5029,7 +5633,7 @@ const yoiState=R=>{const l=lastOf(R,'ep4');if(!played(R,'ep4'))return'ally';if(!
 // 救える条件：手紙と送り火の記録の両方を知り、呼びかける人（宵宮か、名前を知っている自分）がいる
 const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4').lilyName||R.lilyNameNow));
 const ARRIVE5=[
-  ['npc_narumi',3,'灯を返してくれた礼だ。最後まで付き合う',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
+  ['npc_narumi',3,R=>lastOf(R,'ep1').win?'灯を返してくれた礼だ。最後まで付き合う':'灯を探すのは、ここを片づけてからだ',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'],
 ];
 SCENARIOS.push({
@@ -5065,7 +5669,7 @@ SCENARIOS.push({
       else{u.portMid='kai_lily2';u.name='黒百合（契約の姿）';}};},
   after(M,R,key){if(key!=='main')return;const L=M.lantern;
     // 駆けつける仲間は下の端から、白い影は最後の灯籠のそばから現れる
-    const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveNear=1;u.arriveLine=line;}
+    const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveNear=1;u.arriveLine=typeof line==='function'?line(R):line;}
     const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:8;u.arriveY=L?L.y-1:2;u.arriveSub='境から現れた';u.arriveLine='カエリタイ……';});
     if(L&&R.lanternGuard){L.hp+=2;L.max+=2;}
     if(R.weakFail)for(const u of M.units)if(u.mid==='kai_lily')u.cur+=3;},
@@ -5091,96 +5695,221 @@ SCENARIOS.push({
         allyDown:{npc_yoimiya:'百合……すまない……',npc_suzu:'ごめん、あとは……'}}},
   },
   script:{
-    // 1. 送り火の夜
-    s1:[{bg:'night'},
-      NR('盆の終わりの、送り火の夜だった。'),
-      NR('河原には、十年前と同じように灯籠が並んでいた。流された火が、黒い川面をゆっくりと下っていく。'),
-      NR('川上から吹く風が、線香の匂いを運んでくる。雲が低くて、星はひとつも見えない。'),
-      NR('土手の上に、手を合わせる人たちの影がぽつりぽつりと見える。十年前の話をする者は、いない。'),
-      NR('石段の脇に、花束がいくつか置かれていた。名前を書いた札は、どれにも付いていなかった。'),
-      {if:R=>yoiState(R)==='ally',then:[NR('土手を下りる途中で、宵宮が足を止めた。'),SL('yoimiya','closed','十年前も、こんな風の夜だった'),SL('yoimiya','n','さて。迎えに行こうか'),SL('suzu','n','うん。今度こそ、ね'),NR('すずは宵宮の背中をひとつ叩いて、先に石段を下りていった。')],
-        else:[{if:R=>yoiState(R)==='taken',then:[NR('宵宮は、もういない。十年前と同じように、黒い服の少女に連れて行かれた。'),NR('事務所を出るとき、すずは所長の机の読みかけの本に、黙って栞を挟み直していた。'),SL('suzu','angry','所長を、取り返しに行くよ'),SL('suzu','n','あの人、迎えに来られる側には慣れてないからさ。きっと、ばつの悪い顔するよ')],
-          else:[NR('宵宮は、事務所で眠り続けている。自分の身を、灯籠の封にしたまま。'),NR('出がけに見た寝顔は、応接の長椅子で居眠りしているときと、少しも変わらなかった。'),SL('suzu','closed','所長の分まで、あたしが行く'),SL('suzu','smug','起きたときに全部終わってたら、あの人、きっと拗ねるね。にゃは')]}]},
-      NR('風が変わった。'),
-      NR('川の向こう岸で、最後の灯籠が黒く燃えはじめた。流れていく送り火の列が、そこだけを避けるように揺れる。'),
-      NR('土手の暗がりから、白い影が這い出してくる。顔のない、人の形をしたものたちだった。'),
-      NR('影たちは、こちらには目もくれず、川を下る火のほうへ手を伸ばしていた。'),
+    s1:[
+      {bg:'night'},
+      NR('盆の終わりの、送り火の夜。河原には十年前と同じように灯籠が並び、流された火が黒い川面を下っていく。'),
+      NR('浴衣の子どもが、母親と灯籠を流していた。'),
+      VO('河原の子ども','おばあちゃん、ちゃんと帰れるかな'),
+      VO('河原の母親','帰れるよ。ほら、手、離さないの'),
+      {if:R=>yoiState(R)==='ally',then:[
+      SL('yoimiya','closed','十年前も、こんな風の夜だった'),
+      SL('yoimiya','n','さて。迎えに行こうか'),
+      SL('suzu','n','うん。今度こそ、ね'),
+      SL('suzu','smug','所長、背中丸まってる。しゃんとして')],else:[
+      {if:R=>yoiState(R)==='taken',then:[
+      SL('suzu','angry','所長を、取り返しに行くよ'),
+      SL('suzu','closed','読みかけの本、栞が挟まったままなんだ。続き、読ませなきゃ'),
+      SL('suzu','n','あの人、迎えに来られる側には慣れてないからさ。きっと、ばつの悪い顔するよ')],else:[
+      SL('suzu','closed','所長は、事務所で寝てる。灯籠の封になったまま'),
+      SL('suzu','n','寝顔、いつもの居眠りと同じなんだよ。だから、ちょっと腹立つ'),
+      SL('suzu','smug','起きたときに全部終わってたら、あの人、きっと拗ねるね。にゃは')]}]},
+      NR('風が変わった。川の向こう岸で、最後の灯籠が黒く燃えはじめる。'),
+      NR('土手の暗がりから、顔のない白い影が這い出してきた。影たちは、川を下る火のほうへ手を伸ばしている。'),
+      SL('suzu','closed','十年前に、帰れなかった人たちだ'),
+      SL('suzu','n','せめて、楽にしてあげよう'),
       {battle:'pre',next:'s2'}],
-    // 2. 黒百合
-    s2:[{bg:'night'},
+    s2:[
+      {bg:'night'},
       NR('最後の影がほどけて消えると、雨粒がひとつ、頬に当たった。'),
-      NR('橋の上に、黒い服の少女が立っていた。いつからそこにいたのか、分からない。'),
-      NR('足もとを流れる送り火の明かりが、少女の顔を下から照らしている。手には、白木の杭が一本。'),
+      NR('橋の上に、黒い服の少女。足もとの送り火が、少女の顔を下から照らしている。手には、白木の杭が一本。'),
       SL('kuroyuri','n','来てくれたんですね'),
+      {choice:[
+        {t:'「来ると思っていたのか」と聞く',then:[SL('kuroyuri','n','はい。あなたは、いつも来てくれるから'),SL('kuroyuri','closed','神社にも、病院にも、事務所にも')]},
+        {t:'黙って橋のたもとに立つ',then:[SL('kuroyuri','n','何も言わないんですね。先生と、少し似てます')]},
+      ]},
       SL('kuroyuri','closed','十年前の今夜、この河原で、十七人が呑まれました'),
       SL('kuroyuri','n','父と母も、その中にいます'),
-      NR('少女は、川を下っていく火を、ひとつずつ目で追った。数えているようだった。'),
+      SL('kuroyuri','n','ひとつ、ふたつ。あの火、ちょうど十七あるんですよ'),
       SL('kuroyuri','open','最後の灯籠を開けば、みんな帰ってこられる'),
       SL('kuroyuri','open','わたしがしたいのは、それだけなんです'),
-      {if:R=>yoiState(R)==='taken',then:[NR('少女の後ろに、宵宮が立っていた。その目に、光がない。'),NR('すずが名前を呼んでも、宵宮は川のほうを向いたまま、まばたきひとつしなかった。'),SL('kuroyuri','closed','先生も、こっちへ来てくれました')]},
+      {if:R=>yoiState(R)==='taken',then:[
+      NR('少女の後ろに、宵宮が立っていた。その目に、光がない。'),
+      SL('suzu','angry','所長！　ねえ、所長ってば！'),
+      SL('kuroyuri','closed','先生も、こっちへ来てくれました'),
+      SL('suzu','angry','来たんじゃない。連れてったんでしょ')],else:[
+      {if:R=>yoiState(R)==='ally',then:[
+      SL('yoimiya','down','百合'),
+      SL('kuroyuri','n','先生。今夜は、お茶はいりません'),
+      SL('yoimiya','closed','そうか。そうだね')]}]},
       SL('suzu','trouble','開いたら、向こうのものが街にあふれるよ'),
       SL('suzu','trouble','帰ってくるのは、人の形をした別のもの。あんたも、見てきたでしょ'),
       SL('kuroyuri','shadow','それでも、いい'),
       {choice:[
-        {t:'「それでも、止める」',bond:1,then:[SL('kuroyuri','closed','……そうですか'),NR('少女は、杭を握り直した。指の節が、白くなっていた。')]},
-        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','closed','三枝さんのこと、ですね'),SL('kuroyuri','closed','……分かっています。分かって、いるんです'),NR('少女は、それきり唇を噛んだ。')]},
-        {t:'黙って、灯籠を見る',bond:0,then:[NR('黒い炎が、川面に揺れている。少女も、同じ炎を見ていた。'),NR('きれい、と小さく言う声が、風にまぎれて聞こえた気がした。')]},
+        {t:'「それでも、止める」',bond:1,then:[SL('kuroyuri','closed','そうですか'),SL('kuroyuri','shadow','じゃあ、止めてみてください')]},
+        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','closed','三枝さんのこと、ですね'),SL('kuroyuri','closed','分かっています。分かって、いるんです')]},
+        {t:'黙って、灯籠を見る',then:[SL('kuroyuri','n','きれいでしょう。黒い火'),SL('kuroyuri','closed','十年、ずっと見てたんです')]},
       ]},
-      NR('少女は橋の向こうへ歩いていった。濡れた板の上なのに、足音はしなかった。'),
+      NR('少女は橋の向こうへ歩いていった。濡れた板の上なのに、足音はしない。'),
+      {if:R=>yoiState(R)==='ally',then:[
+      SL('yoimiya','closed','あの子は、熱いものが苦手でね。綿菓子も、口の中で溶けるのが怖いと言って、食べなかった'),
+      SL('yoimiya','down','送り火の夜に、一緒に屋台を回る約束をしていた'),
+      {choice:[
+        {t:'「今夜、回ればいい」と言う',bond:1,then:[SL('yoimiya','surp','今夜？'),SL('yoimiya','smirk','そうだな。屋台が、まだ開いていれば')]},
+        {t:'黙って聞く',then:[SL('yoimiya','n','すまない。年寄りの昔話だ')]},
+      ]}],else:[
+      SL('suzu','closed','あの子、所長のことになると、急に小さい子の顔になるんだよね'),
+      SL('suzu','n','十年前で、止まってるんだ。たぶん'),
+      {choice:[
+        {t:'「止まった時計は、動かせるか」と聞く',bond:1,then:[SL('suzu','n','動かすんじゃなくて、止まってたよって教えてあげるの'),SL('suzu','smug','あたしの持論。三百年分の')]},
+        {t:'黙ってうなずく',then:[SL('suzu','n','ま、やるしかないよね')]},
+      ]}]},
       {go:'inv'}],
-    // 2.5 調査パート
-    inv:[{bg:'night'},
-      NR('土手の上の人たちが、ひとり、またひとりと帰りはじめていた。誰も、対岸の黒い火を見ようとしない。'),
-      NR('灯籠が開くまで、まだ少し時間がある。'),
-      {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','n','送り火が流れきる前に、できることをしておこう')],else:[SL('suzu','n','送り火が流れきるまでが勝負だね。急ごう')]},
+    inv:[
+      {bg:'night'},
+      NR('土手の上の人たちが、ひとり、またひとりと帰りはじめていた。屋台の発電機が止まり、綿菓子の袋が暗がりで揺れている。'),
+      VO('屋台の親父','今年は早じまいだ。なんだか、川が冷えてかなわねえ'),
+      {if:R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed,then:[
+      SL('suzu','n','あ、携帯。衛からだ'),
+      SL('suzu','smug','猫が携帯持ってちゃ悪い？　所長に持たされてんの'),
+      SL('suzu','n','駅に着いたって'),
+      {if:R=>lastOf(R,'ep1').win,then:[
+      SL('suzu','smug','灯ちゃんに、行ってらっしゃいって言われたんだって。にやけた声してた')],else:[
+      SL('suzu','closed','灯ちゃんを取り返すまで、どこにも行かないって言ってたのにね。ここが終わらないと、探しにも行けないって')]}]},
+      {if:R=>lastOf(R,'ep1').betrayed,then:[
+      NR('対岸の暗がりに、刀を提げた人影が一つ。こちらを見ている。'),
+      SL('suzu','closed','衛だ'),
+      SL('suzu','closed','……来ちゃったんだ。あっち側で')]},
+      {if:R=>worldOf(R).washio==='number',then:[
+      NR('土手の上の道に、ライトを消した黒い車。エンジンは、かかったままだ。'),
+      SL('suzu','n','あの車。対策室の、愛想のないおじさんでしょ')]},
+      {if:R=>yoiState(R)==='ally',then:[
+      SL('yoimiya','n','送り火が流れきる前に、できることをしておこう')],else:[
+      SL('suzu','n','送り火が流れきるまでが勝負だね。急ごう')]},
       {ho:'hub',turns:4,next:'s4'}],
-    // 3. 最後の夜
-    s4:[{bg:'night'},
-      NR('送り火が、ひとつ、またひとつと川を流れていく。'),
-      NR('雨が強くなってきた。火はいくつも消えかけて、それでも沈まずに下っていく。'),
-      {if:R=>canSave5(R),then:[NR('上着のポケットの中で、祠の札がかすかに温かい。'),NR('十年前に書かれた一行を、まだあの子に渡せていない。'),SL('suzu','n','届くよ。たぶん、まだ間に合う')],
-        else:[{if:R=>R.letter||R.parents,then:[NR('ポケットの札を握りしめる。これだけでは、まだ足りない気がした。')]}]},
-      NR('最後の灯籠の黒い炎が、ひときわ大きく燃え上がった。川面の送り火が、一斉に揺れる。'),
-      NR('橋の向こうで、少女が杭を振り上げるのが見えた。'),
+    s4:[
+      {bg:'night'},
+      NR('雨が強くなってきた。送り火はいくつも消えかけて、それでも沈まずに下っていく。'),
+      {if:R=>canSave5(R),then:[
+      NR('上着のポケットの中で、祠の札がかすかに温かい。十年前に書かれた一行を、まだあの子に渡せていない。'),
+      SL('suzu','n','届くよ。たぶん、まだ間に合う')],else:[
+      {if:R=>R.letter||R.parents,then:[
+      NR('ポケットの札を握りしめる。これだけでは、まだ足りない気がした。'),
+      SL('suzu','closed','あと一押し、なんだけどな')]}]},
+      {if:R=>yoiState(R)==='ally',then:[
+      NR('宵宮が杖の先で河原の石をどけると、苔むした古い台座が出てきた。'),
+      SL('yoimiya','n','十年前、私はここに立っていた。灯籠の番をしながら、あの子の家のほうを見ていた'),
+      SL('yoimiya','closed','今夜は、灯籠を見る。あの子のほうは、君に任せる'),
+      {choice:[
+        {t:'「任された」と答える',bond:1,then:[SL('yoimiya','smirk','頼もしいね'),SL('yoimiya','firm','では、始めよう')]},
+        {t:'「二人で見ればいい」と答える',bond:1,then:[SL('yoimiya','surp','二人で？'),SL('yoimiya','n','そうだな。今度は、そうしよう')]},
+      ]}],else:[
+      SL('suzu','closed','ねえ。終わったら、所長に何て言う？'),
+      {choice:[
+        {t:'「ただいま、と言う」',bond:1,then:[SL('suzu','smug','それ、所長のセリフじゃない？'),SL('suzu','n','まあ、いいか。二人で言お')]},
+        {t:'「何も言わない」',then:[SL('suzu','exasp','らしいね'),SL('suzu','n','じゃ、あたしが二人分言っとく')]},
+      ]}]},
+      NR('最後の灯籠の黒い炎が、ひときわ大きく燃え上がった。橋の向こうで、少女が杭を振り上げる。'),
+      {if:R=>lastOf(R,'ep1').betrayed,then:[
+      NR('対岸の人影が、刀を抜いた。'),
+      SL('narumi','closed','灯は、向こうにいる。あの女がそう言った'),
+      SL('suzu','angry','衛！　それ、ほんとに灯ちゃんだと思ってんの！'),
+      SL('narumi','closed','思ってなきゃ、ここに立ってねえよ')]},
+      {if:R=>yoiState(R)==='taken',then:[
+      SL('suzu','angry','所長！　起きなよ、ねえ！'),
+      NR('宵宮は、少女のそばに立ったまま振り向かない。杖の先が、河原の石を一度だけ叩いた。')]},
       SL('kuroyuri','shadow','始めます'),
       {battle:'main',next:'end'}],
-    // 4. 結末
-    end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('送り火の河原で、あなたは倒れた。'),NR('冷たい石に頬をつけたまま、雨の音だけを聞いていた。'),NR('川面の火が、ひとつずつ消えていった。'),{result:1}],
-      else:[{if:R=>R.out.win&&R.out.saved,then:[{bg:'dawn'},
-        NR('少女の手から、杭が落ちた。河原の石に当たって、乾いた音がした。'),
-        NR('雨は、いつの間にか小降りになっていた。'),
-        SL('kuroyuri','closed','お父さんと、お母さんの手紙。読んだんです、ずっと前に'),
-        SL('kuroyuri','closed','「百合は、こっちで生きて」って'),
-        SL('kuroyuri','closed','……分かってたのに'),
-        NR('少女は、両手で顔を覆った。黒い服の袖が、雨を吸って重たげに垂れている。'),
-        NR('川面の送り火が、ふいに十七の光になった。光は少女のまわりを一度だけめぐって、川下へ流れていった。'),
-        NR('そのうちの二つだけが、少女の肩のあたりで、少しのあいだ揺れていた。'),
-        {if:R=>yoiState(R)!=='sealed',then:[SL('yoimiya','down','百合。迎えに来るのが、十年遅れた'),SL('kuroyuri','open','遅いです。先生'),NR('少女は、子どものように声をあげて泣いた。'),NR('宵宮は、濡れた小さな頭に手を置いたまま、しばらく何も言わなかった。')],
-          else:[SL('suzu','n','百合ちゃん、だっけ。うちの所長、いま寝坊してるんだ'),SL('suzu','smug','起きたら、遅いって叱ってやってよ。あの人、それがいちばん効くから'),NR('少女は、子どものように声をあげて泣いた。'),NR('すずは隣にしゃがんで、二本の尻尾で、少女の背中をそっと覆った。')]},
-        NR('対岸で、最後の灯籠の火が青く戻った。'),
-        NR('川向こうの暗がりが、ゆっくりと、ただの夜の色に戻っていく。境は、閉じた。')],
-      else:[{if:R=>R.out.win,then:[{bg:'dawn'},
-        NR('黒い炎が消えると、少女の体が、送り火と同じ色にほどけはじめた。'),
-        NR('少女は、透けていく自分の指先を、不思議そうに眺めていた。'),
-        SL('kuroyuri','closed','契約の代償、ですね'),
-        SL('kuroyuri','n','向こうで、父と母に会えるかな'),
-        {if:R=>yoiState(R)==='ally',then:[SL('yoimiya','down','……百合'),SL('kuroyuri','n','先生。ごめんなさい。ありがとう'),NR('宵宮の伸ばした手は、光の端をかすめただけだった。')]},
-        NR('少女は、光になって川を下っていった。'),
-        NR('送り火の列にまぎれて、どれがあの子なのか、すぐに分からなくなった。'),
-        NR('最後の灯籠の火が、青く戻った。境は、閉じた。')],
-      else:[{bg:'night'},
-        {if:R=>R.out.lanternBroken,then:[NR('最後の灯籠が、音もなく砕けた。')]},
-        NR('川の向こうから、霧があふれてきた。霧の中に、人の形をした影がいくつも立っている。'),
-        NR('影には、どれも顔がなかった。それでも少女は、迷わずそのうちの二つへ駆け寄った。'),
-        SL('kuroyuri','open','おかえりなさい'),
-        NR('少女は、霧の中へ歩いていった。街の灯りが、ひとつずつ消えていく。')]}]},
+    end:[
+      {if:R=>!R.out.pcAlive,then:[
+      {bg:'night'},
+      NR('送り火の河原で、あなたは倒れた。'),
+      SL('suzu','closed','ねえ。返事してよ。ねえってば'),
+      NR('川面の火が、ひとつずつ消えていった。'),
+      {result:1}],else:[
+      {if:R=>R.out.win&&R.out.saved,then:[
+      {bg:'dawn'},
+      NR('少女の手から、杭が落ちた。河原の石に当たって、乾いた音。'),
+      NR('ポケットから祠の札を出すと、少女は裏の走り書きを見て、動かなくなった。'),
+      SL('kuroyuri','closed','父の字です'),
+      SL('kuroyuri','closed','読んだことがあるんです。ずっと前に、一度だけ。読まなかったことにしていました'),
+      {choice:[
+        {t:'札を少女の手に渡す',then:[NR('少女は、札を両手で受け取った。濡れた指で、文字の上をなぞる。')]},
+        {t:'札の言葉を読み上げる',then:[NR('「百合は、こっちで生きて」。声に出すと、少女の肩が小さく跳ねた。')]},
+      ]},
+      SL('kuroyuri','closed','分かってたのに'),
+      SL('kuroyuri','closed','分かってたけど、会いたかった。それだけだったのに'),
+      NR('川面の送り火が、ふいに十七の光になった。光は少女のまわりを一度だけめぐって、川下へ流れていく。'),
+      NR('そのうちの二つだけが、少女の肩のあたりで、少しのあいだ揺れていた。'),
+      SL('kuroyuri','open','お父さん。お母さん'),
+      {if:R=>yoiState(R)!=='sealed',then:[
+      SL('yoimiya','down','百合。迎えに来るのが、十年遅れた'),
+      SL('kuroyuri','open','遅いです。先生'),
+      SL('kuroyuri','open','遅いです。ほんとに、遅い'),
+      SL('yoimiya','n','ああ。すまなかった。帰ろう')],else:[
+      SL('suzu','n','百合ちゃん、だっけ。うちの所長、いま寝坊してるんだ'),
+      SL('suzu','smug','起きたら、遅いって叱ってやってよ。あの人、それがいちばん効くから'),
+      SL('kuroyuri','open','はい。叱ります。うんと'),
+      NR('すずは隣にしゃがんで、二本の尻尾で、泣きじゃくる少女の背中をそっと覆った。')]},
+      NR('対岸で、最後の灯籠の火が青く戻った。川向こうの暗がりが、ただの夜の色に戻っていく。')],else:[
+      {if:R=>R.out.win,then:[
+      {bg:'dawn'},
+      NR('黒い炎が消えると、少女の体が送り火と同じ色にほどけはじめた。'),
+      SL('kuroyuri','closed','契約の代償、ですね'),
+      SL('kuroyuri','n','指、透けてる。不思議'),
+      SL('kuroyuri','n','向こうで、父と母に会えるかな'),
+      {if:R=>yoiState(R)==='ally',then:[
+      SL('yoimiya','down','百合'),
+      SL('kuroyuri','n','先生。ごめんなさい。ありがとう'),
+      NR('宵宮の伸ばした手は、光の端をかすめただけだった。')],else:[
+      SL('suzu','closed','会えるよ。たぶん'),
+      SL('suzu','closed','あたし、三百年生きてるけど、そういうのは嘘つかない')]},
+      NR('少女は、光になって川を下っていった。送り火の列にまぎれて、どれがあの子なのか、すぐに分からなくなる。'),
+      NR('最後の灯籠の火が、青く戻った。境は、閉じた。')],else:[
+      {bg:'night'},
+      {if:R=>R.out.lanternBroken,then:[
+      NR('最後の灯籠が、音もなく砕けた。川の向こうから霧があふれ、顔のない影がいくつも立つ。')]},
+      NR('少女は、迷わずそのうちの二つへ駆け寄った。'),
+      SL('kuroyuri','open','おかえりなさい'),
+      SL('kuroyuri','open','お父さん、お母さん。ずっと、待ってたんだよ'),
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_suzu'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('suzu','closed','百合ちゃん。それ、お父さんじゃないよ'),
+      SL('suzu','closed','ねえ、聞こえてないの')]},
+      NR('街の灯りが、ひとつずつ消えていく。')]}]},
+      {if:R=>R.out.win&&((R.battleM&&R.battleM.units.some(u=>u.mid==='npc_narumi'&&u.side==='P'&&u.alive&&!u.pending))||(R.battleM&&R.battleM.units.some(u=>u.mid==='tai_washio'&&u.side==='P'&&u.alive&&!u.pending))),then:[
+      NR('河原の石の上で、駆けつけた者たちが、雨に濡れたまま座りこんでいた。'),
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='npc_narumi'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      {if:R=>lastOf(R,'ep1').win,then:[
+      SL('narumi','n','終わったな'),
+      SL('narumi','n2','灯に、土産話ができた')],else:[
+      SL('narumi','n','終わったな'),
+      SL('narumi','closed','次は、灯だ')]}]},
+      {if:R=>(R.battleM&&R.battleM.units.some(u=>u.mid==='tai_washio'&&u.side==='P'&&u.alive&&!u.pending)),then:[
+      SL('washio','n','処理対象、なし。今夜も、そう書く'),
+      SL('washio','n','濡れたな。乗っていけ')]}]},
       {go:'last'}]}],
-    last:[{bg:'office'},
-      {if:R=>R.out.win,then:[NR('数日後。宵宮調査事務所。'),NR('扇風機は片づけられて、窓から入る風が、少しだけ涼しくなっていた。'),
-        {if:R=>yoiState(R)==='sealed',then:[NR('奥の部屋で、古い椅子がきしむ音がした。'),SL('yoimiya','n','おはよう。ずいぶん、寝ていたようだね'),SL('suzu','exasp','寝坊にもほどがあるよ、所長')],
-          else:[NR('所長の机で、宵宮が古いアルバムを膝にのせていた。開いたままの頁に、袖をつかんで笑う小さな女の子が写っている。')]},
-        SL('suzu','smug','にゃは。で、次の依頼は？'),NR('窓の外で、雨が上がった。'),NR('灯籠編、了。')],
-        else:[NR('灯守市の夜は、まだ明けない。'),NR('事務所の窓に、霧が張りついている。電話は、朝から一度も鳴らなかった。'),NR('灯籠編、了。けれど、物語は終わっていない。')]},
+    last:[
+      {bg:'office'},
+      {if:R=>R.out.win,then:[
+      NR('数日後。扇風機は片づけられて、窓から入る風が少しだけ涼しい。'),
+      {if:R=>yoiState(R)==='sealed',then:[
+      SL('yoimiya','n','おはよう。ずいぶん、寝ていたようだね'),
+      SL('suzu','exasp','寝坊にもほどがあるよ、所長'),
+      SL('yoimiya','smirk','夢の中で、誰かに遅いと叱られた気がするよ')],else:[
+      NR('宵宮が、古いアルバムを膝にのせていた。袖をつかんで笑う小さな女の子。机の上の湯呑みは、三つ。'),
+      SL('yoimiya','n','ああ、これかい。あの子が七つのときだ')]},
+      {if:R=>R.out.saved,then:[
+      NR('事務所の扉の外で、誰かが一度だけノックをしかけて、やめた気配がした。'),
+      SL('yoimiya','n','熱いのを、淹れておこう。冷めるまで、待てばいい')]},
+      {choice:[
+        {t:'「しばらく休みたい」と言う',then:[SL('yoimiya','smirk','同感だ。年寄りは、特にね'),{if:R=>yoiState(R)==='sealed',then:[
+      SL('suzu','exasp','所長はずっと寝てたじゃん')]}]},
+        {t:'「次は、どこへ」と聞く',then:[SL('yoimiya','n','灯籠は、まだ町のあちこちに残っている。壊されたものは、建て直さないといけない'),SL('yoimiya','smirk','手が要るよ。君のような')]}
+      ]},
+      SL('suzu','smug','にゃは。で、次の依頼は？'),
+      NR('窓の外で、雨が上がった。'),
+      NR('灯籠編、了。')],else:[
+      NR('灯守市の夜は、まだ明けない。事務所の窓に霧が張りつき、電話は朝から一度も鳴らない。'),
+      NR('灯籠編、了。けれど、物語は終わっていない。')]},
       {result:1}],
   },
 });
@@ -7004,9 +7733,10 @@ function showLine(it){
     if(!R.skip){const img=$('#stImg');setPort(img,who.img(it.f));img.hidden=false;img.classList.remove('dim');$('#stWho').textContent='';$('#stText').textContent='';showIntro(it.w,()=>showLine(it));return;}}
   $('#stKick').textContent=scnTitle(S);
   $('#stStage').classList.remove('hub');const img=$('#stImg');if(who){setPort(img,who.img(it.f));img.hidden=false;img.classList.toggle('dim',false);}else{img.hidden=true;img.dataset.want='';}// 地の文では立ち絵を消す（見せたいときは show）
+  if(!who&&it.vp&&PORT[it.vp]){setPort(img,PORT[it.vp]);img.hidden=false;img.classList.remove('dim');}
   if(!who&&it.show&&CAST[it.show]){setPort(img,CAST[it.show].img(it.f));img.hidden=false;img.classList.remove('dim');}
-  $('#stWho').textContent=who?who.n:'';$('#stCh').innerHTML='';
-  R.log.push([who?who.n:'',txt]);
+  $('#stWho').textContent=who?who.n:(it.vn||'');$('#stCh').innerHTML='';
+  R.log.push([who?who.n:(it.vn||''),txt]);
   const el=$('#stText');clearTimeout(R.tm);clearTimeout(R.am);
   if(R.skip){el.textContent=txt;R.tm=setTimeout(storyRun,40);return;}
   let i=0;R.typing=true;el.textContent='';
@@ -7149,11 +7879,13 @@ function showNotices(M){if(G.scn&&!M.goalShown){M.goalShown=1;showGoal(M,()=>sho
   fxLoop();const list=[],pages=[];const B=M.barks||{};
   const say=(l,sub)=>{if(l&&M.units.some(u=>u.mid===l[0]&&u.alive)){list.push({mid:l[0],name:MEM[l[0]][0],sub:sub||'',main:l[1],side:'P'});if(l[2])pages.push(...[].concat(l[2]));}};
   if(G.scn&&!M.startBark&&M.bkey==='main'&&G.scn.req)list.push({mid:G.scn.pcMid,name:'土地神の声',sub:'神の頼み（務め）',main:REQ[G.scn.req].n,side:'P'});
+  const kojoBy=new Set();
+  if(G.scn&&!M.startBark&&KOJO[M.scn+':'+M.bkey])for(const K of KOJO[M.scn+':'+M.bkey]){const u=M.units.find(x=>x.mid===K.by&&x.alive);if(!u||(K.when&&!K.when(G.scn)))continue;kojoBy.add(K.by);list.push(...kojoCuts(M,K,u));}
   if(!M.startBark)for(const u of M.units){const D=demonOf(u);if(!D||!u.alive||u.risen)continue;u.risen=1;const by=M.units.find(o=>o.mid===D.by);list.push({mid:D.port||u.portMid||u.mid,name:'悪魔　'+D.n,sub:`${D.title}${by?'／'+by.name+'の契約悪魔':''}`,main:'――顕現',side:'E',big:1,snd:'roar',demon:D,at:[u.x,u.y]});}
-  if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(M.units.some(u=>u.mid===l[0]))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
+  if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(!kojoBy.has(l[0])&&M.units.some(u=>u.mid===l[0]&&u.alive))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
     const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&ultReady(pc)&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
-  for(const n of(M.notices||[]))list.push({mid:n.mid,name:n.name,sub:n.sub||'刃をこちらに向けた',main:n.text,side:n.side||'G',big:n.big??1,snd:n.snd||'roar'});
+  for(const n of(M.notices||[])){if(n.cuts){list.push(...n.cuts);continue;}list.push({mid:n.mid,name:n.name,sub:n.sub||'刃をこちらに向けた',main:n.text,side:n.side||'G',big:n.big??1,snd:n.snd||'roar'});}
   M.notices=[];playCuts(list,()=>showTutPages(pages));}
 // 戦闘の結果：成功・失敗・ロスト、経験点
 function scnOutcome(M,R){
@@ -7447,7 +8179,7 @@ const WEAKS=[{kinds:['blade'],label:'刃物（近接武器）'},{kinds:['shoot']
 const HOS={
   ep1:[
     {id:'narumi1',n:'鳴海①　妹のこと',who:'narumi',stat:'jin',hint:'鳴海と話す。次の手がかりが開く',
-      ok:[SL('narumi','down','灯は、昔から怖がりでな。夜中に、便所にも一人で行けなかった'),SL('narumi','n2','なんで俺、あんたにこんな話してんだろうな'),{set:R=>{R.bond++;}},NR('鳴海の声が、少しだけやわらいだ。')],
+      ok:[SL('narumi','down','灯は、昔から怖がりでな。夜中に、便所にも一人で行けなかった'),SL('narumi','n2','なんで俺、あんたにこんな話してんだろうな'),{set:R=>{R.bond++;}},NR('鳴海は、濡れた前髪をかき上げた。')],
       ng:[SL('narumi','closed','今はいい。行くぞ'),NR('話は、そこで途切れた。')]},
     {id:'narumi2',n:'鳴海②　鳴り続ける携帯',who:'narumi',stat:'tec',req:['narumi1'],bondK:8,hint:'鳴海が隠していることを知る。裏切りを止められる（絆が深いほど成功しやすい）',
       ok:[NR('鳴海の携帯が、また震えた。非通知。鳴海は出ずに、画面を伏せた。'),SL('narumi','trouble','見られちまったか'),SL('narumi','down','黒い服の女に言われた。「灯籠を一つ壊すのを手伝えば、妹を返す」って'),
@@ -7503,7 +8235,7 @@ HOS.ep3=[
     ok:[NR('相馬が席を外した隙に、手帳をめくった。'),NR('「生還者は異界に汚染されている。保護の名目で、処分せよ」'),SL('souma',null,'見ましたか'),SL('souma',null,'私も、十年前のあの夜、現場にいました。帰ってきた三人の顔を、覚えています'),SL('souma',null,'今夜だけです。命令書は、なかったことにしましょう'),{set:R=>{R.soumaOk=1;codexUnlock(['souma_order']);}}],
     ng:[NR('手帳に手を伸ばしたところで、相馬が振り返った。'),SL('souma',null,'何をしているんですか'),NR('相馬の目から、笑みが消えた。'),{set:R=>{R.soumaAlert=1;}}]},
   {id:'kuon',n:'久遠の記憶',who:'kuon',stat:'jin',hint:'異界での約束を、少し思い出させる。本戦で久遠が自分の身を守る（回避・HPアップ）',
-    ok:[SL('kuon',null,'暗い川のそばで、誰かに手を引かれたんです。小さくて、冷たい手でした'),SL('kuon',null,'「生きて帰りたいなら、走って」って。だから、今夜も走ります'),{set:R=>{R.kuonMem=1;}},NR('久遠は、ナースシューズの紐を固く結び直した。')],
+    ok:[SL('kuon',null,'暗い川のそばで、誰かに手を引かれたんです。小さくて、冷たい手でした'),SL('kuon',null,'手を引いてくれた子は、黒い服を着ていた気がします'),SL('kuon',null,'「生きて帰りたいなら、走って」って。だから、今夜も走ります'),{set:R=>{R.kuonMem=1;}},NR('久遠は、ナースシューズの紐を固く結び直した。')],
     ng:[SL('kuon',null,'ごめんなさい。思い出そうとすると、頭が痛くて'),NR('久遠は、額を押さえてうずくまった。')]},
   {id:'saegusa',n:'三枝の正体',who:'saegusa',stat:'sp',mod:-5,risk:'三枝に気づかれ、先に襲われる',hint:'三枝を霊力で探る。本当の姿を、最初から見抜ける',
     ok:[NR('三枝の背後に、霊力の糸を伸ばす。人の気配が、どこにもない。'),NR('よく見ると、三枝の足もとには影が映っていなかった。'),{set:R=>{R.saeKnown=1;codexUnlock(['saegusa_true']);}}],
@@ -8009,8 +8741,8 @@ HOS.sh1=[
     ok:[NR('灯の部屋の机に、分厚い帳面が何冊も積んであった。'),NR('一冊目の表紙は、茶色く焼けている。中には、毎晩の日付と、灯をともした時刻と、署名。'),SL('bri','n','日誌。灯台守は、毎晩書くの'),NR('古い頁の署名は、祖母らしい達筆だった。その次は、母親の丸い字。'),NR('いちばん新しい何冊かは、少女の字だった。'),NR('最初の頁の署名は、漢字の名前だった。頁をめくるごとに、字がかすれて、細くなっていく。'),NR('一年ほど前から、署名は片仮名になっていた。ブリジット、と。'),SL('bri','n','いつから、そっちで書きよるんか、自分でも覚えとらんの'),SL('bri','smile','まあ、どっちでも、うちはうちじゃ'),NR('少女は帳面を閉じて、いちばん下の段に差しこんだ。前の署名が、見えないように。'),{set:R=>{R.diary=1;R.bond++;codexUnlock(['bri_diary']);}}],
     ng:[SL('bri','angry','人の日誌、勝手に見んといて'),NR('帳面は、少女の腕の中に抱えこまれた。表紙の端だけ、漢字の名前の一画が見えた。')]},
   {id:'aza',n:'腕の痣',who:'tsu',stat:'jin',hint:'網小屋の裏で、ツバサの腕を見る。ツバサとの絆が深まる（第2話の「アンドラスの取り立て」につながる）',
-    ok:[NR('網小屋の裏で、ツバサが網を繕っていた。袖をまくった右腕に、緑の痣がある。'),NR('痣は、手首から肘の手前まで、葉脈のように枝分かれしていた。'),SL('tsu','n','見たか'),SL('tsu','n','俺も、約束してる。アンドラス'),NR('ツバサは網の目を一つ結んで、糸を歯で切った。'),SL('tsu','n','ブリジットの分を、少しずつ、こっちに移してる'),SL('tsu','n','移した分だけ、伸びる'),NR('ツバサは、痣の端を親指でなぞった。'),SL('tsu','n','あいつには言うな。怒るから'),SL('tsu','smirk','怒ると、飯を食わなくなる'),{set:R=>{R.aza=1;R.bond2=(R.bond2||0)+1;codexUnlock(['tsu_aza']);}}],
-    ng:[SL('tsu','n','漁で、ぶつけた'),NR('ツバサは袖を下ろして、網の山を担いで行ってしまった。')]},
+    ok:[NR('網小屋の裏で、ツバサが網を繕っていた。手ぬぐいをほどいた右腕に、葉脈のように枝分かれした緑の痣。'),NR('痣は、手首から肘の手前まで、葉脈のように枝分かれしていた。'),SL('tsu','n','見たか'),SL('tsu','n','俺も、約束してる。アンドラス'),NR('ツバサは網の目を一つ結んで、糸を歯で切った。'),SL('tsu','n','ブリジットの分を、少しずつ、こっちに移してる'),SL('tsu','n','移した分だけ、伸びる'),NR('ツバサは、痣の端を親指でなぞった。'),SL('tsu','n','あいつには言うな。怒るから'),SL('tsu','smirk','怒ると、飯を食わなくなる'),{set:R=>{R.aza=1;R.bond2=(R.bond2||0)+1;codexUnlock(['tsu_aza']);}}],
+    ng:[SL('tsu','n','漁で、ぶつけた'),NR('ツバサは手ぬぐいを巻き直して、網の山を担いで行ってしまった。')]},
   {id:'funa',n:'船幽霊',who:'funa',stat:'sp',hint:'港の船具屋で、船幽霊の言い伝えを聞く。弱点が分かる（鎧が崩れやすい）',
     ok:[NR('港の端の船具屋で、店番の婆さんが、底の抜けた柄杓を一本出してきた。'),NR('「船幽霊に柄杓を貸せと言われたら、底を抜いて渡すんよ。昔からそう」'),NR('「汲めんと分かると、あれは崩れる。汲むことしか、覚えとらんから」'),NR('婆さんは、柄杓の抜けた底から、あなたの顔をのぞいた。'),NR('「ブリジットちゃんは、毎晩、あれと戦いよる。底を抜く暇もないんじゃろうね」'),{set:R=>{R.weakKnown=1;}},{say:R=>`船幽霊は、${R.weak.label}に弱い。${R.weak.label}で攻めれば、鎧は崩れやすいはずだ。`}],
     ng:[NR('船具屋のシャッターは、下りたままだった。貼り紙に「しばらく休みます」。')]},
@@ -8128,7 +8860,7 @@ SCENARIOS.push({
       NR('扉の内側は、螺旋の階段の下の、狭い土間だった。'),
       NR('石油ストーブの上で、薬缶が湯気を噴いている。'),
       NR('ストーブの前に、男が一人しゃがんでいた。'),
-      NR('この寒さに、タンクトップ一枚だった。肩も腕も、網を引く人の太さをしている。'),
+      NR('この寒さに、タンクトップ一枚だった。肩も腕も、網を引く人の太さをしている。'),NR('右の腕だけ、肘の下に手ぬぐいがきつく巻いてあった。'),
       NR('男はこちらを見ると、何も聞かずに、湯呑みをもう一つ出した。'),
       SL('tsu','n','座れ'),
       NR('男はそれだけ言って、少女の外套を取ると、ストーブの前の椅子に掛けた。'),
@@ -8136,7 +8868,7 @@ SCENARIOS.push({
       SL('bri','angry','平気じゃって'),
       SL('tsu','n','足'),
       NR('少女は口をとがらせて、長靴を脱いだ。くるぶしに、赤い擦り傷があった。'),
-      NR('男は黙って、薬缶の湯で手ぬぐいを絞った。'),
+      NR('長靴を脱いだくるぶしに、赤い擦り傷。男は黙って、薬缶の湯で手ぬぐいを絞った。'),
       {if:R=>R.nar,then:[
         NR('階段の上から、足音が下りてきた。'),
         SL('narumi','n','上の窓、閉めといたぞ。潮が入ってた'),
@@ -8176,7 +8908,7 @@ SCENARIOS.push({
       SL('bri','angry','頼んどらん'),
       {choice:[
   {t:'ブリジットに「一人で守ってきたのか」と聞く',bond:1,then:[SL('bri','n','一人じゃないよ。ツバサがおるし、ビフロンスもおる'),SL('bri','down','三人とも、ちょっとずつ変じゃけど'),NR('ツバサは、聞こえないふりをして鍋をかき回した。')]},
-  {t:'ツバサの片づけを手伝う',bond2:1,then:[NR('あなたが椀を重ねると、ツバサは黙って流しを空けた。'),SL('tsu','n','助かる'),NR('ツバサが袖をまくった。右の腕に、緑がかった痣が見えた。ツバサはすぐに袖を下ろした。')]},
+  {t:'ツバサの片づけを手伝う',bond2:1,then:[NR('あなたが椀を重ねると、ツバサは黙って流しを空けた。'),SL('tsu','n','助かる'),NR('流しの水で、ツバサの腕の手ぬぐいがずれた。下に、緑がかった痣。ツバサはすぐに巻き直した。')]},
   {t:'黙ってあら汁を食べる',then:[NR('あら汁は、塩が少しきつかった。海の町の味だった。')]},
 ]},
       NR('ストーブの上で、薬缶がまた鳴りはじめた。'),
@@ -8243,7 +8975,7 @@ SCENARIOS.push({
       NR('ブリジットは立ち上がって、尻の砂を払った。'),
       {go:'inv'}],
     inv:[{bg:'night'},
-      {ho:'hub',turns:3,next:'s4',ms:{2:[NR('港の堤防の先で、男が一人、海を見ていた。'),NR('タンクトップの背中に、霧が細かい水の粒になってついている。'),NR('海から、白いものが三つ、堤防の石垣を這い上がってきた。柄杓を持った手が、男の足首に伸びる。'),NR('男は、右の腕を前に出した。'),NR('腕の痣が、緑に光った。光は皮膚の下を走って、骨の形を透かして見せた。'),NR('男の後ろに、骸骨のような影が立った。緑の結晶でできた、大きな影だった。'),NR('白いものは、声も立てずに砕けた。'),NR('男は腕を下ろした。痣の端が、さっきより少しだけ、肘のほうへ伸びていた。'),NR('男はそれを見て、袖を下ろした。灯台の灯が、男の背中を一度だけ照らして、海へ回っていった。')],1:[NR('港の通りに、一軒だけ明かりのついた家があった。'),NR('古い漁師の家だった。軒先に、網と浮き球が干してある。'),NR('玄関の前に、フードをかぶった少女が立っていた。'),NR('戸が開いて、年寄りの漁師が顔を出した。少女は、深く頭を下げた。'),NR('少女の声は、霧に半分溶けていた。'),NR('「三十年前の秋。船の名前は、第八潮丸」'),NR('年寄りの手が、戸の縁を強くつかんだ。'),NR('「会いたいんでしょう？」'),NR('戸は、閉まらなかった。')]}}],
+      {ho:'hub',turns:3,next:'s4',ms:{2:[NR('港の堤防の先で、男が一人、海を見ていた。'),NR('タンクトップの背中に、霧が細かい水の粒になってついている。'),NR('海から、白いものが三つ、堤防の石垣を這い上がってきた。柄杓を持った手が、男の足首に伸びる。'),NR('男は、右の腕を前に出した。'),NR('腕の痣が、緑に光った。光は皮膚の下を走って、骨の形を透かして見せた。'),NR('男の後ろに、骸骨のような影が立った。緑の結晶でできた、大きな影だった。'),NR('白いものは、声も立てずに砕けた。'),NR('痣の端が、さっきより少しだけ肘のほうへ伸びていた。男は、ほどけかけた手ぬぐいを巻き直した。'),NR('男はそれを見て、ほどけかけた手ぬぐいを巻き直した。灯台の灯が、男の背中を一度だけ照らして、海へ回っていった。')],1:[NR('港の通りに、一軒だけ明かりのついた家があった。'),NR('古い漁師の家だった。軒先に、網と浮き球が干してある。'),NR('玄関の前に、フードをかぶった少女が立っていた。'),NR('戸が開いて、年寄りの漁師が顔を出した。少女は、深く頭を下げた。'),NR('少女の声は、霧に半分溶けていた。'),NR('「三十年前の秋。船の名前は、第八潮丸」'),NR('年寄りの手が、戸の縁を強くつかんだ。'),NR('「会いたいんでしょう？」'),NR('戸は、閉まらなかった。')]}}],
     s4:[{bg:'night'},
       NR('大潮の夜は、霧が晴れていた。'),
       NR('その代わりに、月が出ていなかった。新月だった。'),
@@ -8253,7 +8985,7 @@ SCENARIOS.push({
       SL('bri','n','灯が届くのは、岬の外だけなんよ'),
       SL('bri','n','港は、灯台のちょうど陰になるけ'),
       SL('tsu','n','だから、ここは俺たちで守る'),
-      NR('ツバサは、堤防の先へ歩いていった。腕の袖は、下ろしたままだった。'),
+      NR('ツバサは、堤防の先へ歩いていった。腕の手ぬぐいは、巻いたままだった。'),
       {if:R=>R.nar,then:[SL('narumi','n','見届けに来ただけだって言ってんだろ'),NR('鳴海は文句を言いながら、堤防の付け根に陣取った。札が、指のあいだに挟まっている。')]},
       NR('沖のほうで、海が盛り上がった。'),
       NR('波ではなかった。黒い、丸いものが、ゆっくりと水面から頭を出していく。'),
@@ -8344,7 +9076,7 @@ Object.assign(RW_MAPS,{arcade:{n:'夜の商店街',d:'海へ出る通り',gen(){
 TUTQ.push(['bound',{t:'結ばれた二人',b:['帰り人と、契約した町の人は、光の糸で結ばれている。町の人は、海（出口）へ歩いていく。','町の人は、近くの帰り人をかばう。帰り人を狙っても、町の人が受け止めてしまう。町の人は倒れないが、傷つけば座りこむ。','帰り人を倒せば糸が切れて、町の人はその場に座りこむ。出口に何人も入られたら失敗。']}]);
 HOS.sh2=[
   {id:'tori',n:'アンドラスの取り立て',who:'tsu',stat:'jin',reqF:R=>!!lastOf(R,'sh1').aza,reqT:'第1話で「腕の痣」を開けたキャラだけ',hint:'夜明け前の網小屋で、ツバサの話を聞く。ツバサは打ち明け、一人で背負いに行かずにすむ',
-    ok:[NR('夜明け前の網小屋で、ツバサは網を繕っていなかった。袖をまくった腕を、ランプの明かりで見ていた。'),NR('痣は、肘を越えていた。'),SL('tsu','n','アンドラスは、仲違いの悪魔だ'),SL('tsu','n','借りが満ちたら、俺の体で、いちばん近くにいるやつを殺す'),NR('ツバサは、ランプの芯を少し下げた。'),SL('tsu','n','いちばん近くにいるのは、ブリジットだ'),SL('tsu','n','だから、あいつの借りをもらってる。俺が先に満ちれば、あいつの番は来ない'),SL('tsu','n','満ちる前に、俺は町を出る。リスターに、そう頼んである'),NR('あなたが何か言う前に、ツバサは袖を下ろした。'),SL('tsu','smirk','飯の作り置きは、一年分、教えてある'),SL('tsu','n','あいつ、覚えてないけどな'),{set:R=>{R.tori=1;R.bond2=(R.bond2||0)+1;codexUnlock(['tsu_tori']);}}],ng:[SL('tsu','n','網が絡まった。手伝え'),NR('網は、本当に絡まっていた。夜が明けるまで、ほどけなかった。')]},
+    ok:[NR('夜明け前の網小屋で、ツバサは網を繕っていなかった。手ぬぐいをほどいた腕を、ランプの明かりで見ていた。'),NR('痣は、肘を越えていた。'),SL('tsu','n','アンドラスは、仲違いの悪魔だ'),SL('tsu','n','借りが満ちたら、俺の体で、いちばん近くにいるやつを殺す'),NR('ツバサは、ランプの芯を少し下げた。'),SL('tsu','n','いちばん近くにいるのは、ブリジットだ'),SL('tsu','n','だから、あいつの借りをもらってる。俺が先に満ちれば、あいつの番は来ない'),SL('tsu','n','満ちる前に、俺は町を出る。リスターに、そう頼んである'),NR('あなたが何か言う前に、ツバサは手ぬぐいを巻き直した。'),SL('tsu','smirk','飯の作り置きは、一年分、教えてある'),SL('tsu','n','あいつ、覚えてないけどな'),{set:R=>{R.tori=1;R.bond2=(R.bond2||0)+1;codexUnlock(['tsu_tori']);}}],ng:[SL('tsu','n','網が絡まった。手伝え'),NR('網は、本当に絡まっていた。夜が明けるまで、ほどけなかった。')]},
   {id:'cho',n:'付け替えの帳簿',who:'lis',stat:'tec',hint:'喫茶店で、リスターの帳簿を見せてもらう。本戦で、町の人と帰り人を結ぶ糸が見える',
     ok:[NR('喫茶店の奥の席で、リスターは帳簿を開いて見せた。'),SL('lis','n','お客さんには、お見せしましょう。帳簿は、見る人を選びますでな'),NR('頁の半分に、町の人の名前が並んでいた。魚屋の女将。船具屋の主。年寄りの漁師。'),NR('残りの半分は、二人の名前だけだった。ブリジット。ツバサ。'),NR('ブリジットの欄から、ツバサの欄へ、何本も矢印が引いてある。'),SL('lis','n','付け替えは、わたしの商いでしてな。ザガンは、銅を金に変える悪魔です'),SL('lis','n','借りを、一人から一人へ。本人たちが承知なら、の話ですが'),NR('リスターは、矢印の一本を指でなぞった。'),SL('lis','n','お嬢さんは、承知しておりません。承知したのは、あの男だけです'),SL('lis','n','わたしも、黙っている側の一人ですな'),{set:R=>{R.cho=1;codexUnlock(['lis_cho']);}}],ng:[SL('lis','n','帳簿は、相談料の内でしてな。また今度')]},
   {id:'deshi',n:'置いてきた弟子',who:'lis',stat:'jin',req:['cho'],hint:'閉じた写真館の前で、リスターの昔の話を聞く。本戦で、リスターが町の人を先に守る',
@@ -8546,7 +9278,7 @@ SCENARIOS.push({
       NR('少女は、霧の中へ戻っていった。足音は、三歩めで聞こえなくなった。'),
       {if:R=>R.W.kuroyuri==='saved',then:[NR('その夜、灯台の郵便受けに、あなた宛ての封筒が入っていた。灯守市の消印。'),NR('便箋には、細い、几帳面な字が並んでいた。'),NR('「フードの子に気をつけてください。あの子の名前は、アネット」'),NR('「わたしを講に連れていった人のところで、育った子です。あの子は、嘘をつきません。本気で、皆を救えると思っています」'),NR('「だから、こわいのです。百合」')]},
       NR('灯台へ戻る道で、ブリジットは一度も口をきかなかった。'),
-      NR('ツバサは、ブリジットの半歩後ろを歩いていた。右の袖を、何度も引き下ろしながら。'),
+      NR('ツバサは、ブリジットの半歩後ろを歩いていた。右腕の手ぬぐいを、何度も巻き直しながら。'),
       {go:'inv'}],
     inv:[{bg:'night'},
       {ho:'hub',turns:4,next:'s5',ms:{2:[NR('閉じた写真館の前に、軍服の男が立っていた。'),NR('男は、帳簿を片手に開いて、霧の中の足跡を一つずつ数えていた。'),NR('足跡は、写真館の前で途切れていた。'),{w:'lis',f:'n',t:'相変わらず、足の軽い子ですな',away:1},NR('男は帳簿の端に、何かを書きつけた。筆が、途中で一度止まった。'),NR('男の後ろに、角のある影が、腕を組んで立っていた。'),NR('影が、低く何か言った。男は、首を振った。'),{w:'lis',f:'n',t:'連れ戻すか、終わらせるか。まだ、帳尻がつきませんでな',away:1},NR('男は帳簿を閉じた。写真館の硝子に、古い家族写真が一枚、色あせて飾ってあった。')],1:R=>R.ashiNg&&!R.ashiOk?[NR('老漁師の家の窓に、明かりがついていた。'),NR('窓の内側に、フードの少女が立っていた。少女は、外の霧を見ていた。'),NR('こちらを見ているのだと、霧の向こうの誰かが気づいたときには、少女はもう、窓から離れていた。'),NR('少女の後ろで、若い男が、濡れたタオルを首から外した。'),NR('「明日の夜、魚市場で」。少女の声は、窓硝子を通しても、はっきりと聞こえた。')]:[NR('霧笛が、二度鳴った。'),NR('港の水が、音もなく堤防を上がってくる。満ち潮だった。'),NR('通りの家の窓に、ひとつ、またひとつと明かりがついていく。'),NR('明かりのついた窓には、どれも、二つの影が並んでいた。')]}}],
@@ -8576,7 +9308,7 @@ SCENARIOS.push({
       {battle:'main',next:'end'}],
     end:[{if:R=>!R.out.pcAlive,then:[{bg:'night'},NR('冷たい床の上で、あなたは倒れた。'),NR('氷の匂いの中で、誰かが名前を呼んでいた。'),{result:1}]},
       {if:R=>R.out.win,then:[NR('少女は、搬入口の縁で振り返った。'),SL('ann','n','先生。次は、来ないでくださいね'),NR('少女は、霧の中へ後ろ向きに倒れこむように消えた。水音はしなかった。'),NR('光の糸が、ひとつ、またひとつ、ほどけていく。町の人たちが、濡れた床に座りこんだ。'),NR('年寄りの漁師だけが、立ったままだった。隣の若い男の手を、まだ握っていた。'),NR('若い男は、消えていなかった。'),NR('年寄りは、あなたたちのほうを見ずに、若い男の手を引いて、市場を出ていった。'),SL('bri','down','あの人の糸だけ、切れんかった'),SL('lis','n','あの家の契約が、いちばん古い。いちばん深い、ということですな'),NR('リスターは、少女の消えた霧のほうを、しばらく見ていた。')],else:[NR('三人目が、搬入口から海へ入っていった。'),NR('手を引く濡れた影と並んで、膝まで、腰まで。振り返らなかった。'),NR('少女は、搬入口の縁で、静かに頭を下げた。'),SL('ann','n','ほら。みんな、会いたかったんですよ'),NR('少女が消えると、海は何事もなかったように凪いだ。'),NR('ブリジットは、搬入口の縁に膝をついて、黒い水面を見ていた。')]},
-      {if:R=>R.tsuDown,then:[NR('灯台の土間で、ツバサは毛布にくるまって、目を開けなかった。'),NR('右腕の痣は、肩の近くまで伸びていた。'),NR('ブリジットは、ストーブの前に座ったまま、朝まで動かなかった。'),SL('bri','down','飯、作ったことないんよ。うち'),SL('bri','down','ツバサが、作り置き、教えてくれよったのに'),NR('薬缶が鳴りだしても、ブリジットは立たなかった。')],else:[NR('灯台の土間で、ツバサは何も言わずに、薬缶を火にかけた。'),NR('ブリジットは、ツバサの右の袖を、じっと見ていた。'),{if:R=>R.tori,then:[SL('bri','angry','その腕、いつから'),SL('tsu','n','飯にするぞ'),SL('bri','angry','ツバサ'),SL('tsu','n','あとで話す。ちゃんと'),NR('ブリジットは、口を結んで、椀を並べはじめた。椀は、三つあった。')]}]},
+      {if:R=>R.tsuDown,then:[NR('灯台の土間で、ツバサは毛布にくるまって、目を開けなかった。'),NR('右腕の痣は、肩の近くまで伸びていた。'),NR('ブリジットは、ストーブの前に座ったまま、朝まで動かなかった。'),SL('bri','down','飯、作ったことないんよ。うち'),SL('bri','down','ツバサが、作り置き、教えてくれよったのに'),NR('薬缶が鳴りだしても、ブリジットは立たなかった。')],else:[NR('灯台の土間で、ツバサは何も言わずに、薬缶を火にかけた。'),NR('ブリジットは、ツバサの右腕の手ぬぐいを、じっと見ていた。'),{if:R=>R.tori,then:[SL('bri','angry','その腕、いつから'),SL('tsu','n','飯にするぞ'),SL('bri','angry','ツバサ'),SL('tsu','n','あとで話す。ちゃんと'),NR('ブリジットは、口を結んで、椀を並べはじめた。椀は、三つあった。')]}]},
       NR('その夜、灯台の灯は、いつもより少しだけ暗かった。'),
       NR('光が通るたびに、霧の中の港が浮かんで、沈む。'),
       NR('通りの家の窓に、二つ並んだ影が、まだいくつか残っていた。'),
@@ -8692,7 +9424,7 @@ SCENARIOS.push({
         if(!take){if(R.nagi)(M.notices=M.notices||[]).push({mid:'npc_bri',name:'ブリジット',sub:'',text:'凪じゃ。うちは、凪。まだ、あんたのもんじゃない',side:'P',big:1,snd:'fu'});return;}
         br.side=seaSd;br.possessed=1;br.noTgt=1;br.atk-=BIFX.atk;for(const o of M.units)if(o.alive&&o.side==='P'){o.kg=Math.max(o.kg||0,ultNeed(o));o.hp=Math.min(o.maxhp,o.hp+Math.round(o.maxhp*BETX.heal));}/* 残された側は覚悟が満ちて持ち直す（裏切りと同じ） */br.guardFor=null;br.path=[];br.portMid='bri_bif';R.possessed=1;
         const sp=ob&&freeNear(M,br.x,br.y-1);if(ob&&sp){ob.x=sp[0];ob.y=sp[1];ob.alive=true;ob.pending=0;ob.hp=ob.maxhp;ob.armor=ob.armorMax||0;ob.path=[];ob.onibi=1;ob.goalU=br.uid;}
-        (M.notices=M.notices||[]).push({mid:'npc_bri',name:'ブリジット',sub:'ビフロンスに乗っ取られた（鬼火を消せば戻る）',text:'今宵も、よく灯りました',side:'E',big:1,snd:'roar'});
+        (M.notices=M.notices||[]).push({cuts:kojoCuts(M,KOJO_BIF,br,{side:'E',name:'ブリジット',voice:'声が違う',sub:'ビフロンスに乗っ取られた（鬼火を消せば戻る）'})});
         const who=ts&&ts.alive?['npc_tsu','ツバサ','返せ。そいつは、お前のもんじゃない']:li&&li.alive?['npc_lis','リスター','借りの取り立てが、早すぎますな']:null;
         if(who)(M.notices=M.notices||[]).push({mid:who[0],name:who[1],sub:'',text:who[2],side:'P',big:0,snd:'fu'});}
       if(br&&br.possessed&&ob&&!ob.alive&&!ob.pending){br.possessed=0;br.atk+=BIFX.atk;br.side='P';br.noTgt=0;br.portMid=null;br.path=[];
@@ -8782,7 +9514,7 @@ SCENARIOS.push({
       NR('潮が戻るまで、干潟には近づけない。船は、いったん港へ引き返した。'),
       NR('日が暮れると、岬の上に、ひときわ大きな月が上がった。'),
       NR('灯台の土間には、ストーブの匂いと、焦げた醤油の匂いがこもっていた。'),
-      {if:R=>!R.tsuOut,then:[NR('ツバサが、鍋の前に立っていた。右の袖は、手首まで下ろしてある。'),NR('ブリジットは、椀を並べながら、ツバサの手もとをちらちら見ていた。'),SL('bri','n','その煮つけ、味、濃くない？'),SL('tsu','n','お前の舌が、薄くなった'),SL('bri','angry','なっとらん'),NR('ブリジットは、煮つけを一口食べて、黙った。それから、もう一口食べた。'),NR('リスターは、土間の隅の木箱に腰かけて、椀を膝にのせていた。'),SL('lis','n','ここの飯は、相談料より高くつきそうですな'),SL('tsu','n','なら、払え'),SL('lis','n','つけで'),NR('ツバサは、リスターの椀に、黙って煮つけを足した。')],else:[NR('鍋の前に立っていたのは、ブリジットだった。'),NR('鍋の中で、何かが黒く焦げついている。'),NR('土間の奥で、ツバサは毛布にくるまって、目を閉じていた。息は、静かだった。'),SL('bri','down','ツバサの作り置き、どこにしまってあるか、分からんのよ'),SL('lis','n','冷蔵庫の二段目ですな。名前が書いてあります'),NR('ブリジットが冷蔵庫を開けると、タッパーがきちんと並んでいた。'),NR('蓋の一つひとつに、太いマジックで、日付と「ブリジット」と書いてあった。'),NR('ブリジットは、蓋の字を、しばらく見ていた。'),SL('bri','n','字、汚いね'),NR('ブリジットは、タッパーを一つ取って、蓋を開けた。')]},
+      {if:R=>!R.tsuOut,then:[NR('ツバサが、鍋の前に立っていた。右腕の手ぬぐいは、二枚に増えていた。'),NR('ブリジットは、椀を並べながら、ツバサの手もとをちらちら見ていた。'),SL('bri','n','その煮つけ、味、濃くない？'),SL('tsu','n','お前の舌が、薄くなった'),SL('bri','angry','なっとらん'),NR('ブリジットは、煮つけを一口食べて、黙った。それから、もう一口食べた。'),NR('リスターは、土間の隅の木箱に腰かけて、椀を膝にのせていた。'),SL('lis','n','ここの飯は、相談料より高くつきそうですな'),SL('tsu','n','なら、払え'),SL('lis','n','つけで'),NR('ツバサは、リスターの椀に、黙って煮つけを足した。')],else:[NR('鍋の前に立っていたのは、ブリジットだった。'),NR('鍋の中で、何かが黒く焦げついている。'),NR('土間の奥で、ツバサは毛布にくるまって、目を閉じていた。息は、静かだった。'),SL('bri','down','ツバサの作り置き、どこにしまってあるか、分からんのよ'),SL('lis','n','冷蔵庫の二段目ですな。名前が書いてあります'),NR('ブリジットが冷蔵庫を開けると、タッパーがきちんと並んでいた。'),NR('蓋の一つひとつに、太いマジックで、日付と「ブリジット」と書いてあった。'),NR('ブリジットは、蓋の字を、しばらく見ていた。'),SL('bri','n','字、汚いね'),NR('ブリジットは、タッパーを一つ取って、蓋を開けた。')]},
       NR('食べ終わるころ、窓の外で、鐘の音がした。'),
       NR('遠く、くぐもって、それでも確かに。'),
       NR('ブリジットは、箸を置いた。'),
@@ -8791,7 +9523,7 @@ SCENARIOS.push({
       NR('誰も、何も言わなかった。ストーブの上で、薬缶が小さく鳴りはじめた。'),
       {go:'inv'}],
     inv:[{bg:'night'},
-      {ho:'hub',turns:4,next:'s29',ms:{2:R=>!R.tsuOut?[NR('灯台の螺旋の階段の途中で、男が二人、並んで座っていた。'),NR('一人は、タンクトップの袖を肩までまくっていた。もう一人は、軍服の襟をゆるめていた。'),NR('上の部屋から、灯の回る機械の音が、こと、こと、と降りてくる。'),{w:'tsu',f:'n',t:'あと、どれくらいだ',away:1},{w:'lis',f:'n',t:'帳尻は、もうすぐですな',away:1},NR('リスターは、帳簿を開かなかった。開かなくても、数字は覚えているようだった。'),{w:'lis',f:'n',t:'お嬢さんのほうが、早いかもしれません。近ごろ、利息が跳ねておりますので',away:1},{w:'tsu',f:'n',t:'なら、もっと移せ',away:1},{w:'lis',f:'n',t:'それ以上は、あなたが持ちません',away:1},NR('ツバサは、まくった袖を見た。痣は、肩の手前まで来ていた。'),{w:'tsu',f:'n',t:'持つ',away:1}]:[NR('灯台の土間で、ツバサが毛布にくるまって眠っていた。'),NR('ストーブの前に、軍服の男が一人、座っていた。'),NR('男は、ツバサの右腕を、毛布の上からそっと持ち上げた。痣は、肩まで届いていた。'),{w:'lis',f:'n',t:'約束の勘定が、合わなくなってきましたな',away:1},{w:'lis',f:'n',t:'承知は、前払いでいただいておりますでな。止めてくれ、と言ったのは、あなたです',away:1},NR('男は帳簿を開いて、何かを書き足した。それから、頁を一枚、破り取った。'),NR('破った頁を、ストーブの火にくべた。紙は、緑の炎を上げて燃えた。'),NR('眠っているツバサの痣が、ほんの少しだけ、肩から下がった。'),NR('男は、自分の手の甲を見た。そこに、緑の筋が一本、増えていた。')],1:R=>R.nar?[NR('夜の堤防に、ブリジットが座っていた。干潟のほうから、鐘の音がときどき届く。'),NR('足音がして、隣に、口の悪い若い男が腰を下ろした。'),{w:'narumi',f:'n',t:'寄り合いに、もう一回見てこいって言われてよ',away:1},{w:'bri',f:'n',t:'見て、どうするんですか',away:1},NR('鳴海は、ブリジットの顔を見た。ブリジットは、自分の言葉に気づいていなかった。'),{w:'narumi',f:'n',t:'なあ。俺も、一回、間違えかけたことがある',away:1},{w:'narumi',f:'n',t:'大事なもん取り返すために、得体の知れねえやつと、手え組みかけた',away:1},{w:'narumi',f:'n',t:'止めてくれたやつがいた。それだけの話だ',away:1},NR('鳴海は立ち上がって、尻の砂を払った。'),{w:'narumi',f:'n',t:'お前にも、いるだろ。止めてくれるやつ',away:1},NR('ブリジットは、灯台のほうを見た。土間の窓に、明かりがついていた。')]:[NR('潮が、いちばん遠くまで引いた。'),NR('干潟の鐘が、間をおかずに鳴りはじめた。一つ、二つ、三つ。'),NR('鳴るたびに、干潟の泥の中から、何かが身を起こす音がした。'),NR('岬の灯台の灯が、一度だけ、ためらうように瞬いた。')]}}],
+      {ho:'hub',turns:4,next:'s29',ms:{2:R=>!R.tsuOut?[NR('灯台の螺旋の階段の途中で、男が二人、並んで座っていた。'),NR('一人は、タンクトップ一枚で、右腕の手ぬぐいをほどいていた。もう一人は、軍服の襟をゆるめていた。'),NR('上の部屋から、灯の回る機械の音が、こと、こと、と降りてくる。'),{w:'tsu',f:'n',t:'あと、どれくらいだ',away:1},{w:'lis',f:'n',t:'帳尻は、もうすぐですな',away:1},NR('リスターは、帳簿を開かなかった。開かなくても、数字は覚えているようだった。'),{w:'lis',f:'n',t:'お嬢さんのほうが、早いかもしれません。近ごろ、利息が跳ねておりますので',away:1},{w:'tsu',f:'n',t:'なら、もっと移せ',away:1},{w:'lis',f:'n',t:'それ以上は、あなたが持ちません',away:1},NR('ツバサは、ほどいた手ぬぐいを膝に置いた。痣は、肩の手前まで来ていた。'),{w:'tsu',f:'n',t:'持つ',away:1}]:[NR('灯台の土間で、ツバサが毛布にくるまって眠っていた。'),NR('ストーブの前に、軍服の男が一人、座っていた。'),NR('男は、ツバサの右腕を、毛布の上からそっと持ち上げた。痣は、肩まで届いていた。'),{w:'lis',f:'n',t:'約束の勘定が、合わなくなってきましたな',away:1},{w:'lis',f:'n',t:'承知は、前払いでいただいておりますでな。止めてくれ、と言ったのは、あなたです',away:1},NR('男は帳簿を開いて、何かを書き足した。それから、頁を一枚、破り取った。'),NR('破った頁を、ストーブの火にくべた。紙は、緑の炎を上げて燃えた。'),NR('眠っているツバサの痣が、ほんの少しだけ、肩から下がった。'),NR('男は、自分の手の甲を見た。そこに、緑の筋が一本、増えていた。')],1:R=>R.nar?[NR('夜の堤防に、ブリジットが座っていた。干潟のほうから、鐘の音がときどき届く。'),NR('足音がして、隣に、口の悪い若い男が腰を下ろした。'),{w:'narumi',f:'n',t:'寄り合いに、もう一回見てこいって言われてよ',away:1},{w:'bri',f:'n',t:'見て、どうするんですか',away:1},NR('鳴海は、ブリジットの顔を見た。ブリジットは、自分の言葉に気づいていなかった。'),{w:'narumi',f:'n',t:'なあ。俺も、一回、間違えかけたことがある',away:1},{w:'narumi',f:'n',t:'大事なもん取り返すために、得体の知れねえやつと、手え組みかけた',away:1},{w:'narumi',f:'n',t:'止めてくれたやつがいた。それだけの話だ',away:1},NR('鳴海は立ち上がって、尻の砂を払った。'),{w:'narumi',f:'n',t:'お前にも、いるだろ。止めてくれるやつ',away:1},NR('ブリジットは、灯台のほうを見た。土間の窓に、明かりがついていた。')]:[NR('潮が、いちばん遠くまで引いた。'),NR('干潟の鐘が、間をおかずに鳴りはじめた。一つ、二つ、三つ。'),NR('鳴るたびに、干潟の泥の中から、何かが身を起こす音がした。'),NR('岬の灯台の灯が、一度だけ、ためらうように瞬いた。')]}}],
     s29:[{bg:'night'},
       NR('干潟の手前の岩場で、潮が引くのを待った。'),
       NR('月が明るかった。濡れた岩の上に、それぞれの影が黒く落ちている。'),
@@ -8845,7 +9577,7 @@ SCENARIOS.push({
       NR('岸に戻った船の上で、年寄りの漁師は、しばらく舵を離さなかった。'),
       {if:R=>R.yoru,then:[NR('「婆さんはの、自分で灯を消したんじゃ」'),NR('年寄りは、岬の灯台を見上げていた。'),NR('「止めたんじゃ。もっと悪いもんを。わしの倅と、引き換えにの」'),NR('「それでも、わしゃ、恨む。恨むしか、できんかった」'),NR('ブリジットは、桟橋に立ったまま、年寄りの背中を見ていた。'),SL('bri','down','うちも、ばあちゃんと同じとこまで、来とるんよ'),NR('年寄りが、振り向いた。'),NR('年寄りの顔を、灯台の灯が一度だけ照らして、海へ回っていった。')],else:[NR('「三十年前と、同じ鐘じゃった」'),NR('年寄りは、それだけ言って、船を下りた。'),SL('bri','down','うちも、ばあちゃんと同じとこまで、来とるんよ'),NR('ブリジットのつぶやきは、年寄りには聞こえなかったようだった。')]},
       {if:R=>R.nagi,then:[NR('灯台へ戻る坂道で、ブリジットが足を止めた。'),SL('bri','n','ちゃんと、名乗っとらんかったね'),SL('bri','smile','灘崎凪。灯台守。よろしく'),NR('凪は、手を差し出した。その手は、冷たくなかった。')],else:[{if:R=>R.possessed,then:[NR('灯台へ戻る坂道で、ブリジットは自分の手のひらを見ていた。'),SL('bri','n','覚えとらんの。何をしよったか'),SL('bri','down','でも、あんたらの顔、こわかった'),NR('ブリジットは、手のひらを外套のポケットにしまった。')]}]},
-      {if:R=>!R.tsuOut,then:[NR('灯台の土間で、ツバサが薬缶を火にかけた。'),NR('ツバサの右の袖は、肩まで下ろしてあった。下ろしても、襟元から、緑の筋が首のほうへ一本、のぞいていた。')],else:[NR('灯台の土間で、ツバサはまだ眠っていた。'),NR('リスターが、ストーブの火を見ながら、帳簿に何かを書きつけていた。手の甲の緑の筋は、二本に増えていた。')]},
+      {if:R=>!R.tsuOut,then:[NR('灯台の土間で、ツバサが薬缶を火にかけた。'),NR('ツバサの右腕には、手ぬぐいが肩まで巻いてあった。巻いても、首のほうへ、緑の筋が一本のぞいていた。')],else:[NR('灯台の土間で、ツバサはまだ眠っていた。'),NR('リスターが、ストーブの火を見ながら、帳簿に何かを書きつけていた。手の甲の緑の筋は、二本に増えていた。')]},
       NR('その夜、灯台の灯は、いつもより、まっすぐに回っていた。'),
       NR('満月まで、あと三日だった。'),
       {bg:'day'},
@@ -8977,7 +9709,7 @@ SCENARIOS.push({
       SL('bri','n','はい'),
       SL('tsu','n','お前、うちって言わなくなったな'),
       NR('ブリジットは、少し首をかしげた。それが何のことか、分からないようだった。'),
-      NR('ツバサの右の袖は、下ろしてあった。襟元から、緑の筋が二本、首のほうへ伸びている。'),
+      NR('ツバサの右腕は、肩まで手ぬぐいで巻いてあった。首のほうへ、緑の筋が二本伸びている。'),
       NR('リスターが、戸口に立っていた。軍服の肩に、朝の光が当たっていた。'),
       SL('lis','n','おはようございます。今夜で、帳尻が合いますな。どちらに転んでも'),
       {if:R=>R.nar,then:[NR('坂道を、誰かが息を切らせて上ってきた。'),SL('narumi','n','寄り合いから、言いつけがもう一個来た'),NR('鳴海は、懐から封書を出しかけて、やめた。'),SL('narumi','n','灯台守が呑まれたら、灯台ごと封じろ、だとよ'),SL('narumi','n','中身が誰でも、だ'),NR('ブリジットは、鳴海を見た。顔色は、変わらなかった。'),SL('bri','n','それが、正しいと思います'),SL('narumi','angry','思わねえよ'),NR('鳴海は、封書を握りつぶして、ポケットに突っこんだ。')]},
@@ -9088,7 +9820,7 @@ SCENARIOS.push({
       NR('年寄りは、こちらに気づいて、針を持った手を、少しだけ上げた。'),
       NR('駅のホームは、来たときと同じように、海の匂いがした。'),
       NR('霧は、出ていなかった。屋根の向こうに、岬の白い塔が、くっきりと見えた。'),
-      {if:R=>R.briEnd==='saved'||R.briEnd==='out',then:[NR('ホームのベンチに、凪が座っていた。外套の膝の上に、新聞紙の包みをのせている。'),SL('bri','n','これ、ツバサの作り置きの残り。電車で食べ'),SL('bri','smile','うちが作ったんじゃないけ、味は大丈夫じゃ'),NR('凪は、包みを押しつけて、立ち上がった。'),SL('bri','n','また、来てよ。今度は、昼の海、ちゃんと見せたげる'),NR('電車が動きだしても、凪は、ホームの端まで歩いてついてきた。'),NR('ホームが終わるところで立ち止まって、大きく手を振った。')],else:[{if:R=>R.briEnd==='light',then:[NR('ホームには、ツバサが一人で立っていた。タンクトップの上に、赤い外套を羽織っていた。'),NR('丈が、まるで合っていなかった。'),SL('tsu','n','俺は、残る。灯の番がいる'),SL('tsu','n','昼に寝て、夜に起きる。あいつと、同じだ'),NR('ツバサは、新聞紙の包みを一つ、あなたの手に押しつけた。中身は、あら汁の入った魔法瓶だった。'),SL('tsu','n','また来い。飯は、ある')],else:[NR('ホームには、ツバサが立っていた。右の袖の下から、緑の痣が、首まで這い上がっていた。'),SL('tsu','n','港の霧は、晴れない。あいつは、あの灯の中にいる'),SL('tsu','n','取り返す方法を、探す。リスターの帳簿か、講の帳場か'),NR('ツバサは、岬の灯台を見上げた。昼でも、灯の部屋の窓が、桃色にかすかに光っていた。'),SL('tsu','n','見つけたら、呼ぶ。来てくれ')]}]},
+      {if:R=>R.briEnd==='saved'||R.briEnd==='out',then:[NR('ホームのベンチに、凪が座っていた。外套の膝の上に、新聞紙の包みをのせている。'),SL('bri','n','これ、ツバサの作り置きの残り。電車で食べ'),SL('bri','smile','うちが作ったんじゃないけ、味は大丈夫じゃ'),NR('凪は、包みを押しつけて、立ち上がった。'),SL('bri','n','また、来てよ。今度は、昼の海、ちゃんと見せたげる'),NR('電車が動きだしても、凪は、ホームの端まで歩いてついてきた。'),NR('ホームが終わるところで立ち止まって、大きく手を振った。')],else:[{if:R=>R.briEnd==='light',then:[NR('ホームには、ツバサが一人で立っていた。タンクトップの上に、赤い外套を羽織っていた。'),NR('丈が、まるで合っていなかった。'),SL('tsu','n','俺は、残る。灯の番がいる'),SL('tsu','n','昼に寝て、夜に起きる。あいつと、同じだ'),NR('ツバサは、新聞紙の包みを一つ、あなたの手に押しつけた。中身は、あら汁の入った魔法瓶だった。'),SL('tsu','n','また来い。飯は、ある')],else:[NR('ホームには、ツバサが立っていた。右腕の手ぬぐいの下から、緑の痣が、首まで這い上がっていた。'),SL('tsu','n','港の霧は、晴れない。あいつは、あの灯の中にいる'),SL('tsu','n','取り返す方法を、探す。リスターの帳簿か、講の帳場か'),NR('ツバサは、岬の灯台を見上げた。昼でも、灯の部屋の窓が、桃色にかすかに光っていた。'),SL('tsu','n','見つけたら、呼ぶ。来てくれ')]}]},
       NR('電車は、海沿いの線路を、ゆっくりと走った。'),
       NR('窓の外で、岬の灯台が、だんだん小さくなっていく。'),
       NR('最後のカーブを曲がる前に、灯台の窓が、一度だけ、日の光をはね返して光った。'),
@@ -9105,7 +9837,7 @@ Object.assign(PROFILE.kuroyuri,{notes:[...PROFILE.kuroyuri.notes,
 Object.assign(PROFILE,{shuten:{ruby:'しゅてんどうじ',aff:'異界の鬼の王',meta:'男・年齢不詳',catch:'灯籠はどこだ',notes:[{id:'shuten_met',t:'黒百合に呼ばれた、鬼の王。酒に酔ったような笑みを浮かべている。'}]}});
 HOS.ep4=[
   {id:'yoi1',n:'宵宮①　十年前の約束',who:'yoimiya',stat:'jin',hint:'宵宮と話す。次の手がかりが開く',
-    ok:[SL('yoimiya','down','送り火の夜、百合の両親が呑まれた。私はあの子を引き取ると約束して、灯籠を守りに戻った'),SL('yoimiya','closed','灯籠は守れず、あの子も迎えに行けなかった。どちらも、私の失敗だ'),{set:R=>{R.bond++;R.yoimiyaPast=1;codexUnlock(['yoimiya_past']);}},NR('宵宮は、冷めた茶を見つめていた。')],
+    ok:[SL('yoimiya','down','送り火の夜、百合の両親が呑まれた。私はあの子を引き取ると約束して、灯籠を守りに戻った'),NR('宵宮は、冷めた湯呑みを両手で包んだ。'),SL('yoimiya','closed','灯籠は守れず、あの子も迎えに行けなかった。どちらも、私の失敗だ'),{set:R=>{R.bond++;R.yoimiyaPast=1;codexUnlock(['yoimiya_past']);}}],
     ng:[SL('yoimiya','smirk','昔話は、終わってからにしよう。年寄りの話は長いからね'),NR('宵宮は、笑ってはぐらかした。')]},
   {id:'yoi2',n:'宵宮②　灯守の術',who:'yoimiya',stat:'tec',req:['yoi1'],bondK:8,hint:'宵宮が考えていることを知る。本戦で宵宮が灯守の術を張り、灯籠が壊れにくくなる（絆が深いほど成功しやすい）',
     ok:[NR('宵宮の机の引き出しに、古い封の札が一枚。宵宮自身の名前が書いてある。'),SL('yoimiya','down','見つかってしまったか。いざとなれば、私が封になるつもりだった'),SL('yoimiya','n','だが、君と話して考えを変えた。生きて、あの子を迎えに行く'),{set:R=>{R.yoiConf=1;R.bond++;}},NR('宵宮は札を二つに裂いて、屑籠に落とした。')],
@@ -9128,13 +9860,13 @@ Object.assign(PROFILE.kuroyuri,{notes:[...PROFILE.kuroyuri.notes,
   {id:'kuroyuri_gone',t:'契約の代償として、送り火と同じ色にほどけて、川を下っていった。'}]});
 HOS.ep5=[
   {id:'partner',n:'最後の夜の前に',who:'suzu',stat:'jin',hint:'相棒と話す。絆が深まる',
-    ok:[{if:R=>yoiState(R)==='ally',then:[SL('yoimiya','closed','十年前、灯籠を守りきれなかった私が、今さら何を言えるのか。ずっと考えていた'),SL('yoimiya','n','でも、君がいてくれる。それで、十分だ')],else:[SL('suzu','closed','あたし、三百年生きてて、こんなに怖い夜は初めてだよ'),SL('suzu','smug','でも、あんたがいるなら、まあ平気。にゃは')]},{set:R=>{R.bond++;}}],
+    ok:[{if:R=>yoiState(R)==='ally',then:[SL('yoimiya','closed','十年前、灯籠を守りきれなかった私が、今さら何を言えるのか。ずっと考えていた'),NR('宵宮は、川面の火から目を離さなかった。'),SL('yoimiya','n','でも、君がいてくれる。それで、十分だ')],else:[SL('suzu','closed','あたし、三百年生きてて、こんなに怖い夜は初めてだよ'),SL('suzu','smug','でも、あんたがいるなら、まあ平気')]},{set:R=>{R.bond++;}}],
     ng:[SL('suzu','exasp','話はあと。今は、目の前のこと'),NR('相棒は、川の向こうを見ていた。')]},
   {id:'letter',n:'百合の手紙',who:'kuroyuri',stat:'jin',hint:'黒百合の両親が残したものを探す（救うための鍵のひとつ）',
     ok:[NR('河原の古い祠に、十年前の灯籠流しの札が残っていた。'),NR('札の裏に、走り書きがある。「百合は、こっちで生きて」'),{set:R=>{R.letter=1;R.lilyNameNow=1;}},NR('札を、そっと上着のポケットにしまった。')],
     ng:[NR('祠の札は、雨に流されて読めなかった。')]},
   {id:'parents',n:'送り火の記録',who:'kuroyuri',stat:'tec',req:['letter'],hint:'十年前、呑まれた人たちが最後に何を願ったかを知る（救うための鍵のひとつ）',
-    ok:[NR('研究会の古い記録に、十年前の送り火の夜のことが書かれていた。'),NR('呑まれた人たちの多くが、最後に「残された者が、こっちで生きること」を願った、と。'),{set:R=>{R.parents=1;}},NR('その名簿の中に、百合の両親の名前もあった。')],
+    ok:[{if:R=>played(R,'ep3')&&!lastOf(R,'ep3').shiraLeft,then:[NR('事務所に、研究会の封筒が届いていた。差出人は、白鷺 栞。'),NR('中には、十年前の送り火の夜の古い記録の写しが入っていた。')],else:[NR('研究会の古い記録に、十年前の送り火の夜のことが書かれていた。')]},NR('呑まれた人たちの多くが、最後に「残された者が、こっちで生きること」を願った、と。'),{set:R=>{R.parents=1;}},NR('その名簿の中に、百合の両親の名前もあった。')],
     ng:[NR('記録は、肝心の頁が破り取られていた。')]},
   {id:'rift',n:'裂け目を縫う',who:'kage',stat:'sp',hint:'境の裂け目を、少しだけ縫い止める。白い影が1体だけになる',
     ok:[NR('河原の境の薄いところに、札を縫いつけるように貼っていく。'),{set:R=>{R.riftSealed=1;}},NR('裂け目が、少しだけ細くなった。')],
@@ -9151,7 +9883,7 @@ HOS.ep2=[
     ok:[SL('suzu','closed','玉藻とはね、三百年前、同じ社で暮らしてたの。あたしがまだ、ただの猫だったころ'),SL('suzu','n','あの子は、姉さんみたいなもんだった。人に化けるのを教えてくれたのも、玉藻'),{set:R=>{R.bond++;codexUnlock(['suzu_tamamo']);}},NR('すずの尻尾が、少しだけ下がった。')],
     ng:[SL('suzu','exasp','昔の話は、また今度ね'),NR('すずは笑って、はぐらかした。')]},
   {id:'suzu2',n:'すず②　すずの迷い',who:'suzu',stat:'tec',req:['suzu1'],bondK:8,hint:'すずが隠している迷いを知る。本戦で、すずが玉藻を説得する（絆が深いほど成功しやすい）',
-    ok:[NR('すずは、古い鈴を握りしめていた。玉藻にもらったものだという。'),SL('suzu','trouble','あたし、玉藻を斬れない。たぶん、斬る前に逃げちゃう'),SL('suzu','n','でも、話すことならできる。あの子が本当は何をしたいのか、聞いてみる'),SL('suzu','smug','だから、あんたは隣にいて。にゃは'),{set:R=>{R.suzuConf=1;R.bond++;}},NR('すずの手の中で、鈴がちりんと一度だけ鳴った。')],
+    ok:[NR('すずは、古い鈴を握りしめていた。玉藻にもらったものだという。'),SL('suzu','trouble','あたし、玉藻を斬れない。たぶん、斬る前に逃げちゃう'),SL('suzu','n','でも、話すことならできる。あの子が本当は何をしたいのか、聞いてみる'),SL('suzu','smug','だから、あんたは隣にいて'),{set:R=>{R.suzuConf=1;R.bond++;}},NR('すずの手の中で、鈴がちりんと一度だけ鳴った。')],
     ng:[NR('すずは鈴を握りしめたまま、何も言わなかった。'),SL('suzu','closed','なんでもない。行こ')]},
   {id:'groom',n:'花婿の本心',who:'makoto',stat:'jin',hint:'誠がなぜ嫁ぎたがるのかを知る。結末で、誠を「見送る」か選べる',
     ok:[NR('店の奥の部屋。布団に横たわる女将の枕元に、狐の面が置いてあった。'),SL('makoto','trouble','母さん、もう長くないんだ。医者にも、そう言われた'),SL('makoto','closed','玉藻さんが言ったんだ。婿に来れば、母さんの病を治してあげるって'),{set:R=>{R.groomKnown=1;codexUnlock(['makoto_mother']);}},NR('誠は、枕元の狐の面から目を離さなかった。')],
