@@ -1925,11 +1925,12 @@ const NPC_ULT={
   kp_bifrons:{t:'sousha',s:'haga',w:'handou',n:'百の墓灯',line:'灯れ、灯れ。墓の数だけ'},
   kp_andras:{t:'ichigeki',s:'hirogari',w:'daisho',n:'首狩り',line:'カカカ！　首を、置いていけ'},
   kp_zagan:{t:'shugo',s:'juugeki',w:'tame',n:'葡萄酒の雨',line:'さあ、乾杯といきましょう'},
-  kai_lily:{t:'sousha',s:'juugeki',w:'daisho',n:'黒百合の褥',line:'先生、見ていてください'},
-  kou_ann:{t:'tooate',s:'fuuji',w:'tame',n:'会いたいでしょう？',line:'会いたいでしょう？'},
-  kou_lauf:{t:'ichigeki',s:'juugeki',w:'handou',n:'星落とし',line:'あはは、いっくよー！'},
+  // 敵の親玉（kg0＝始まりの覚悟、kgMul＝覚悟の溜まりやすさ）
+  kai_lily:{t:'sousha',s:'juugeki',w:'daisho',n:'黒百合の褥',line:'先生、見ていてください',kg0:30,kgMul:1.2},
+  kou_ann:{t:'tooate',s:'fuuji',w:'tame',n:'会いたいでしょう？',line:'会いたいでしょう？',kg0:30,kgMul:1.2},
+  kou_lauf:{t:'ichigeki',s:'juugeki',w:'handou',n:'星落とし',line:'あはは、いっくよー！',kg0:50,kgMul:1.4},
 };
-function npcUlt(u){const x=NPC_ULT[u.mid];if(!x)return;u.ultT=x.t;u.ultName=x.n;u.ultS=x.s;u.ultW=x.w;u.ultLine=x.line;u.ultLineFoe=x.foe||'';
+function npcUlt(u){const x=NPC_ULT[u.mid];if(!x)return;u.ultT=x.t;u.ultName=x.n;u.ultS=x.s;u.ultW=x.w;u.ultLine=x.line;u.ultLineFoe=x.foe||'';if(x.kg0)u.kg=x.kg0;if(x.kgMul)u.kgMul=x.kgMul;
   if(x.kp){u.kpMid=x.kp;u.kpName=MEM[x.kp][0];u.kpKind=x.kpKind;u.kpLine=x.kpLine||'';}}
 const ultLine=(M,u)=>{const B=(M&&M.barks&&M.barks.ult)||{};return B[u.mid]||(u.side!=='P'&&u.ultLineFoe)||u.ultLine||'';};
 const ultFits=(x,t)=>!!x&&(x.for==='all'||(x.for==='atk'&&ULTT[t]&&ULTT[t].kind==='atk')||(Array.isArray(x.for)&&x.for.includes(t)));
@@ -2399,7 +2400,9 @@ function lightSweep(M,ev){const L=M.light;if(!L)return;const cells=lightCells(M,
 //  B：決まったターンの初めに、大技で焼くマスを光らせて予告し、そのターンの終わりに落とす（守りも鎧も関係なし。悪魔の側は無事）
 //  悪魔ごとの中身は DEMON。by＝契約者（予告の台詞を言う人）、sigil＝印の星の角の数、cnt＝狙う場所の数、first・every・everyPh＝大技のターン（なければ DEMONX）
 const DEMONX={dmg:.3,r:1.5,first:2,every:3,everyPh:2,ai:14};
-const DEMON={kai_decarabia:{n:'デカラビア',title:'星の侯爵',by:'kou_lauf',col:'255,214,110',sigil:5,sk:'星降り',skLine:'流れ星、ぜんぶ落としちゃえ',cnt:2,first:1,every:2,everyPh:2}};
+// 2026-12-04 作者「敵の名前のある親玉は格段に強く。ボス戦は楽しく」：dmg＝最大HPの割合、cntPh＝本性のあとの数、self＝悪魔でない本人の大技（魔法陣を出さない）
+const DEMON={kai_decarabia:{n:'デカラビア',title:'星の侯爵',by:'kou_lauf',col:'255,214,110',sigil:5,sk:'星降り',skLine:'流れ星、ぜんぶ落としちゃえ',cnt:2,cntPh:3,dmg:.33,first:1,every:2,everyPh:2},
+  kai_lily:{n:'黒百合',title:'送り火の娘',by:'kai_lily',self:1,col:'185,110,220',sigil:6,sk:'彼岸の花',skLine:'還りましょう。みんな、向こうへ',cnt:1,cntPh:2,dmg:.25,first:2,every:2,everyPh:2}};
 function demonOf(u){return u&&DEMON[u.mid]||null;}
 /* ---- 契約者の口上（戦闘の始まりの顕現）。docs/プロット/11_戦闘の型と口上.md の3章 ----
    形：口上（契約者、1〜2行）→ 契約者と悪魔のカットイン（悪魔の短い一言）→ 開戦の一言。
@@ -2435,14 +2438,14 @@ function demonCellsHit(M,x,y,side){for(const u of M.units){if(!u.alive||!u.dmCel
 function demonTick(M){for(const u of M.units){const D=demonOf(u);if(!D||!u.alive||u.pending)continue;if(u.dmAt==null)u.dmAt=D.first||DEMONX.first;if(u.dmAt!==M.turn||u.dmCells)continue;
   const foes=M.units.filter(o=>o.alive&&!o.pending&&!o.noTgt&&o.side!==u.side);if(!foes.length){u.dmAt=M.turn+1;continue;}
   const W=M.map.W,H=M.map.H,cells=[],seen=new Set(),used=[];
-  for(let k=0;k<(D.cnt||1);k++){let best=null,bs=-1;for(const o of foes){if(used.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<=DEMONX.r*2))continue;const sc=foes.filter(q=>Math.hypot(q.x-o.x,q.y-o.y)<=DEMONX.r+1e-6).length+(String(o.mid).startsWith('c_')?.5:0);if(sc>bs){bs=sc;best=o;}}
+  for(let k=0;k<((u.phased&&D.cntPh)||D.cnt||1);k++){let best=null,bs=-1;for(const o of foes){if(used.some(q=>Math.hypot(q.x-o.x,q.y-o.y)<=DEMONX.r*2))continue;const sc=foes.filter(q=>Math.hypot(q.x-o.x,q.y-o.y)<=DEMONX.r+1e-6).length+(String(o.mid).startsWith('c_')?.5:0);if(sc>bs){bs=sc;best=o;}}
     if(!best)break;used.push(best);
     for(let y=Math.max(0,best.y-2);y<=Math.min(H-1,best.y+2);y++)for(let x=Math.max(0,best.x-2);x<=Math.min(W-1,best.x+2);x++){if(Math.hypot(x-best.x,y-best.y)>DEMONX.r+1e-6||seen.has(x+','+y))continue;seen.add(x+','+y);cells.push([x,y]);}}
   u.dmCells=cells;const by=M.units.find(o=>o.alive&&o.mid===D.by);
   (M.notices=M.notices||[]).push({mid:by?by.mid:(u.portMid||u.mid),name:by?by.name:'悪魔　'+D.n,sub:`${D.sk}の予告（光るマスに落ちる）`,text:D.skLine,side:'E',big:1,snd:'roar'});}}
 function demonSweep(M,dmg,ev){for(const u of M.units){const D=demonOf(u);if(!D||!u.dmCells||u.dmAt!==M.turn)continue;
   if(u.alive){const hits=[];for(const o of M.units){if(!o.alive||o.side===u.side||o.noTgt||o.pending||!u.dmCells.some(c=>c[0]===o.x&&c[1]===o.y))continue;
-      const d=Math.max(1,Math.round(o.maxhp*DEMONX.dmg));dmg.set(o.uid,(dmg.get(o.uid)||0)+d);o.lastHit=u.side;o.lastHitU=u.uid;hits.push([o.uid,d,o.x,o.y]);}
+      const d=Math.max(1,Math.round(o.maxhp*(D.dmg||DEMONX.dmg)*(u.dmMul||1)));dmg.set(o.uid,(dmg.get(o.uid)||0)+d);o.lastHit=u.side;o.lastHitU=u.uid;hits.push([o.uid,d,o.x,o.y]);}
     ev.push({k:'demon',uid:u.uid,nm:D.n,n:D.sk,col:D.col,cells:u.dmCells.slice(),hits});}
   u.dmCells=null;u.dmAt=M.turn+(u.phased?(D.everyPh||DEMONX.everyPh):(D.every||DEMONX.every));}}
 // 顕現の演出：足もとに魔法陣と悪魔の印、衝撃の輪、閃光と大きな揺れ
@@ -3583,7 +3586,7 @@ function cutsFrom(M,ev,phase){
     if(phase!=='post')continue;
     if(e.k==='kpsay'){const f=byId(M,e.uid);if(f)out.push({mid:f.portMid||f.mid,name:f.name,sub:e.sub,main:e.text,side:f.side==='P'?'P':'E',big:1,snd:'ult'});}
     if(e.k==='break'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'妖気の鎧が砕けた',main:'崩し！',side:'B',snd:'brk'});}
-    if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar',demon:demonOf(u),at:[u.x,u.y]});}
+    if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar',demon:demonOf(u)&&!demonOf(u).self?demonOf(u):null,at:[u.x,u.y]});}
     if(e.k==='bail'&&B.lampOut&&!M.lampSaid){const u=byId(M,e.uid);if(u&&u.lamp&&lampsOf(M)>0){const l=pickLine(B.lampOut,M);if(l){M.lampSaid=1;out.push({mid:l[0],name:MEM[l[0]][0],sub:'提灯の灯が消えた',main:l[1],side:'P',snd:'fu'});}}}
     if(e.k==='atk'&&e.cover&&B.cover){const g=byId(M,e.cover),t=byId(M,e.e),k=g&&t&&(B.cover[g.mid+'>'+t.mid]||!String(t.mid).startsWith('c_')?g.mid+'>'+t.mid:g.mid+'>pc');if(k&&B.cover[k]&&!(M.cvSaid||{})[k]){(M.cvSaid=M.cvSaid||{})[k]=1;out.push({mid:g.mid,name:g.name,sub:`${t.name.split(' ')[0]}をかばった`,main:B.cover[k],side:'P',snd:'block'});}}
     if(e.k==='atk'&&(e.r==='hit'||e.r==='break')&&(e.d||0)>0&&B.hurt){const t=byId(M,e.e);if(t){const k=t.side==='P'?t.mid:t.mid+'>foe',ln=B.hurt[k];if(ln&&t.alive&&!(M.bkSaid||{})['h:'+k]){(M.bkSaid=M.bkSaid||{})['h:'+k]=1;out.push({mid:t.mid,name:t.name,sub:'傷を受けた',main:ln,side:t.side==='P'?'P':'E',snd:'fu'});}}}
@@ -4129,7 +4132,10 @@ const XP={tr:2,own:6,other:12,eq:5,maxSk:5,createCap:40,startSk:2,
 // 難しい道（悪い世界の道）の手当て（2026-12-02 作者の決定：目安は勝率4割・ロスト1割。悪い道の先でファウストを救える）
 // シナリオの hard(R,key) が true か上書きの値を返したとき、作ったキャラのHPを足し、相手の攻撃とHPを下げる
 const HARDX={pcHp:10,allyHp:0,foeAtk:2,foeHp:.85,lantern:0};
-function hardAid(M,h){const x=Object.assign({},HARDX,h===true?{}:h);M.hard=1;if(M.lantern&&x.lantern){M.lantern.hp+=x.lantern;M.lantern.max+=x.lantern;}
+function hardAid(M,h){const x=Object.assign({},HARDX,h===true?{}:h);M.hard=1;
+  // 親玉の予告の大技を弱める（demonMul＝威力の倍率）、親玉の切り札を最初から溜まった状態にしない（bossKg0）
+  if(x.demonMul)for(const u of M.units)if(demonOf(u))u.dmMul=x.demonMul;if(x.bossKg0)for(const u of M.units)if(u.side!=='P'&&NPC_ULT[u.mid]&&NPC_ULT[u.mid].kg0)u.kg=0;
+if(M.lantern&&x.lantern){M.lantern.hp+=x.lantern;M.lantern.max+=x.lantern;}
   for(const u of M.units){if(u.side==='P'){const add=String(u.mid).startsWith('c_')?x.pcHp:x.allyHp;u.maxhp+=add;u.hp+=add;continue;}
     u.atk-=x.foeAtk;u.maxhp=Math.round(u.maxhp*x.foeHp);u.hp=Math.min(u.hp,u.maxhp);}}
 const PCX={hp:14};// 作ったキャラクターのHP上乗せ
@@ -5737,7 +5743,7 @@ SCENARIOS.push({
    送り火の河原。黒百合が最後の灯籠で境を開こうとする。止める（倒す）か、救う（手がかりがそろえば、本性の代わりに手を止める）。
    宵宮は記録しだいで、味方／眠ったまま（すずが代わる）／黒百合の側（第4話で連れて行かれた）。境の裂け目から白い影が現れる */
 Object.assign(MEM,{
-  kai_lily:['黒百合（親玉）','百',[15,18,9,9,9,8,10],['jugu'],['youki'],['aftoWar','learning'],3,3],
+  kai_lily:['黒百合（親玉）','百',[16,24,11,10,10,8,11],['jugu'],['youki'],['aftoWar','learning'],3,3],
 });
 Object.assign(PORT,{kai_lily:'images/kuroyuri_n.webp',kai_lily2:'images/kuroyuri_shadow.webp'});
 Object.assign(ARMOR,{kai_lily:28});
@@ -5755,8 +5761,8 @@ const ARRIVE5=[
 SCENARIOS.push({
   id:'ep5',arc:'灯籠編',
   // 難しい道：宵宮が連れ去られ、鳴海にも裏切られた世界（2026-12-03 白鷺が来なくなったので鳴海だけで数える。連れ去られただけなら手当てなしで約65%）
-  // 2026-12-04 取り巻きが橋で足止めする形にしたので、片方だけの悪い世界にも手当て（CPU同士：記録なし63〜68%/0%、鳴海に裏切られた60%/0%、宵宮が連れ去られた45%/3%、両方33〜43%/2〜5%。負けはほぼ時間切れ）
-  hard(R,key){if(key!=='main')return false;const t=yoiState(R)==='taken',b=!!lastOf(R,'ep1').betrayed;if(t&&b)return{foeAtk:2,foeHp:.75,allyHp:12,pcHp:8,lantern:4};if(t)return{lantern:4,allyHp:8,foeHp:.85};if(b)return{allyHp:4};return false;},
+  // 2026-12-04 取り巻きが橋で足止めする形にしたので、片方だけの悪い世界にも手当て（2026-12-04 黒百合を強くしたあと、CPU同士：記録なし55%/7%、宵宮が連れ去られた50%/7%、両方45%/13%）
+  hard(R,key){if(key!=='main')return false;const t=yoiState(R)==='taken',b=!!lastOf(R,'ep1').betrayed;if(t&&b)return{foeAtk:3,foeHp:.6,allyHp:14,pcHp:12,lantern:4,demonMul:.6,bossKg0:1};if(t)return{foeAtk:2,foeHp:.75,allyHp:12,pcHp:8,lantern:4,demonMul:.6,bossKg0:1};if(b)return{allyHp:4};return false;},
   n:'第5話　送り火',type:'最終話',diff:'★★★',
   d:'盆の終わり、送り火の夜。十年前と同じ河原で、黒百合が最後の灯籠を開こうとしている。止めるか、救うか。――これまでの夜が、この夜を決める。',
   goal:'最後の灯籠を守り、黒百合を止める。手がかりがそろえば、救える。灯籠が壊れたら失敗',
@@ -6817,8 +6823,8 @@ Object.assign(MEM,{
   yc_suri:['ひょっとこの面の掏摸','掏',[13,6,4,4,10,4,5],['tekko'],[],[],3,3],
   yc_bou1:['夜市の用心棒','用',[15,9,8,7,7,5,6],['tekko'],['shield'],[],3,3],
   yc_bou2:['夜市の用心棒','用',[15,9,8,7,7,5,6],['hg_ast'],['shield'],[],3,3],
-  kou_lauf:['ラウフ','ラ',[14,32,4,8,12,5,6],['tekko'],[],[],3,3],
-  kai_decarabia:['デカラビア（親玉）','星',[15,24,11,8,8,6,9],['hoshi','claw'],['youki'],['learning'],3,3],
+  kou_lauf:['ラウフ','ラ',[15,36,8,9,13,6,8],['tekko'],[],[],3,3],
+  kai_decarabia:['デカラビア（親玉）','星',[16,30,13,9,9,6,10],['hoshi','claw'],['youki'],['learning'],3,3],
   npc_gin:['銀','銀',[14,12,9,7,7,6,8],['tekko'],['shield'],[],3,3],
   npc_rojin:['網の老人','老',[14,4,3,4,4,4,4],['tekko'],[],[],3,3],
 });
@@ -7771,7 +7777,7 @@ function showNotices(M){if(G.scn&&!M.goalShown){M.goalShown=1;showGoal(M,()=>sho
   if(G.scn&&!M.startBark&&M.bkey==='main'&&G.scn.req)list.push({mid:G.scn.pcMid,name:'土地神の声',sub:'神の頼み（務め）',main:REQ[G.scn.req].n,side:'P'});
   const kojoBy=new Set();
   if(G.scn&&!M.startBark&&KOJO[M.scn+':'+M.bkey])for(const K of KOJO[M.scn+':'+M.bkey]){const u=M.units.find(x=>x.mid===K.by&&x.alive);if(!u||(K.when&&!K.when(G.scn)))continue;kojoBy.add(K.by);list.push(...kojoCuts(M,K,u));}
-  if(!M.startBark)for(const u of M.units){const D=demonOf(u);if(!D||!u.alive||u.risen)continue;u.risen=1;const by=M.units.find(o=>o.mid===D.by);list.push({mid:D.port||u.portMid||u.mid,name:'悪魔　'+D.n,sub:`${D.title}${by?'／'+by.name+'の契約悪魔':''}`,main:'――顕現',side:'E',big:1,snd:'roar',demon:D,at:[u.x,u.y]});}
+  if(!M.startBark)for(const u of M.units){const D=demonOf(u);if(!D||D.self||!u.alive||u.risen)continue;u.risen=1;const by=M.units.find(o=>o.mid===D.by);list.push({mid:D.port||u.portMid||u.mid,name:'悪魔　'+D.n,sub:`${D.title}${by?'／'+by.name+'の契約悪魔':''}`,main:'――顕現',side:'E',big:1,snd:'roar',demon:D,at:[u.x,u.y]});}
   if(G.scn&&!M.startBark){M.startBark=1;for(const l of(B.start||[]))if(!kojoBy.has(l[0])&&M.units.some(u=>u.mid===l[0]&&u.alive))list.push({mid:l[0],name:MEM[l[0]][0],sub:'',main:l[1],side:M.units.find(u=>u.mid===l[0]).side==='P'?'P':'E'});}
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
     const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&ultReady(pc)&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
@@ -8779,7 +8785,7 @@ SCENARIOS.push({
 Object.assign(CAST,{kaeri:{n:'帰り人',img:()=>'images/cm_youngman2.webp'}});
 Object.assign(MEM,{
   npc_lis:['リスター','リ',[15,12,11,9,8,7,9],['kogetsu'],['shield'],['ukedachi'],3,3],
-  kou_ann:['アネット（親玉）','ア',[15,22,9,7,10,6,9],['hidama'],['shield'],[],3,3],
+  kou_ann:['アネット（親玉）','ア',[16,28,12,9,11,7,10],['hidama'],['shield'],[],3,3],
   kai_kaeri:['帰り人','帰',[14,8,7,6,8,5,6],['claw'],['youki'],[],3,3],
   kai_kaeri_g:['帰り人（護衛）','護',[14,8,7,6,8,5,6],['claw'],['youki'],[],3,3],
   tw_okami:['魚屋の女将','女',[12,4,3,5,4,4,4],['tekko'],[],[],3,3],
@@ -8795,7 +8801,7 @@ Object.assign(ARMOR,{kai_kaeri:6,kai_kaeri_g:6});
 Object.assign(KAI_KEI,{kai_kaeri:'uwasa',kai_kaeri_g:'uwasa'});
 const KAERIM={kai_kaeri:1};// 町の人と結ばれる帰り人（護衛は結ばれない）
 const TOWNM={tw_okami:1,tw_sengu:1,tw_a:1,tw_b:1,tw_c:1};
-DEMON.kou_ann={n:'アスタロト',title:'過去を語る竜',by:'kou_ann',port:'yk_astaroth',col:'255,150,205',sigil:6,sk:'追憶の吐息',skLine:'会いたいんでしょう？',cnt:1,first:2,every:3,everyPh:3};
+DEMON.kou_ann={n:'アスタロト',title:'過去を語る竜',by:'kou_ann',port:'yk_astaroth',col:'255,150,205',sigil:6,sk:'追憶の吐息',skLine:'会いたいんでしょう？',cnt:2,cntPh:2,dmg:.25,first:2,every:3,everyPh:2};
 Object.assign(PROFILE,{
   lis:{ruby:'リスター',aff:'契約者の借りの相談屋（契約者）',meta:'男・年齢不詳・古い軍服に剣',catch:'借りは消えませんな。付け替えるだけです',face:'n',
     notes:[{id:'lis_met',t:'商店街の喫茶店で帳簿をめくる、軍服の男。悪魔ザガンと約束している。誰でも「お客さん」と呼び、貸し借りのたとえで話す。'},
