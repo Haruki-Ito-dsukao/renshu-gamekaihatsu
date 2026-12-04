@@ -3866,7 +3866,7 @@ const COACH=[
   {t:'点線と矢印が、鎌鼬の行動予定だ。どこへ動いて、誰を狙うか、先に読める',sub:'敵はこの予定どおりに動く',btn:1},
   {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
   {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
-  {t:'敵のマスの角の金の札を見ろ。当たる見込みと、与えるダメージだ',sub:'赤い札は、あんたが受ける傷。敵をタップすると、届くかどうかも出る',btn:1},
+  {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。敵をタップすると、届くかどうかも出る',btn:1},
   {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
   {t:'よし。「行動決定」を押せ',sub:'押すと、次の仲間に移る',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.done&&ui.done[u.uid]);}},
   {t:'俺の番だ。迷ったら「このユニットをおまかせ」でもいい。決めたら「行動決定」',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.done&&ui.done[u.uid])},
@@ -3900,38 +3900,44 @@ function coachTick(){const M=G.M,C=ui.coach,el=$('#coach');if(!C||!el)return;if(
 function drawCoach(ctx,M,cs,ctr){const C=ui.coach;if(!C||C.i>=COACH.length)return;const S=COACH[C.i];const c=S.cell&&S.cell(M);if(!c)return;
   const k=.5+.5*Math.sin(fxNow()/220),x=ctr(c[0]),y=ctr(c[1]);ctx.save();ctx.strokeStyle=`rgba(242,210,122,${.55+.45*k})`;ctx.lineWidth=3;ctx.strokeRect(x-cs/2+1.5,y-cs/2+1.5,cs-3,cs-3);
   ctx.fillStyle=`rgba(242,210,122,${.12+.12*k})`;ctx.fillRect(x-cs/2,y-cs/2,cs,cs);ctx.restore();}
-// 盤面の数字の札（2026-12-04 テストプレイの感想。同じ日に「吹き出しで盤面が見えない」→小さな1行の札にして、量を減らし、消せるように）
-//   選んだ駒の攻撃＝相手のマスの右上に金の札「84%・10」、選んだ駒が受ける攻撃＝自分のマスの右上に赤い札「-3」（倒れるなら「倒」）
-//   ほかの味方が傷を受けるなら、そのマスの角に赤い点だけ。届く見込みは、敵をタップしたときだけ点線の札「92%・威6」
-//   上の「数字」ボタンで消せる（ui.bubOff、端末に覚える）
-const BUBX={font:10,pad:2,max:5,key:'yakyo-bub'};
+// 盤面の吹き出し（2026-12-04 テストプレイの感想）。同じ日に「吹き出しで盤面が見えない」→小さな札にしたが「前の方が分かりやすい」→
+//   2行の吹き出しに戻し、出す量だけ減らした：
+//   選んだ駒の攻撃＝相手の頭上に金「酒 命中84%／10ダメ」、選んだ駒が受ける攻撃＝自分の頭上に赤い1つの吹き出し（計と相手ごとの行）
+//   ほかの味方が傷を受けるなら小さな赤い札「-3」。届く見込みは、敵をタップしたときだけ点線の吹き出し。上の「数字」ボタンで消せる
+const BUBX={font:11,pad:3,max:4,key:'yakyo-bub'};
 ui.bubOff=(()=>{try{return localStorage.getItem(BUBX.key)==='off';}catch(e){return false;}})();
 function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay||ui.bubOff)return;const sel=ui.sel&&byId(M,ui.sel);const W=M.map.W*cs,H=M.map.H*cs,placed=[];
   const at=(uid,tk)=>{const j=F.uids.indexOf(uid),f=F.fr[Math.min(tk,F.fr.length-1)];return j>=0&&f?f[j]:null;};
-  const fs=Math.max(9,Math.round(BUBX.font*cs/24)),h=fs+BUBX.pad*2+1;
-  const tag=(cx,cy,t,st)=>{ctx.font=`700 ${fs}px ${fn('num')}`;const w=ctx.measureText(t).width+BUBX.pad*2+3;
-    let bx=cx+cs*.18,by=cy-cs*.5-h*.35;if(bx+w>W-1)bx=cx-cs*.18-w;by=Math.max(1,by);
-    for(let g=0;g<6;g++){const o=placed.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!o)break;bx=o.x+o.w+2;if(bx+w>W-1){bx=Math.max(1,o.x-w-2);by=o.y+h+2;}}
-    placed.push({x:bx,y:by,w,h});
-    ctx.save();ctx.fillStyle=st==='o'?'rgba(240,186,104,.95)':st==='e'?'rgba(214,60,88,.95)':'rgba(16,18,30,.88)';ctx.strokeStyle=st==='p'?'rgba(240,186,104,.95)':'rgba(0,0,0,.6)';ctx.lineWidth=1;if(st==='p')ctx.setLineDash([3,2]);
-    const r=3;ctx.beginPath();ctx.moveTo(bx+r,by);ctx.arcTo(bx+w,by,bx+w,by+h,r);ctx.arcTo(bx+w,by+h,bx,by+h,r);ctx.arcTo(bx,by+h,bx,by,r);ctx.arcTo(bx,by,bx+w,by,r);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=st==='o'?'#1a1206':'#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,bx+w/2,by+h/2+1);ctx.restore();};
+  const bub=(x,y,lines,st,small)=>{const fs=Math.max(small?9:10,Math.round((small?9:BUBX.font)*cs/24)),lh=fs+2;ctx.font=`700 ${fs}px ${fn('num')}`;
+    const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+BUBX.pad*2+2,h=lines.length*lh+BUBX.pad*2;
+    let bx=Math.max(1,Math.min(W-w-1,x-w/2)),by=y-cs*.5-h-5;
+    for(let g=0;g<6;g++){const o=placed.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!o)break;by=o.y-h-2;}
+    if(by<1)by=Math.min(H-h-1,y+cs*.5+5);placed.push({x:bx,y:by,w,h});
+    const bg=st==='o'?'rgba(240,186,104,.95)':st==='e'?'rgba(214,60,88,.95)':'rgba(16,18,30,.9)',fg=st==='o'?'#1a1206':'#fff';
+    ctx.save();ctx.fillStyle=bg;ctx.strokeStyle=st==='p'?'rgba(240,186,104,.95)':'rgba(0,0,0,.55)';ctx.lineWidth=1.2;if(st==='p')ctx.setLineDash([3,2]);
+    const r=4,up=by>y,tx=Math.max(bx+6,Math.min(bx+w-6,x));ctx.beginPath();ctx.moveTo(bx+r,by);
+    if(up){ctx.lineTo(tx-4,by);ctx.lineTo(tx,by-5);ctx.lineTo(tx+4,by);}
+    ctx.lineTo(bx+w-r,by);ctx.quadraticCurveTo(bx+w,by,bx+w,by+r);ctx.lineTo(bx+w,by+h-r);ctx.quadraticCurveTo(bx+w,by+h,bx+w-r,by+h);
+    if(!up){ctx.lineTo(tx+4,by+h);ctx.lineTo(tx,by+h+5);ctx.lineTo(tx-4,by+h);}
+    ctx.lineTo(bx+r,by+h);ctx.quadraticCurveTo(bx,by+h,bx,by+h-r);ctx.lineTo(bx,by+r);ctx.quadraticCurveTo(bx,by,bx+r,by);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,bx+w/2,by+BUBX.pad+lh*i+lh/2+1));ctx.restore();};
   const num=v=>Math.round(v*10)/10;
-  // ほかの味方が傷を受ける：角に赤い点だけ（数字はその駒を選べば見える）
-  for(const u of M.units){if(u.side!=='P'||!u.alive||(sel&&u.uid===sel.uid))continue;const E=F.end[u.uid];if(!E||(F.hp0[u.uid]-E.hp<=0&&E.alive))continue;
-    const x=ctr(E.x)+cs*.36,y=ctr(E.y)-cs*.36;ctx.save();ctx.fillStyle=E.alive?'rgba(230,64,90,.95)':'#ff2a4a';ctx.strokeStyle='rgba(0,0,0,.7)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(x,y,cs*(E.alive?.11:.15),0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();}
+  const res=(e,mine)=>e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':null;
+  // ほかの味方が受ける傷：小さな1行の札
+  for(const u of M.units){if(u.side!=='P'||!u.alive||(sel&&u.uid===sel.uid))continue;const E=F.end[u.uid];if(!E)continue;const lost=F.hp0[u.uid]-E.hp;if(lost<=0&&E.alive)continue;
+    bub(ctr(E.x),ctr(E.y),[E.alive?`-${num(lost)}`:'倒れる'],'e',1);}
   if(!sel)return;
   const grp=new Map();
-  for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==sel.uid&&e.e!==sel.uid))continue;const key=e.a+'>'+e.e;const g=grp.get(key)||{e,n:0,d:0};g.n++;if(e.d>0)g.d+=e.d;grp.set(key,g);}
-  let incT=null,incD=0,k=0;
-  for(const g of grp.values()){const e=g.e,T=at(e.e,e.tk);if(!T)continue;
-    if(e.a===sel.uid){if(k++>=BUBX.max)continue;const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`;
-      tag(ctr(T[0]),ctr(T[1]),`${pr}・${g.d>0?num(g.d):e.r==='block'?'止':'外'}`,'o');}
-    else{incD+=g.d;if(!incT)incT=T;}}
-  if(incT){const E=F.end[sel.uid];if(E&&!E.alive)tag(ctr(incT[0]),ctr(incT[1]),'倒','e');else if(incD>0)tag(ctr(incT[0]),ctr(incT[1]),`-${num(incD)}`,'e');}
+  for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==sel.uid&&e.e!==sel.uid))continue;const key=e.a+'>'+e.e;const g=grp.get(key)||{e,n:0,d:0,hit:0};g.n++;if(e.d>0){g.d+=e.d;g.hit++;}grp.set(key,g);}
+  const inc=[];let incT=null,incD=0,k=0;
+  for(const g of grp.values()){const e=g.e,mine=e.a===sel.uid,T=at(e.e,e.tk);if(!T)continue;
+    const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`,tail=g.n>1?`（${g.hit}/${g.n}回）`:'';
+    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e);bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${num(g.d)}ダメ`+tail:(res(e,1)||'―')],'o');}
+    else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+num(g.d)+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
+  if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${num(incD)}`,...inc.slice(0,BUBX.max)],'e');}
   // 敵をタップしたとき：移動先から、その敵に届くか
   const pk=ui.peek&&byId(M,ui.peek);if(pk&&pk.alive&&pk.side!=='P'&&M.phase==='plan'){const h=hitPreview(M,sel).find(x=>x.e.uid===pk.uid),d=destOf(pk);
-    tag(ctr(d[0]),ctr(d[1]),h?`${h.hit}%・威${h.pw}${h.cv?'(半)':''}`:'届かない','p');}
+    bub(ctr(d[0]),ctr(d[1]),h?[`${lbl(pk)} 命中${h.hit}%`,`威力${h.pw}${h.cv?'（遮蔽で半分）':''}`]:[`${lbl(pk)}`,'届かない'],'p');}
 }
 // 予測を再生：全員の動きを、半透明の駒で速回し
 function drawFcPlay(ctx,M,cs,ctr){const P=ui.fcPlay,F=ui.fc;if(!P||!F)return;const t=(fxNow()-P.t0)/FCX.step,n=F.fr.length-1,i=Math.min(n,Math.floor(t)),k=Math.min(1,t-i),a=F.fr[i],b=F.fr[Math.min(n,i+1)];
