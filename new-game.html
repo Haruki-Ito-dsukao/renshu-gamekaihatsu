@@ -101,6 +101,11 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 #uCard[data-pt="see"] .pt-do,#uCard[data-pt="do"] .pt-see{display:none}.pthint{margin:2px 0 4px}
 /* スマホ：盤面（と行動開始）を上に留め、下のカードだけが流れる。盤面は画面の半分ほどまで（はみ出す分は盤面の中でスクロール） */
 @media (max-width:700px){#scr-battle .bstick{position:sticky;top:0;z-index:8;background:var(--ink);padding-bottom:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,.8)}#scr-battle .board{max-height:min(54vh,470px)}}
+.coach{display:grid;grid-template-columns:40px 1fr auto;gap:8px;align-items:center;margin-top:6px;padding:7px 9px;border:1px solid var(--warn);border-radius:10px;background:rgba(21,23,40,.97)}.coach[hidden]{display:none}
+.coach img{width:40px;height:40px;border-radius:50%;object-fit:cover;object-position:50% 12%;background:#000}.coach p{margin:0;font-size:14px;line-height:1.5}.coach p small{display:block;color:var(--muted);font-size:11px}
+.coach .cbtns{display:flex;flex-direction:column;gap:4px}.coach .cbtns .btn{min-height:32px;padding:4px 10px;font-size:13px}
+.coachhl{outline:3px solid var(--warn)!important;outline-offset:2px;animation:coachP 1s ease-in-out infinite}
+@keyframes coachP{50%{outline-color:rgba(242,210,122,.25)}}
 .udone{width:100%;margin:6px 0 2px;min-height:44px;font-size:16px}
 .chip.done{border-color:var(--own);box-shadow:inset 0 0 0 1px var(--own)}.chip.done .lb::before{content:"✓";color:var(--own);margin-right:2px}
 .chip.set .lb::after{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--warn);margin-left:3px;vertical-align:2px}
@@ -452,6 +457,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <div class="bstick">
   <div class="row topgo" id="topGo" hidden><button type="button" class="btn sm" id="tFc">予測を再生</button><button type="button" class="btn sm pri grow" id="tGo">行動開始</button></div>
   <div class="board" id="board"><canvas id="cv" aria-label="戦闘マップ"></canvas></div>
+  <div class="coach" id="coach" hidden></div>
   </div>
   <div id="planPanel" class="scr">
     <div class="chips" id="chips"></div>
@@ -3281,6 +3287,7 @@ function renderCard(){
     ui.done[u.uid]=1;ui.touched[u.uid]=1;sfx('ui');const nx=M.units.find(x=>ctl(x)&&!ui.done[x.uid]);
     if(nx)selectUnit(nx.uid);else{ui.msg='全員の行動が決まりました。「行動開始」を押してください';renderCard();renderChips();draw();}};
   $('#uAuto').onclick=()=>{aiPlan(M,'P',2,u.uid);ui.touched[u.uid]=1;ui.dj=dijkstra(M,u);renderCard();renderChips();draw();};
+  if(ui.coach)coachTick();
 }
 const destOf=u=>u.path.length?u.path[u.path.length-1]:[u.x,u.y];
 function onBoardTap(ev){
@@ -3325,7 +3332,7 @@ function execute(){
   const M=G.M;if(M.phase!=='plan')return;stopTimer();ui.fcPlay=null;ui.fc=null;ui.fcSig=null;
   for(const u of M.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(M,'P',2,u.uid);
   if(!M.planned)for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=0;M.fakeInt=null;
-  M.phase='exec';M.log=[];recFrame(M,[],true);
+  M.phase='exec';M.log=[];recFrame(M,[],true);if(ui.coach)coachTick();
   $('#planPanel').hidden=true;$('#execPanel').hidden=false;$('#topGo').hidden=true;$('#log').innerHTML='';
   renderHud();runTicks();
 }
@@ -3843,6 +3850,48 @@ function drawForecast(ctx,M,cs,ctr){const F=getFC(M);if(!F)return;const sel=ui.s
     ctx.strokeStyle=`rgba(${col},.9)`;ctx.lineWidth=2;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
     const bx=x0+(x1-x0)*(mine?.38:.62),by=y0+(y1-y0)*(mine?.38:.62);ctx.fillStyle=`rgba(${col},.95)`;ctx.beginPath();ctx.arc(bx,by,cs*.27,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(cs*.32)}px ${fn('num')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(e.tk)+(n>1?'+':''),bx,by+1);}}
+// 遊んで覚えるチュートリアル（2026-12-04 テストプレイの感想「チュートリアルをやらせてください」）
+//   灯籠編 第1話の鎌鼬の戦い、1ターン目。鳴海の指示どおりに1手ずつ実際に操作する。端末ごとに1回（「飛ばす」もできる）
+//   手順：ok＝満たしたら自動で次へ／btn＝「次へ」で進む。hl＝光らせる部品、cell＝光らせるマス
+const COACH=[
+  {t:'点線と矢印が、鎌鼬の行動予定だ。どこへ動いて、誰を狙うか、先に読める',sub:'敵はこの予定どおりに動く',btn:1},
+  {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
+  {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
+  {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。カードの「予測」にも同じことが出ている',btn:1},
+  {t:'「決める」を押せ',sub:'向き・スキル・切り札は、こっちで決める',hl:'.ptab button[data-pt="do"]',ok:M=>ui.ptab==='do'},
+  {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
+  {t:'よし。「行動決定」を押せ',sub:'押すと、次の仲間に移る',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.done&&ui.done[u.uid]);}},
+  {t:'俺の番だ。迷ったら「決める」の「このユニットをおまかせ」でもいい。決めたら「行動決定」',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.done&&ui.done[u.uid])},
+  {t:'全員決まった。「行動開始」で、みんな同時に動く',sub:'そのあとは、見ているだけでいい',hl:'#tGo',ok:M=>M.phase!=='plan'},
+];
+const coachPc=M=>M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid)&&u.alive);
+const coachOn=M=>!!(M&&G.scn&&M.scn==='ep1'&&M.bkey==='tut'&&M.turn===1);
+function coachStart(M){if(!coachOn(M)||tutSeen().coach1)return;const u=coachPc(M);if(!u)return;
+  ui.coach={i:0,shown:-1};
+  // おすすめの行き先：行ける範囲で、敵の予定の場所に攻撃が届き、行動力が残る（待ち構えられる）マス。なければCPUの行き先
+  try{const dj=dijkstra(M,u),ap=planAP(u),sv=u.path;let best=null;
+    for(let i=0;i<dj.d.length;i++){if(dj.d[i]>ap)continue;const x=i%M.map.W,y=(i/M.map.W)|0;if(M.units.some(o=>o.alive&&o.uid!==u.uid&&o.x===x&&o.y===y))continue;
+      u.path=(x===u.x&&y===u.y)?[]:pathTo(M,dj,x,y);const hp=hitPreview(M,u);if(!hp.length){continue;}
+      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0);if(!best||sc>best.sc)best={sc,c:[x,y]};}
+    u.path=sv;if(best){ui.coachCell=best.c;coachTick();return;}}catch(er){console.error(er);}
+  // CPUならどう動くかを、複製の盤面で試す
+  try{const C=Object.assign({},M);C.units=M.units.map(x=>JSON.parse(JSON.stringify(x)));C.fc=1;C.log=[];C.notices=[];const sv=rnd;rnd=()=>.5;try{aiPlan(C,'P',2,u.uid);}finally{rnd=sv;}const cu=C.units.find(x=>x.uid===u.uid),d=destOf(cu);ui.coachCell=(d[0]!==u.x||d[1]!==u.y)?d:[u.x,Math.max(0,u.y-1)];}catch(er){console.error(er);ui.coachCell=null;}
+  coachTick();}
+function coachEnd(skip){ui.coach=null;const el=$('#coach');if(el)el.hidden=true;for(const e of document.querySelectorAll('.coachhl'))e.classList.remove('coachhl');
+  const seen=tutSeen();seen.coach1=1;seen.move=1;seen.plan=1;try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}if(skip&&G.M)draw();}
+function coachTick(){const M=G.M,C=ui.coach,el=$('#coach');if(!C||!el)return;if(!M||!coachOn(M)&&M.phase==='plan'){coachEnd();return;}
+  while(C.i<COACH.length&&COACH[C.i].ok&&COACH[C.i].ok(M))C.i++;
+  if(C.i>=COACH.length||M.phase!=='plan'){coachEnd();return;}
+  const S=COACH[C.i],nm=G.scn&&MEM.npc_narumi?MEM.npc_narumi[0]:'鳴海';
+  if(C.shown!==C.i){C.shown=C.i;el.innerHTML=`<img src="${PORT.npc_narumi||''}" alt=""><p>${S.t}${S.sub?`<small>${S.sub}</small>`:''}</p><span class="cbtns">${S.btn?'<button type="button" class="btn sm pri" id="coNext">次へ</button>':''}<button type="button" class="btn sm" id="coSkip">飛ばす</button></span>`;
+    el.hidden=false;if($('#coNext'))$('#coNext').onclick=()=>{C.i++;sfx('ui');coachTick();draw();};$('#coSkip').onclick=()=>coachEnd(1);try{sfx('ui');}catch(e){}C.scrolled=0;}
+  for(const e of document.querySelectorAll('.coachhl'))e.classList.remove('coachhl');
+  const hs=typeof S.hl==='function'?S.hl():S.hl;if(hs){const t=document.querySelector(hs);if(t){t.classList.add('coachhl');if(!C.scrolled){C.scrolled=1;const r=t.getBoundingClientRect(),top=$('.bstick')?$('.bstick').getBoundingClientRect().bottom:0;if(r.top<top||r.bottom>innerHeight)window.scrollBy({top:r.top-top-12-(innerHeight-top)/3,behavior:'smooth'});}}}
+}
+// 盤面：指示のマスを光らせる
+function drawCoach(ctx,M,cs,ctr){const C=ui.coach;if(!C||C.i>=COACH.length)return;const S=COACH[C.i];const c=S.cell&&S.cell(M);if(!c)return;
+  const k=.5+.5*Math.sin(fxNow()/220),x=ctr(c[0]),y=ctr(c[1]);ctx.save();ctx.strokeStyle=`rgba(242,210,122,${.55+.45*k})`;ctx.lineWidth=3;ctx.strokeRect(x-cs/2+1.5,y-cs/2+1.5,cs-3,cs-3);
+  ctx.fillStyle=`rgba(242,210,122,${.12+.12*k})`;ctx.fillRect(x-cs/2,y-cs/2,cs,cs);ctx.restore();}
 // 盤面の吹き出し（2026-12-04 テストプレイの感想）：ログを読まなくても撃ち合いが分かるように
 //   選んだ駒の攻撃＝相手の頭上に金の吹き出し「命中75%／12ダメ」、選んだ駒が受ける攻撃＝自分の頭上に赤「被弾60%／-8」
 //   誰ともぶつからないときは、移動先から届く相手に点線の吹き出し（命中・威力）。ほかの味方が傷を受けるなら小さな赤い札「-8」
@@ -4066,7 +4115,7 @@ function draw(){
   // このカウントで倒れた駒：攻撃が当たる瞬間までは残し、そのあと薄れて消える（撃破の文字より先に消えないように）
   {const an=ui.anim;if(an&&an.seenBail)for(const u of M.units){if(u.alive||u.down||!an.seenBail[u.uid])continue;
     const al=!an.fired?1:Math.max(0,1-(fxNow()-(an.killT||fxNow()))/FXC.fade);if(al<=0)continue;const[px,py]=pos(u);drawUnitAt(ctx,u,px,py,cs,{alpha:al});}}
-  if(M.phase==='plan'&&M.pve)try{drawBubbles(ctx,M,cs,ctr);}catch(er){console.error(er);}
+  if(M.phase==='plan'&&M.pve)try{drawBubbles(ctx,M,cs,ctr);drawCoach(ctx,M,cs,ctr);}catch(er){console.error(er);}
   // 演出：攻撃の前（踏み込み・符・照準）、天気、粒、閃光
   if(an)preFX(ctx,an,p,ctr);
   drawWeather(ctx,M,W*cs,M.map.H*cs);
@@ -7853,7 +7902,8 @@ function showNotices(M){if(G.scn&&!M.goalShown){M.goalShown=1;showGoal(M,()=>sho
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
     const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&ultReady(pc)&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
   for(const n of(M.notices||[])){if(n.cuts){list.push(...n.cuts);continue;}list.push({mid:n.mid,name:n.name,sub:n.sub||'刃をこちらに向けた',main:n.text,side:n.side||'G',big:n.big??1,snd:n.snd||'roar'});}
-  M.notices=[];playCuts(list,()=>showTutPages(pages));}
+  M.notices=[];const co=coachOn(M)&&!tutSeen().coach1&&!M.coached;if(co){M.coached=1;for(const k of['move','plan']){const i=pages.indexOf(k);if(i>=0)pages.splice(i,1);}}
+  playCuts(list,()=>showTutPages(pages,()=>{if(co)coachStart(M);}));}
 // 戦闘の結果：成功・失敗・ロスト、経験点
 function scnOutcome(M,R){
   const pc=M.units.find(u=>u.mid===R.pcMid),boss=M.boss?M.units.find(u=>u.mid===M.boss):null;
