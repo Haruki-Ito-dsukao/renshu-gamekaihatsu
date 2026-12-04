@@ -4824,8 +4824,7 @@ SCENARIOS.push({
     // 玉藻が本性（九尾）を現したとき：打ち明けたすずは説得し、迷ったままのすずは去る
     M.onPhase=(M,u)=>{u.portMid='kai_kyubi';u.name='九尾の狐';const s2=M.units.find(x=>x.mid==='npc_suzu'&&x.alive);
       if(R.suzuConf&&s2){u.atk-=PHX.atk;u.ap-=PHX.ap;u.cur=Math.max(0,u.cur-PHX.ap);u.hp=Math.max(1,u.hp-(u.phHeal||0));u.calm=1;if(u.armorMax)u.armor=Math.round(u.armorMax*.3);
-        (M.notices=M.notices||[]).push({mid:'npc_suzu',name:'すず',sub:'玉藻に呼びかけた',text:'玉藻、もうやめて！　あんたが帰りたい場所は、そんなとこじゃないでしょ！',side:'P',big:1,snd:'fu'});}
-      else if(s2&&R.bond<=BOND2.leave)leaveBattle(M,s2,'戦場を去った','ごめん。あたしには、無理だ');};},
+        (M.notices=M.notices||[]).push({mid:'npc_suzu',name:'すず',sub:'玉藻に呼びかけた',text:'玉藻、もうやめて！　あんたが帰りたい場所は、そんなとこじゃないでしょ！',side:'P',big:1,snd:'fu'});}};},
   after(M,R,key){if(key!=='main')return;const L=M.lantern;
     if(L&&R.lanternGuard){L.max=L.hp=LTX.hp+1;}
     if(L&&R.cultEarly){L.hp=Math.max(1,L.hp-1);for(const u of M.units)if(u.side===L.by)u.cur+=3;}
@@ -5166,7 +5165,7 @@ const INTRO3={
 // 三枝の正体を現す（寝返り＋姿が変わる）
 function saegusaReveal(M,u,kuonUid){u.ward=0;u.disguise=0;if(u.armorSave){u.armorMax=u.armorSave;u.armor=u.armorMax;}u.portMid='kai_kaeribito';u.name='帰り人（三枝）';u.goalU=kuonUid;}
 SCENARIOS.push({
-  id:'ep3',arc:'灯籠編',n:'第3話　送り火の残り火',type:'協力型',diff:'★★★',
+  id:'ep3',arc:'単発',n:'送り火の残り火',type:'協力型',diff:'★★★',
   d:'十年前、異界から帰ってきたのは三人。その一人が、喉を裂かれて死んでいた。残る二人を守れ。……対策室と、手を組んで。',
   goal:'生還者の久遠を守りきり、生還者を狙う怪異を倒す。久遠が倒れたら失敗',
   hubText:'夜が来る前に',
@@ -5187,10 +5186,7 @@ SCENARIOS.push({
     if(sae){if(R.saeKnown||R.saeAlert){saegusaReveal(M,sae,kid);}
       else{sae.side='P';sae.ward=1;sae.disguise=1;sae.name='三枝 透';sae.armorSave=sae.armorMax;sae.armorMax=0;sae.armor=0;
         (M.betray=M.betray||[]).push({uid:sae.uid,turn:2,to:kaiSd,sub:'正体を現した',msg:'ずっと、待ってたんだよ。久遠さん',fn:(M,x)=>saegusaReveal(M,x,kid)});}}
-    // 帰り人が弱ったとき：迷ったままの白鷺は、灯籠の封を解いて去る
-    M.onPhase=(M,u)=>{const sh=M.units.find(x=>x.mid==='npc_shirasagi'&&x.alive);
-      if(sh&&!R.shiraConf&&R.bond<=BOND3.unseal){for(const e of M.units)if(e.alive&&e.armorMax&&isKai(e)){e.armor=e.armorMax;e.broken=0;e.stunNow=0;}
-        leaveBattle(M,sh,'灯籠の封を解いた','ごめんなさい。湊を、返してもらうの');}};},
+},
   after(M,R,key){
     // 久遠は一番後ろ（味方の陣の奥）から始まる
     const kuon=M.units.find(u=>u.mid==='npc_kuon');if(kuon){const{W,H}=M.map;let best=null,bd=Infinity;
@@ -5202,7 +5198,7 @@ SCENARIOS.push({
   result(R,o){const cx=[];const left=(o.left||[]).includes('npc_shirasagi');
     if(o.win)cx.push('kuon_memory');if(R.shiraConf)cx.push('shirasagi_lily');if(left)cx.push('shirasagi_gone');if(R.soumaOk)cx.push('souma_order');
     return{cx,bond:left?'白鷺は、灯籠の封を解いて姿を消した':R.shiraConf?'白鷺は最後まであなたの隣にいた。黒百合のことを、あなたにだけ打ち明けた':R.bond>=2?'白鷺との間に、確かな信頼が生まれた':'白鷺とは、まだ少し距離がある'};},
-  histFlags(R,o){return{shiraLeft:(o.left||[]).includes('npc_shirasagi'),shiraConf:!!R.shiraConf,kuonLost:!!o.protectLost};},
+  histFlags(R,o){return{shiraConf:!!R.shiraConf,kuonLost:!!o.protectLost};},
   simHo(i,R){const k=i%6;if(k===0)R.shiraConf=1;if(k===1)R.soumaOk=1;if(k===2)R.saeKnown=1;if(k===3)R.kuonMem=1;if(k===4)R.soumaAlert=1;if(k===5)R.saeAlert=1;},
   battles:{
     pre:{map:'apart',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
@@ -5227,7 +5223,7 @@ SCENARIOS.push({
       {bg:'night'},
       NR('古いアパートの外階段を、雨が叩いている。二階の一番奥の部屋の前に、黄色いテープと、白い菊の花束がいくつも。'),
       NR('テープの手前で、傘を差した若い女性が小さく会釈した。'),
-      SL('shirasagi','n','白鷺です。宵宮さんから、聞いています'),
+      {if:R=>['sleep','taken'].includes(worldOf(R).yoimiya),then:[SL('shirasagi','n','白鷺です。事務所のすずさんから、聞いています')],else:[SL('shirasagi','n','白鷺です。宵宮さんから、聞いています')]},
       {say:R=>INTRO3[R.aff]||INTRO3.def},
       SL('shirasagi','closed','亡くなったのは、この部屋の人です。一昨日の夜に'),
       SL('shirasagi','down','喉を、何かに裂かれていたそうです'),
@@ -5328,8 +5324,8 @@ SCENARIOS.push({
         {t:'「十年前を知っているのか」と聞く',then:[SL('souma',null,'報告書で読んだだけです'),NR('答えるのが、少しだけ早かった。')]},
         {t:'「生還者を守る理由は」と聞く',then:[SL('souma',null,'仕事ですので'),SL('souma',null,'理由を聞かれて答えられる仕事は、そう多くありません')]},
       ]},
-      SL('souma',null,'宵宮さんは、お元気ですか'),
-      SL('souma',null,'いえ。返事は結構です。元気でないと困る方ですので'),
+      {if:R=>['sleep','taken'].includes(worldOf(R).yoimiya),then:[SL('souma',null,'宵宮さんのことは、聞いています'),SL('souma',null,'あの方がいないと、この町の夜は少し暗い')],
+        else:[SL('souma',null,'宵宮さんは、お元気ですか'),SL('souma',null,'いえ。返事は結構です。元気でないと困る方ですので')]},
       NR('夜。雨が窓板を叩き、非常口の灯りだけが緑に光っている。'),
       NR('見回りの途中で、白鷺が足を止めた。窓板の隙間から、遠くの堤防の明かりが見える。'),
       SL('shirasagi','closed','あの河原です。十年前の'),
@@ -5398,17 +5394,12 @@ SCENARIOS.push({
       ]},
       SL('kuon',null,'帰ってきたんです。三枝さんの顔をして'),
       SL('kuon',null,'わたし、十年間ずっと、あの人と年賀状をやりとりしてたんですよ'),
-      {if:R=>!(R.out.left||[]).includes('npc_shirasagi'),then:[
       SL('shirasagi','down','黒い服の、女の子'),
       SL('shirasagi','closed','わたしも、会ったことがあります。弟を返すって、言われました'),
       SL('kuon',null,'白鷺さんも？'),
       SL('shirasagi','n','はい。でも、断りました。今は、断ってよかったと思っています'),
-      {choice:[
-        {t:'白鷺に「これから、どうする」と聞く',bond:1,then:[SL('shirasagi','n','研究会に、十年前の古い記録が残っているはずです。誰も開けていない箱が'),SL('shirasagi','closed','湊が、どこへ行ったのか。黒い服の女の子に頼らずに、自分で探します'),SL('shirasagi','shy','時間はかかると思います。でも、今度は、手を離しません')]},
-        {t:'黙ってうなずく',then:[NR('白鷺は、差しこむ光に右手をかざした。指先の小さな傷は、もう乾いている。'),SL('shirasagi','n','朝、ですね')]},
-      ]}],else:[
-      NR('白鷺の姿は、どこにもない。ナースステーションの机に、古地図だけが残されていた。'),
-      SL('kuon',null,'この地図。×の印、一つ増えてます')]}],else:[
+      NR('白鷺は、差しこむ光に右手をかざした。指先の小さな傷は、もう乾いている。'),
+      SL('shirasagi','n','朝、ですね')],else:[
       {bg:'ward'},
       {if:R=>R.out.protectLost,then:[
       NR('久遠は、助からなかった。懐中電灯が、廊下の床で点いたまま転がっている。'),
@@ -5419,32 +5410,45 @@ SCENARIOS.push({
       {if:R=>R.soumaOk&&!R.out.protectLost,then:[
       SL('souma',null,'保護対象、無事。三枝透は、昨夜のうちに行方不明。そう報告します'),
       SL('souma',null,'嘘ではありません。三枝さんは、十年前から行方不明でしたので'),
-      SL('souma',null,'では。宵宮さんに、よろしく')],else:[
+      {if:R=>!['sleep','taken'].includes(worldOf(R).yoimiya),then:[SL('souma',null,'では。宵宮さんに、よろしく')]}],else:[
       SL('souma',null,'今夜のことは、報告書には残りません。あなたがたのことも'),
       NR('相馬は振り返らずに黒い車に乗り、雨の中へ走り去った。')]},
       {go:'lily'}]}],
+    // 場面7　夕方の堤防（2026-12-04 単発に移したとき、事務所の場面から替えた。白鷺は去らず、再会を匂わせて別れる）
     lily:[
-      {bg:'office'},
-      NR('その日の夕方。事務所には、雨の匂いがこもっていた。机の上の湯呑みが、三つに増えている。'),
-      SL('yoimiya','closed','さて。報告を聞こうか'),
-      SL('yoimiya','n','ああ、その湯呑みかい。気にしないでいい。古い癖だ'),
-      NR('事務所の扉が、ノックもなく開いた。黒い服の少女。胸元に、黒い百合の花。'),
-      {if:R=>lastOf(R,'ep2').win&&!lastOf(R,'ep2').suzuLeft,then:[
-      NR('黒い百合。玉藻が、消える前に口にした名だ。')]},
-      SL('kuroyuri','n','お久しぶりです、先生'),
-      SL('yoimiya','surp','君は'),
-      NR('宵宮が腰を浮かせた。湯呑みが一つ、机の上で倒れる。'),
-      SL('kuroyuri','closed','今日は、ご挨拶だけ'),
-      SL('kuroyuri','closed','灯籠は、あと二つです'),
-      {if:R=>lastOf(R,'ep1').betrayed,then:[
-      SL('kuroyuri','open','ああ、あなたが。鳴海さんは、元気にしていますよ'),
-      SL('kuroyuri','open','あなたにも、よろしくと')]},
-      {if:R=>lastOf(R,'ep2').groomGo,then:[
-      SL('kuroyuri','n','葛城堂の息子さんも、向こうで元気です。約束は、守りましたから')]},
-      {if:R=>R.out&&(R.out.left||[]).includes('npc_shirasagi'),then:[
-      SL('kuroyuri','n','白鷺さんにも、もうすぐ弟さんを会わせてあげられます')]},
-      NR('瞬きをするあいだに、少女の姿は消えていた。床に、黒い花びらが一枚。'),
-      SL('yoimiya','down','迎えに来た、ということか'),
+      {bg:'dawn'},
+      NR('その日の夕方。雨の上がった堤防の上で、白鷺が河原を見下ろしていた。足もとに、小さな旅行鞄。'),
+      SL('shirasagi','n','研究会の本部に、十年前の記録の箱があるそうです。誰も開けていない箱が'),
+      SL('shirasagi','n','遠い町です。しばらく、ここには戻りません'),
+      {choice:[
+        {t:'「一人で行くのか」と聞く',then:[SL('shirasagi','closed','はい。今度は、誰にも頼らずに探したいので'),SL('shirasagi','shy','本当は、少しだけ心細いです')]},
+        {t:'「弟さん、見つかるといいな」と言う',then:[SL('shirasagi','surp','覚えていてくれたんですね'),SL('shirasagi','n','見つけます。今度は、手を離しません')]},
+      ]},
+      {if:R=>!['saved','gone'].includes(worldOf(R).kuroyuri),then:[
+        NR('川の向こう岸に、黒い服の少女が立っていた。胸元に、黒い百合の花。'),
+        SL('kuroyuri','n','こんばんは、白鷺さん'),
+        SL('kuroyuri','closed','弟さんに、会いたくありませんか。わたしなら、会わせてあげられます'),
+        SL('shirasagi','closed','前にも、そう言われました'),
+        SL('shirasagi','n','お断りします。湊は、わたしが自分で探します'),
+        SL('kuroyuri','open','そうですか。残念です'),
+        {if:R=>lastOf(R,'ep1').betrayed,then:[SL('kuroyuri','open','ああ、あなたが。鳴海さんは、元気にしていますよ。あなたにも、よろしくと')]},
+        {if:R=>lastOf(R,'ep2').groomGo,then:[SL('kuroyuri','n','葛城堂の息子さんも、向こうで元気です。約束は、守りましたから')]},
+        SL('kuroyuri','closed','気が変わったら、いつでも。川のそばで、待っています'),
+        NR('瞬きをするあいだに、少女の姿は消えていた。水面に、黒い花びらが一枚。'),
+        SL('shirasagi','sulk','膝が、笑ってます。格好悪いですね')]},
+      {if:R=>worldOf(R).kuroyuri==='saved',then:[
+        SL('shirasagi','n','黒い服の女の子のこと、聞きました。もう、灯籠を壊していないって'),
+        SL('shirasagi','closed','あなたが、止めたんですね'),
+        SL('shirasagi','n','よかった。あの子に頼らずに探していいんだって、やっと思えます')]},
+      {if:R=>worldOf(R).kuroyuri==='gone',then:[
+        SL('shirasagi','closed','黒い服の女の子は、光になって消えたそうですね'),
+        SL('shirasagi','down','少しだけ、ほっとしました。少しだけ、寂しいです。湊のことを知っている人が、一人いなくなったので'),
+        SL('shirasagi','n','だから、自分で探します')]},
+      NR('白鷺は、鞄のポケットから細長い紙を取り出した。押し花の栞だった。'),
+      SL('shirasagi','shy','栞、っていうんです。わたしの名前'),
+      SL('shirasagi','n','読みかけの本に、挟んでおいてください。続きを読むときに、また会えるように'),
+      NR('白鷺は鞄を持ち上げて、堤防の階段を下りていった。一度だけ振り返って、小さく頭を下げる。'),
+      SL('shirasagi','shy','また、どこかで'),
       {result:1}],
   },
 });
@@ -5472,7 +5476,7 @@ SCENARIOS.push({
   id:'ep4',arc:'灯籠編',
   // 難しい道：鳴海に裏切られた世界（すずも去っていれば厚く）。2026-12-03 白鷺が来なくなったので数え直した
   hard:(R,key)=>key==='main'&&lastOf(R,'ep1').betrayed&&(lastOf(R,'ep2').suzuLeft?{pcHp:26,foeAtk:3,foeHp:.8,lantern:1}:{pcHp:24,foeAtk:3,foeHp:.85}),
-  n:'第4話　先生',type:'籠城型',diff:'★★★',
+  n:'第3話　先生',type:'籠城型',diff:'★★★',
   d:'雨の夜、宵宮の事務所に黒い服の少女が現れる。「迎えに来ました、先生」――地下の灯籠を、夜明けまで守り抜け。これまでの話で縁を結んだ者が、駆けつけるかもしれない。',
   goal:'地下の灯籠を守り、夜明け（最後のターン）まで持ちこたえる。親玉を倒しても達成。灯籠が壊れたら失敗',
   hubText:'包囲が狭まる前に',
@@ -5513,7 +5517,7 @@ SCENARIOS.push({
       names:{pc:'宵宮調査事務所',cult:'黒百合の結社'},
       zones:{pc:[.36,.42,.64,.66],cult:[0,0,1,.16],def:[0,0,1,1]},
       lantern:{at:[.5,.55],by:'cult',hp:4,hitLine:'灯籠を、いただきます',breakLine:'栓が抜けた。先生、迎えに来ました'},
-      tips:{1:['npc_yoimiya','夜明けまで、灯籠を守りなさい','hold']},
+      tips:{1:['npc_yoimiya','夜明けまで、灯籠を守りなさい','hold'],3:['npc_yoimiya','「味」の印は、自分で動く者。「守」の印は、倒れさせてはいけない者だ',['ally','protect']]},
       barks:{start:[['npc_suzu','階段はあたしが見る。所長は灯籠！'],['kai_shuten','酒が冷める。さっさと済ませるぞ']],
         bossPhase:[['kai_shuten','面白い。ならば、酔いを覚まして相手をしてやろう！']],
         bossDown:[['npc_yoimiya','鬼の王が、退いたか']],
@@ -5763,7 +5767,7 @@ SCENARIOS.push({
   // 難しい道：宵宮が連れ去られ、鳴海にも裏切られた世界（2026-12-03 白鷺が来なくなったので鳴海だけで数える。連れ去られただけなら手当てなしで約65%）
   // 2026-12-04 取り巻きが橋で足止めする形にしたので、片方だけの悪い世界にも手当て（2026-12-04 黒百合を強くしたあと、CPU同士：記録なし55%/7%、宵宮が連れ去られた50%/7%、両方45%/13%）
   hard(R,key){if(key!=='main')return false;const t=yoiState(R)==='taken',b=!!lastOf(R,'ep1').betrayed;if(t&&b)return{foeAtk:3,foeHp:.6,allyHp:14,pcHp:12,lantern:4,demonMul:.6,bossKg0:1};if(t)return{foeAtk:2,foeHp:.75,allyHp:12,pcHp:8,lantern:4,demonMul:.6,bossKg0:1};if(b)return{allyHp:4};return false;},
-  n:'第5話　送り火',type:'最終話',diff:'★★★',
+  n:'第4話　送り火',type:'最終話',diff:'★★★',
   d:'盆の終わり、送り火の夜。十年前と同じ河原で、黒百合が最後の灯籠を開こうとしている。止めるか、救うか。――これまでの夜が、この夜を決める。',
   goal:'最後の灯籠を守り、黒百合を止める。手がかりがそろえば、救える。灯籠が壊れたら失敗',
   hubText:'送り火が灯る前に',
@@ -5875,7 +5879,7 @@ SCENARIOS.push({
       SL('kuroyuri','shadow','それでも、いい'),
       {choice:[
         {t:'「それでも、止める」',bond:1,then:[SL('kuroyuri','closed','そうですか'),SL('kuroyuri','shadow','じゃあ、止めてみてください')]},
-        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[SL('kuroyuri','closed','三枝さんのこと、ですね'),SL('kuroyuri','closed','分かっています。分かって、いるんです')]},
+        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[{if:R=>played(R,'ep3'),then:[SL('kuroyuri','closed','三枝さんのこと、ですね')]},SL('kuroyuri','closed','分かっています。分かって、いるんです')]},
         {t:'黙って、灯籠を見る',then:[SL('kuroyuri','n','きれいでしょう。黒い火'),SL('kuroyuri','closed','十年、ずっと見てたんです')]},
       ]},
       NR('少女は橋の向こうへ歩いていった。濡れた板の上なのに、足音はしない。'),
@@ -6157,7 +6161,7 @@ const BONDY={guard:2,betray:1};// 絆がこれ以上で雪乃がかばう／こ�
 const canSaveY=R=>!!(R.confessed&&R.nameOk);
 const pcAff=R=>{const c=(R.charObj)||chars().find(x=>x.id===R.cid);return c?c.aff:'';};
 SCENARIOS.push({
-  id:'ex2',arc:'単発',n:'雪の降る銭湯',type:'対立型（単発）',diff:'★★☆',amb:'snow',
+  id:'ex2',arc:'夜市編',pre:1,n:'前日譚　雪の降る銭湯',type:'対立型（単発）',diff:'★★☆',amb:'snow',
   d:'八月なのに、雪が降った。銭湯「月の湯」のまわりでだけ。互助会の世話役・源三から、かくまっている娘を守ってほしいと頼まれる。……対策室の鷲尾が、銭湯を囲んでいるという。',
   goal:'銭湯を襲う雪の怪異を鎮める。源三が戦場にいれば、源三を守る',
   hubText:'日付が変わる前に',
@@ -6174,8 +6178,6 @@ SCENARIOS.push({
     if(R.deal)M.betray=tai.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'銃口を怪異へ向けた',msg:'先に、あれだ。手を貸す',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;}}));
     else if(yk)for(const u of tai)u.goalU=yk.uid;
     if(yk&&pc&&R.bond>=BONDY.guard){yk.guardFor=pc.uid;yk.kg=BOND.startKg;}
-    // 打ち明けておらず絆が浅いと、3ターン目に姉の手を取って戦場を去る（残った側は覚悟が満ちる）
-    if(yk&&!R.confessed&&R.bond<=BONDY.betray)M.onTurnStart=M=>{if(M.turn===3&&yk.alive&&yk.side==='P'){leaveBattle(M,yk,'姉の手を取った','……ごめん。お姉ちゃんを、一人にできない');R.yukiLeft=1;}};
     // 本性の代わりに：雪乃が打ち明けていて、六花の名を知っていれば、六花は手を止める
     M.onPhase=(M,u)=>{if(u.mid!=='kai_rikka')return;const y=M.units.find(x=>x.mid==='npc_yukino'&&x.alive&&x.side==='P');
       if(canSaveY(R)&&y){u.atk-=PHX.atk;u.alive=false;u.gone=1;M.saved=1;for(const e of M.units)if(e.alive&&e.side===u.side&&e.mid==='kai_hyo')e.alive=false;
@@ -6276,8 +6278,9 @@ SCENARIOS.push({
           {t:'「困ったら、呼んでくれ」',then:[{set:R=>{R.yukiGo=1;}},SL('yukino','surp','いいの？'),SL('yukino','n','じゃあ、呼ぶ。雪が降ったら、それが合図だから'),NR('雪乃は、窓の外を見た。雪は、もう止んでいた。')]},
         ]}],
       else:[{bg:'night'},
-        NR('六花は、雪乃の手を引いて、氷の霧の向こうへ消えた。'),
-        NR('雪乃は一度だけ振り返った。何か言いかけた口もとが、霧に隠れた。'),
+        NR('六花は、雪乃の手を振りほどいて、氷の霧の向こうへ消えた。'),
+        NR('雪乃は、伸ばした手を下ろせずにいた。指の先に、霜がついている。'),
+        SL('yukino','down','お姉ちゃん、また来る。今度は、わたしが行かなきゃ'),
         {if:R=>R.out.protectLost,then:[NR('番台の前に、源三が倒れていた。')],else:[SL('genzo',null,'すまん。わしの頼み方が、悪かった')]},
         NR('八月の雪は、朝まで降りやまなかった。')]},
       {result:1}]}],
@@ -6310,7 +6313,7 @@ Object.assign(ARMOR,{kai_ekiin:40,kai_jokyaku:8,kai_jokyaku_s:6});
 Object.assign(KAI_KEI,{kai_ekiin:'uwasa',kai_jokyaku:'uwasa',kai_jokyaku_s:'uwasa'});
 const BONDK={guard:2,leave:1};// 打ち明けて絆がこれ以上ならかばう／打ち明けず絆がこれ以下なら0番線へ
 SCENARIOS.push({
-  id:'ex3',arc:'単発',n:'午前二時の改札',type:'対立型（単発）',diff:'★★☆',amb:'city',
+  id:'ex3',arc:'夜市編',pre:1,n:'前日譚　午前二時の改札',type:'対立型（単発）',diff:'★★☆',amb:'city',
   d:'秋の霧雨の夜。灯守駅には存在しない「0番線」に、終電のあとで電車が来るという。記者の日下部から、噂を確かめに行って消えた後輩を探してほしいと頼まれる。駅には、対策室の車が止まっていた。',
   goal:'0番線の駅員を鎮める',
   hubText:'午前二時までに',
@@ -6324,7 +6327,7 @@ SCENARIOS.push({
     // 七瀬に本部の命令を見せていれば、2ターン目に手を貸す
     if(R.order&&R.nanaseConf)M.betray=tai.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'手帳を閉じた',msg:'記憶処理は中止します。先に、この駅を止めます',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;R.nanaseAlly=1;}}));
     if(ku&&pc&&R.confessed&&R.bond>=BONDK.guard){ku.guardFor=pc.uid;ku.kg=BOND.startKg;}
-    const leave=!!(ku&&!R.confessed&&R.bond<=BONDK.leave);
+    const leave=false;// 2026-12-04 単発は一本道（日下部は去らない）
     if(R.sakuName)M.mark={x:3,y:5,label:'朔'};
     M.onTurnStart=M=>{
       if(leave&&M.turn===3&&ku.alive&&ku.side==='P'){leaveBattle(M,ku,'0番線の電車に乗った','朔。今、迎えに行く');R.kusaLeft=1;}
@@ -6463,7 +6466,7 @@ SCENARIOS.push({
       {battle:'main',next:'end'}],
     // 5. 結末
     end:[{if:R=>!R.out.pcAlive,then:[{bg:'station'},NR('冷たいホームに、あなたは倒れた。'),NR('遠くで、発車のベルが鳴っていた。'),{result:1}],
-      else:[{set:R=>{const M=R.battleM,n=M&&M.units.find(u=>u.mid==='tai_nanase');R.memWiped=!R.nanaseAlly&&!!(n&&n.alive&&n.side!=='P');}},
+      else:[
         {if:R=>R.out.win,then:[{bg:'dawn'},NR('駅員の姿が、線路の向こうへ引きずられるように崩れていった。'),NR('0番線の表示が、端からひとつずつ消えていく。気がつくと、あなたは東口の、ふつうの改札の前に立っていた。')],
           else:[{bg:'station'},NR('回送列車は、あなたのすぐ脇を走り抜けて、闇の奥へ消えた。'),NR('0番線の表示は、まだ白く光っている。今夜は、ここまでだ。')]},
         {if:R=>R.sakuBack,then:[NR('改札の脇に、カメラを抱えた青年が座りこんでいた。'),SL('saku',null,'先輩、ひどい顔してますよ。撮っていいですか'),
@@ -7493,12 +7496,13 @@ SCENARIOS.push({
 
 /* ---- シナリオの選択 ---- */
 // 編：つながった物語の流れ。別の流れを足すときは、新しい名前の編にする（「単発」は1話で完結する話）
-const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','夜市編':'記憶を消された人が、一人ずつ消えていく。灯籠編を終えたキャラクターで、第1話から順に遊ぶ。','単発':'1話で完結する話。どのキャラクターでも遊べる。'};
+const ARCS={'灯籠編':'壊されていく灯籠と、十年前の送り火の夜をめぐる物語。キャラクターごとに、第1話から順に遊ぶ。','夜市編':'記憶を消された人が、一人ずつ消えていく。灯籠編を終えたキャラクターで、第1話から順に遊ぶ。前日譚（雪乃・七瀬との出会い）は、いつでも遊べる。','単発':'寄り道の話。一本道で、あとの話には響かない。どのキャラクターでも、いつでも遊べる。'};
 // 遊べるかどうか：同じシナリオはキャラ1人につき1回まで。編の話は、前の話を遊んでから（達成でも失敗でもよい）。中断した回は数えない
 function scnLock(S,c){const h=c.hist||{};if(h[S.id])return'遊んだ';
-  if((S.arc||'単発')!=='単発'){const L=SCENARIOS.filter(x=>x.arc===S.arc),i=L.indexOf(S);if(i>0&&!h[L[i-1].id])return(L[i-1].n.split('　')[0]||'前の話')+'がまだ';}
+  // 前日譚（S.pre）は編の中に並べるが、順番には数えない（いつでも遊べる）
+  if((S.arc||'単発')!=='単発'&&!S.pre){const L=SCENARIOS.filter(x=>x.arc===S.arc&&!x.pre),i=L.indexOf(S);if(i>0&&!h[L[i-1].id])return(L[i-1].n.split('　')[0]||'前の話')+'がまだ';}
   // 時期：era='before:編' はその編を始める前のキャラだけ、'after:編' はその編を終えたキャラだけ
-  if(S.era){const[w,arc]=S.era.split(':'),L=SCENARIOS.filter(x=>x.arc===arc);
+  if(S.era){const[w,arc]=S.era.split(':'),L=SCENARIOS.filter(x=>x.arc===arc&&!x.pre);
     if(w==='before'&&L.some(x=>h[x.id]))return arc+'の前の話';if(w==='after'&&L.length&&!h[L[L.length-1].id])return arc+'を終えてから';}
   // シナリオごとの条件：need(世界の状態, キャラ) が理由を返したら行けない
   if(S.need){const r=S.need(worldOf({hist:h}),c);if(r)return r;}
@@ -7515,7 +7519,7 @@ function openScnList(){
     ${alive.length?`<div class="f"><span>連れていくキャラクター（1人）</span><div class="pclist">${alive.slice().sort((x,y)=>(scnLock(S,x)?1:0)-(scnLock(S,y)?1:0)).map(c=>{const lk=scnLock(S,c);return `<button type="button" class="pcpick" data-s="${S.id}" data-id="${c.id}" aria-pressed="${c===first}"${lk?' disabled':''}><img src="${portSrc(c.port)}" alt=""><span>${esc(c.name)}<br><small>${lk?`<b class="lockt">${lk}</b>`:AFF[c.aff].n}${!lk&&isKeiyaku(c)&&c.kari>=KRX.warn?`<b class="warnt">　借り${c.kari}！</b>`:''}</small></span></button>`;}).join('')}</div></div>
     ${first?`<button type="button" class="btn pri" data-go="${S.id}">この依頼を受ける</button>`:`<p class="note">いま連れていけるキャラクターがいない。</p>`}`:`<p class="note warnt">名簿にキャラクターがいません。</p><button type="button" class="btn scToOffice">名簿へ</button>`}</div></details>`;};
   $('#scList').innerHTML=arcs.map(a=>{const L=SCENARIOS.filter(S=>(S.arc||'単発')===a);
-    return `<details class="arcbox" data-arc="${a}"${op.arc[a]?' open':''}><summary><b>${a}</b><span class="tag">${a==='単発'?L.length+'本':'全'+L.length+'話'}</span><span class="note">${ARCS[a]||''}</span></summary><div class="arclist">${L.map(card).join('')}</div></details>`;}).join('')+
+    return `<details class="arcbox" data-arc="${a}"${op.arc[a]?' open':''}><summary><b>${a}</b><span class="tag">${a==='単発'?L.length+'本':'全'+L.filter(S=>!S.pre).length+'話'+(L.some(S=>S.pre)?'＋前日譚':'')}</span><span class="note">${ARCS[a]||''}</span></summary><div class="arclist">${L.map(card).join('')}</div></details>`;}).join('')+
     '<p class="note">同じシナリオに行けるのは、キャラクター1人につき1回。編の話は、第1話から順に（失敗しても次へ進める）。</p>';
   for(const d of document.querySelectorAll('.arcbox'))d.ontoggle=()=>{op.arc[d.dataset.arc]=d.open;};
   for(const d of document.querySelectorAll('.scnrow'))d.ontoggle=()=>{if(d.open){op.s=d.dataset.s;for(const x of document.querySelectorAll('.scnrow'))if(x!==d&&x.open)x.open=false;}else if(op.s===d.dataset.s)op.s=null;};
@@ -7528,23 +7532,25 @@ const scnDef=()=>SCENARIOS.find(x=>x.id===G.scn.sid);
 // このキャラが前の話をどう終えたか（台本の分岐に使う）。played＝遊んだ、cleared＝達成した、lastOf＝最後に遊んだときの結末
 const played=(R,sid)=>!!(R.hist&&R.hist[sid]);
 const cleared=(R,sid)=>!!(R.hist&&R.hist[sid]&&R.hist[sid].clears>0);
-const lastOf=(R,sid)=>(R.hist&&R.hist[sid]&&R.hist[sid].last)||{};
+// 2026-12-04 なくした分かれ道（相棒が離れる・記憶が消される）の古い記録は読まない（docs/プロット/12_離脱の整理.md）
+const GONEF={ep2:['suzuLeft'],ep3:['shiraLeft'],ex2:['yukiLeft'],ex3:['kusaLeft','memWiped'],sh2:['tsuDown','tsuLeft']};
+const lastOf=(R,sid)=>{const l=(R.hist&&R.hist[sid]&&R.hist[sid].last)||{};if(!GONEF[sid])return l;const o=Object.assign({},l);for(const k of GONEF[sid])delete o[k];return o;};
 /* ---- 世界の状態：キャラごとに分かれた世界で、枠の人物がいまどうなっているか ----
    台本はフラグを直接読まず、worldOf(R).人物 で分ける。'none'＝まだ会っていない。
    人物を足したら WORLD に、状態の決め方（f）と言葉（t）を書く */
 const WORLD={
   narumi:{n:'鳴海 衛',f:R=>!played(R,'ep1')?'none':lastOf(R,'ep1').betrayed?'cult':'ally',t:{ally:'味方。灯を取り戻した',cult:'黒百合の側にいる（第1話で裏切った）'}},
-  suzu:{n:'すず',f:R=>!(played(R,'ep1')||played(R,'ep2')||played(R,'ep4'))?'none':lastOf(R,'ep2').suzuLeft&&!played(R,'ep4')?'left':'office',t:{office:'宵宮調査事務所の情報屋',left:'第2話で去ったまま、戻っていない'}},
-  shirasagi:{n:'白鷺 栞',f:R=>!played(R,'ep3')?'none':lastOf(R,'ep3').shiraLeft?'left':'ally',t:{ally:'民俗学研究会。味方',left:'灯籠の封を解いて去った'}},
+  suzu:{n:'すず',f:R=>!(played(R,'ep1')||played(R,'ep2')||played(R,'ep4'))?'none':'office',t:{office:'宵宮調査事務所の情報屋',left:'第2話で去ったまま、戻っていない'}},
+  shirasagi:{n:'白鷺 栞',f:R=>!played(R,'ep3')?'none':'away',t:{away:'民俗学研究会。十年前の記録の箱を開けに、研究会の本部へ発った'}},
   yoimiya:{n:'宵宮 蒼一郎',f:R=>{if(!played(R,'ep1'))return'none';if(played(R,'ep5')&&lastOf(R,'ep5').win)return'office';return{ally:'office',sealed:'sleep',taken:'taken'}[yoiState(R)]||'office';},t:{office:'事務所の所長',sleep:'灯籠の封になり、眠ったまま',taken:'黒百合の側に連れて行かれた'}},
   kuroyuri:{n:'黒百合',f:R=>!['ep3','ep4','ep5'].some(x=>played(R,x))?'none':!played(R,'ep5')?'active':lastOf(R,'ep5').saved?'saved':lastOf(R,'ep5').win?'gone':'free',t:{active:'灯籠を壊して回っている',saved:'百合として救われた',gone:'光になって消えた',free:'境を開いたまま、どこかにいる'}},
   tamamo:{n:'玉藻前',f:R=>!played(R,'ep2')?'none':lastOf(R,'ep2').win?'gone':'free',t:{gone:'異界へ帰った',free:'まだ灯守市のどこかにいる'}},
   washio:{n:'鷲尾 剛',f:R=>(lastOf(R,'ex1').washioBond||0)>=BONDW.guard?'number':'none',t:{number:'個人の番号を知っている'}},
-  kusakabe:{n:'日下部 遼',f:R=>{if(!played(R,'ex3'))return'none';const l=lastOf(R,'ex3');return l.kusaLeft?'gone':l.article==='raw'?'raw':l.article==='rewrite'?'rewrite':'kept';},t:{raw:'0番線の記事を、そのまま出した',kept:'記事を出さず、引き出しにしまった',rewrite:'「帰りの電車も来る」と書き換えて、記事を出した',gone:'0番線の電車に乗って、消えた'}},
-  nanase:{n:'七瀬 澪',f:R=>{if(played(R,'dg2')&&lastOf(R,'dg2').nanaTaken&&!(played(R,'dg4')&&lastOf(R,'dg4').nanaBack))return'taken';if(played(R,'dg2'))return'friend';if(!played(R,'ex3'))return'none';const l=lastOf(R,'ex3');return l.nanaseAlly?'ally':l.memWiped?'wiped':'duty';},t:{taken:'回収班に連れていかれた。手帳を、こちらに預けて',friend:'月の湯の仲間。手帳の名前の人たちに、会いに行っている',ally:'味方。手帳の名前に、一人ずつ会いに行っている',wiped:'あなたの記憶を消した。あなたは、彼女を覚えていない',duty:'いまも、記憶を消す係を続けている'}},
+  kusakabe:{n:'日下部 遼',f:R=>{if(!played(R,'ex3'))return'none';const l=lastOf(R,'ex3');return l.article==='raw'?'raw':l.article==='rewrite'?'rewrite':'kept';},t:{raw:'0番線の記事を、そのまま出した',kept:'記事を出さず、引き出しにしまった',rewrite:'「帰りの電車も来る」と書き換えて、記事を出した',gone:'0番線の電車に乗って、消えた'}},
+  nanase:{n:'七瀬 澪',f:R=>{if(played(R,'dg2')&&lastOf(R,'dg2').nanaTaken&&!(played(R,'dg4')&&lastOf(R,'dg4').nanaBack))return'taken';if(played(R,'dg2'))return'friend';if(!played(R,'ex3'))return'none';const l=lastOf(R,'ex3');return l.nanaseAlly?'ally':'duty';},t:{taken:'回収班に連れていかれた。手帳を、こちらに預けて',friend:'月の湯の仲間。手帳の名前の人たちに、会いに行っている',ally:'味方。手帳の名前に、一人ずつ会いに行っている',wiped:'あなたの記憶を消した。あなたは、彼女を覚えていない',duty:'いまも、記憶を消す係を続けている'}},
   genzo:{n:'月岡 源三',f:R=>!played(R,'dg4')?'none':lastOf(R,'dg4').bolt==='genzo'?'across':'sento',t:{sento:'月の湯の番台に座っている',across:'出口の向こう岸に残り、内側から閂をかけた'}},
   deguchi:{n:'互助会の出口',f:R=>!played(R,'dg4')?'none':lastOf(R,'dg4').bolt==='open'?'open':'closed',t:{closed:'満月の晩に閉じた',open:'開いたまま。霧の向こうへの道が残っている'}},
-  yukino:{n:'卯月 雪乃',f:R=>{if(!played(R,'ex2'))return'none';const l=lastOf(R,'ex2');return l.yukiGo?'friend':l.yukiStay||l.win?'sento':'gone';},t:{sento:'月の湯の二階で暮らしている',friend:'「雪が降ったら、それが合図」――あなたを頼りにしている',gone:'姉と一緒に、氷の霧の向こうへ消えた'}},
+  yukino:{n:'卯月 雪乃',f:R=>{if(!played(R,'ex2'))return'none';const l=lastOf(R,'ex2');return l.yukiGo?'friend':'sento';},t:{sento:'月の湯の二階で暮らしている',friend:'「雪が降ったら、それが合図」――あなたを頼りにしている',gone:'姉と一緒に、氷の霧の向こうへ消えた'}},
 };
 const anyPlayedAll=R=>SCENARIOS.some(S=>played(R,S.id));
 function worldOf(R){const o={};for(const k in WORLD){try{o[k]=WORLD[k].f(R);}catch(e){o[k]='none';}}return o;}
@@ -7923,8 +7929,8 @@ const IMPR={
   ep1:L=>({yoimiya:'good',suzu:'good',washio:'bad'}),
   ep2:L=>({tamamo:L.groomGo?'good':'bad'}),
   ep3:L=>({souma:(L.ho||[]).includes('souma')?'good':'bad'}),
-  ep4:(L,W)=>({suzu:'good',narumi:W.narumi==='ally'?'good':W.narumi==='cult'?'bad':null,shirasagi:W.shirasagi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
-  ep5:(L,W)=>({kuroyuri:L.saved?'good':'bad',narumi:W.narumi==='ally'?'good':null,shirasagi:W.shirasagi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
+  ep4:(L,W)=>({suzu:'good',narumi:W.narumi==='ally'?'good':W.narumi==='cult'?'bad':null,washio:W.washio==='number'?'good':null}),
+  ep5:(L,W)=>({kuroyuri:L.saved?'good':'bad',narumi:W.narumi==='ally'?'good':null,washio:W.washio==='number'?'good':null}),
   ex2:L=>({genzo:'good',washio:L.deal?'good':'bad'}),
   ex3:L=>({nanase:L.nanaseAlly?'good':'bad',souma:L.soumaGave?'good':null}),
 };
@@ -8861,16 +8867,12 @@ SCENARIOS.push({
     const na=M.units.find(u=>u.mid==='npc_narumi');if(na&&R.narc){na.name='鳴海 衛（アネットの護衛）';}
     if(li){li.aiAlly=1;li.goalU=R.deshi?null:(an&&an.uid);}
     M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),R.deshi?['npc_lis','まずは、お客さんたちから。あの子は、そのあとで']:['npc_lis','あの子は、わたしが']]});
-    const leave=ts&&(R.bond2||0)<BONDD.guard&&!R.tori;
+    // 2026-12-04 ツバサは離れない（docs/プロット/12_離脱の整理.md）。絆が深いか、取り立ての話を聞いていれば、3ターン目に一言
     M.onTurnStart=M=>{if(M.turn!==3||!ts||!ts.alive||M.tsuDone)return;M.tsuDone=1;
-      if(!leave){(M.notices=M.notices||[]).push({mid:'npc_tsu',name:'ツバサ',sub:'',text:'一人では行かない。約束したからな',side:'P',big:0,snd:'fu'});return;}
-      const foes=M.units.filter(o=>o.alive&&o.side!=='P'&&!o.town&&!o.pending);const big=foes.sort((a,b)=>b.maxhp-a.maxhp)[0];
-      ts.aiAlly=1;ts.guardFor=null;ts.goalU=big?big.uid:null;R.tsuLeft=1;
-      (M.notices=M.notices||[]).push({mid:'npc_tsu',name:'ツバサ',sub:'一人で背負いに行った（もう指示を聞かない）',text:'下がってろ。全部、俺がもらう',side:'P',big:1,snd:'roar'});};},
+      if((R.bond2||0)>=BONDD.guard||R.tori)(M.notices=M.notices||[]).push({mid:'npc_tsu',name:'ツバサ',sub:'',text:'一人では行かない。約束したからな',side:'P',big:0,snd:'fu'});};},
   after(M,R,key){if(key==='main'){const an=M.units.find(u=>u.mid==='kou_ann'),ap=an&&freeNear(M,8,4);if(ap){an.x=ap[0];an.y=ap[1];}
       for(const u of M.units)if(an&&u.side===an.side&&(u.mid==='kai_kaeri_g'||u.mid==='npc_narumi')){const sp=freeNear(M,8,5);if(sp){u.x=sp[0];u.y=sp[1];}}
       const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,8,0);if(up){um.x=up[0];um.y=up[1];}}},
-  onEnd(M,R,o){const ts=M.units.find(u=>u.mid==='npc_tsu');if(M.bkey==='main'&&ts&&!ts.alive&&!ts.gone)R.tsuDown=1;},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.tori)cx.push('tsu_tori');if(R.hoOk&&R.hoOk.cho)cx.push('lis_cho');if(R.hoOk&&R.hoOk.deshi)cx.push('lis_deshi');
     const b1=R.bond>=BONDD.guard?'ブリジットは、あなたを「うちの町の客」と呼んだ':R.bond>=1?'ブリジットは、少しだけ弱音を吐いた':'ブリジットは、まだ一人で抱えこんでいる',
       b2=R.tsuDown?'ツバサは倒れ、灯台で寝こんでいる':(R.bond2||0)>=BONDD.guard?'ツバサは、あなたの隣で背負うと決めた':'ツバサは、まだ一人で背負うつもりでいる';
