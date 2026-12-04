@@ -3562,6 +3562,7 @@ function cutsFrom(M,ev,phase){
   for(const e of ev){
     if(phase==='pre'&&e.k==='ult'&&vis(e.uid)){const u=byId(M,e.uid);const ln=ultLine(M,u);const S=ultStyle(u),M2=M.ultSeen=M.ultSeen||{},first=!M2[u.uid];M2[u.uid]=1;out.push({mid:u.portMid||u.mid,name:u.name,sub:ln?`切り札「${e.n}」`:'切り札',main:ln||e.n,side:u.side,big:1,snd:'ult',grand:S.grand&&first?S.col:null,ucol:S.col});}
     if(phase!=='post')continue;
+    if(e.k==='kpsay'){const f=byId(M,e.uid);if(f)out.push({mid:f.portMid||f.mid,name:f.name,sub:e.sub,main:e.text,side:f.side==='P'?'P':'E',big:1,snd:'ult'});}
     if(e.k==='break'&&vis(e.uid)){const u=byId(M,e.uid);out.push({mid:u.mid,name:u.name,sub:'妖気の鎧が砕けた',main:'崩し！',side:'B',snd:'brk'});}
     if(e.k==='phase'){const u=byId(M,e.uid),l=pickLine(B.bossPhase);out.push({mid:u.portMid||u.mid,name:u.name,sub:'本性を現した',main:l?l[1]:'グォォォ……！',side:u.side,big:1,snd:'roar',demon:demonOf(u),at:[u.x,u.y]});}
     if(e.k==='bail'&&B.lampOut&&!M.lampSaid){const u=byId(M,e.uid);if(u&&u.lamp&&lampsOf(M)>0){const l=pickLine(B.lampOut,M);if(l){M.lampSaid=1;out.push({mid:l[0],name:MEM[l[0]][0],sub:'提灯の灯が消えた',main:l[1],side:'P',snd:'fu'});}}}
@@ -7707,7 +7708,8 @@ function summonKp(M,u,ev){const f=M.units.find(x=>x.kpOf===u.uid&&x.unsummoned);
   if(!best)return;f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=f.ap;f.path=[];f.hp=f.maxhp;f.kg=0;if(u.kpGod)u.kengenN=(u.kengenN||0)+1;
   f.kpUntil=M.turn+KPX.turns-1+(u.ultS==='hirogari'?1:0);
   ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} ${u.kpGod?'土地神':'契約の相手'}「${f.name}」が顕現した${u.kpGod?'（神の使いが1段弱まる）':''}`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});
-  (M.notices=M.notices||[]).push({mid:f.mid,name:f.name,sub:u.kpGod?'土地神が顕現した':'契約の相手が顕現した',text:u.kpLine?u.kpLine:u.kpGod?'――古い約束を、果たしに来た':{yokai:'……呼んだか。暴れていいんだな',kami:'――約束どおり、守ってあげる',akuma:'クク……代価は、高くつくぞ'}[f.kpKind]||'……呼んだか',side:'P',big:1,snd:'ult'});}
+  // 現れたときの一言は、その進みの演出（現れる・印）のすぐあとに出す（2026-12-04 作者：ターンの終わりまで待たせない）
+  ev.push({k:'kpsay',uid:f.uid,sub:u.kpGod?'土地神が顕現した':'契約の相手が顕現した',text:u.kpLine?u.kpLine:u.kpGod?'――古い約束を、果たしに来た':{yokai:'……呼んだか。暴れていいんだな',kami:'――約束どおり、守ってあげる',akuma:'クク……代価は、高くつくぞ'}[f.kpKind]||'……呼んだか'});}
 function addFamiliars(M){
   for(const u of M.units.slice()){if(!u.alive||!u.famReady)continue;
     const T=FAMT[u.famT]||FAMT.beast,f=makeUnit(T.mid,u.side,'',u.uid+'f',false);f.familiar=u.uid;f.famT=u.famT;f.famKind=famKind(u);
