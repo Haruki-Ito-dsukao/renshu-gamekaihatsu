@@ -1920,7 +1920,11 @@ const NPC_ULT={
   // 契約者のブリジット・ツバサは顕現（2026-12-03 作者「せっかく専用の悪魔がいるのだから」）。kp＝契約の相手（MEM は下で作る）、kpLine＝現れたときの悪魔の一言
   npc_bri:{t:'kengen',s:'hirogari',w:'daisho',n:'墓灯',line:'灯れ',kp:'kp_bifrons',kpKind:'akuma',kpLine:'墓の上に、灯をともそう。お代は、いつものとおりだ'},
   npc_tsu:{t:'kengen',s:'juugeki',w:'daisho',n:'骸の拳',line:'アンドラス',kp:'kp_andras',kpKind:'yokai',kpLine:'カカ……斬らせろ、壊させろ'},
-  npc_lis:{t:'shugo',s:'nidome',w:'daisho',n:'帳尻',line:'勘定は、わたしが持ちましょう'},// リスターは守護のまま（顕現にすると第3章第4話のロストが上がった。傷を引き受ける人なので）
+  npc_lis:{t:'kengen',s:'nidome',w:'daisho',n:'帳尻',line:'勘定は、わたしが持ちましょう',kp:'kp_zagan',kpKind:'kami',kpLine:'水は葡萄酒に、鉄は金貨に。お代は、帳面につけておきましょう'},// 2026-12-04 ザガンを癒やし手として強くしたので、守護から顕現へ
+  // 名前のある契約の相手（顕現で現れる悪魔）の切り札。現れたときに覚悟が満ちていて、すぐ撃てる（2026-12-04 作者「魅力的で爽快感のある強さで」）
+  kp_bifrons:{t:'sousha',s:'haga',w:'handou',n:'百の墓灯',line:'灯れ、灯れ。墓の数だけ'},
+  kp_andras:{t:'ichigeki',s:'hirogari',w:'daisho',n:'首狩り',line:'カカカ！　首を、置いていけ'},
+  kp_zagan:{t:'shugo',s:'juugeki',w:'tame',n:'葡萄酒の雨',line:'さあ、乾杯といきましょう'},
   kai_lily:{t:'sousha',s:'juugeki',w:'daisho',n:'黒百合の褥',line:'先生、見ていてください'},
   kou_ann:{t:'tooate',s:'fuuji',w:'tame',n:'会いたいでしょう？',line:'会いたいでしょう？'},
   kou_lauf:{t:'ichigeki',s:'juugeki',w:'handou',n:'星落とし',line:'あはは、いっくよー！'},
@@ -1939,9 +1943,23 @@ const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
 for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.webp';}
 // 第3章の契約者NPC（ブリジット・ツバサ・リスター）の契約の相手
-Object.assign(MEM,{kp_bifrons:['ビフロンス','ビ',KPSTAT.akuma[0].slice(),KPSTAT.akuma[1].slice(),KPSTAT.akuma[2].slice(),KPSTAT.akuma[3].slice(),3,3],
-  kp_andras:['アンドラス','ア',KPSTAT.yokai[0].slice(),KPSTAT.yokai[1].slice(),KPSTAT.yokai[2].slice(),KPSTAT.yokai[3].slice(),3,3],
-  kp_zagan:['ザガン','ザ',KPSTAT.kami[0].slice(),KPSTAT.kami[1].slice(),KPSTAT.kami[2].slice(),KPSTAT.kami[3].slice(),3,3]});
+// 2026-12-04 作者「名前のある悪魔はオリジナルで、魅力的で爽快感のある強さに」：型の数値の使い回しをやめ、悪魔ごとの能力・武器・切り札（NPC_ULT）を持たせる
+//   KPN：hp＝HP（型の値の代わり）、heal＝神の型の毎ターンの回復量、bye＝去るときの一言。名前のある悪魔は爆風が味方に当たらない（制御できている）
+const KPN={
+  kp_bifrons:{hp:32,bye:'灯は、消さずにおこう。また呼べ'},
+  kp_andras:{hp:34,bye:'カカ……足りん。まだ、斬り足りん'},
+  kp_zagan:{hp:34,heal:5,bye:'では、帳尻は次の機会に'},
+};
+Object.assign(TRIG,{
+  bif_tomoshi:Object.assign({},TRIG.meteora,{n:'墓灯',r:5.5,arc:140,ap:3,acc:15,homing:1,splash:0,multi:2,multiMul:1,pw:u=>u.tr*.7+u.atk*.3+3}),
+  and_ken:Object.assign({},TRIG.claw,{n:'不和の剣',r:1.8,arc:200,ap:3,acc:16,multi:2,multiMul:.9,pw:u=>u.atk+4}),
+  zag_kinka:Object.assign({},TRIG.hound,{n:'金貨の礫',r:5,ap:3,acc:18,multi:3,multiMul:.8,pw:u=>u.atk*.5+u.tr*.5+3}),
+});
+Object.assign(WDESC,{bif_tomoshi:'術。墓の灯を2体まで同時に飛ばす（物陰の向こうにも届く）',and_ken:'近接。届く相手2体まで、まとめて斬る',zag_kinka:'術。金貨の礫を3体まで同時に浴びせる（物陰の向こうにも届く）'});
+// [行動力,霊力,攻撃,防御,回避,援護,技術]
+Object.assign(MEM,{kp_bifrons:['ビフロンス','ビ',[17,22,8,7,8,6,9],['bif_tomoshi'],['youki'],[],3,3],
+  kp_andras:['アンドラス','ア',[21,10,16,7,13,5,9],['and_ken','gh'],['youki'],['legs','ghStrike'],3,3],
+  kp_zagan:['ザガン','ザ',[16,16,10,10,8,10,9],['zag_kinka'],['shield'],[],3,3]});
 Object.assign(PORT,{kp_bifrons:'images/yk_bifrons.webp',kp_andras:'images/yk_andras.webp',kp_zagan:'images/yk_zagan.webp'});
 // 顕現の相手の一覧：契約者は下位流派の種類、祀りの家は土地神（神）
 const kpSet=c=>c.sub==='matsuri'?KPS.k_kami:(KPS[c.sub]||KPS.k_akuma);
@@ -1952,7 +1970,7 @@ const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,s
 const ultNeed=u=>u.ultS==='hayauchi'?ULTX.needFast:ULTX.need;
 // 祀りの家の顕現：神の使いの段を1つ払う。払える段がないと呼べない
 const godLeft=u=>(u.tsutomeLv||0)-(u.kengenN||0);
-const ultReady=u=>(u.kg||0)>=ultNeed(u)&&!(u.kpGod&&u.ultT==='kengen'&&godLeft(u)<=0);
+const ultReady=u=>(u.kg||0)>=ultNeed(u)&&!u.possessed&&!(u.kpGod&&u.ultT==='kengen'&&godLeft(u)<=0);
 // 切り札を使ったあと：覚悟を0に、回数を1減らし、弱みの代償を払う
 function ultSpent(M,u,ev){if(u.pk&&u.pk.kobu)for(const o of M.units)if(o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=2.5)kgAdd(o,25);u.kg=u.ultS==='nidome'?50:0;u.ultOn=false;kariAdd(u,KRX.ult,ev,'切り札');
   if(u.ultW==='daisho'){u.hp=Math.max(1,u.hp-Math.round(u.maxhp*ULTX.daisho));ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 切り札の代償（HP-${Math.round(u.maxhp*ULTX.daisho)}）`});}
@@ -2561,8 +2579,8 @@ function startTurn(M){
   for(const u of M.units){if(u.f%2)u.f=(u.f+1)%8;if(u.f2!=null&&u.f2%2)u.f2=(u.f2+1)%8;}
   for(const u of M.units){if(u.tmp){for(const[k,v]of u.tmp)u[k]-=v;u.tmp=null;}}
   for(const u of M.units){if(!u.alive||u.kpUntil==null)continue;
-    if(M.turn>u.kpUntil){u.alive=false;u.unsummoned=1;u.kpUntil=null;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'去った',text:'……契約は、果たしたぞ',side:'P',big:0,snd:'fu'});continue;}
-    if(u.kpKind==='kami')for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=KPX.healR&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+KPX.heal);}}
+    if(M.turn>u.kpUntil){u.alive=false;u.unsummoned=1;u.kpUntil=null;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'去った',text:u.kpBye||'……契約は、果たしたぞ',side:'P',big:0,snd:'fu'});continue;}
+    if(u.kpKind==='kami')for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=KPX.healR&&o.hp<o.maxhp){o.hp=Math.min(o.maxhp,o.hp+(u.kpHeal||KPX.heal));}}
   for(const u of M.units)if(u.alive&&u.saikiT===M.turn){u.atk+=ULTX.saikiAtk;u.tmp=(u.tmp||[]).concat([['atk',ULTX.saikiAtk]]);u.saikiBoost=1;}
   for(const b of(M.betray||[]))if(b.turn===M.turn&&!b.done){const u=byId(M,b.uid);b.done=1;if(u&&u.alive){const from=u.side;u.side=b.to;u.f2=u.f;u.atk=Math.max(1,u.atk-BETX.hes);
     // 裏切られた側は怒りで覚悟が満ち、少し持ち直す（逆転の芽を残す）
@@ -3374,7 +3392,8 @@ const ULTFX={
   tai_washio:{col:'235,235,235',m:'scope'},npc_shirasagi:{col:'235,240,255',m:'feather'},npc_yukino:{col:'200,235,255',m:'snow',grand:1},
   npc_genzo:{col:'215,200,170',m:'smoke'},tai_nanase:{col:'245,245,235',m:'paper',grand:1},npc_kusakabe:{col:'255,235,150',m:'paper'},
   npc_bri:{col:'255,160,205',m:'ember',grand:1},npc_tsu:{col:'110,235,150',m:'crystal'},npc_lis:{col:'230,195,110',m:'coin'},
-  kai_lily:{col:'185,110,220',m:'petal',grand:1},kou_ann:{col:'255,140,195',m:'thread',grand:1},kou_lauf:{col:'255,215,110',m:'star',grand:1}};
+  kai_lily:{col:'185,110,220',m:'petal',grand:1},kou_ann:{col:'255,140,195',m:'thread',grand:1},kou_lauf:{col:'255,215,110',m:'star',grand:1},
+  kp_bifrons:{col:'150,230,255',m:'ember',grand:1},kp_andras:{col:'255,70,80',m:'crystal',grand:1},kp_zagan:{col:'255,210,90',m:'coin',grand:1}};
 // 作ったキャラが選べる切り札の色
 const ULTCOL=[['琥珀','240,186,104'],['紅','255,90,90'],['蒼','110,170,255'],['翠','110,230,150'],['紫','195,130,255'],['白銀','235,240,250']];
 const ULTFXX={motes:16,grandCut:500};
@@ -7699,13 +7718,13 @@ function summonFamiliar(M,u,ev){const f=M.units.find(x=>x.familiar===u.uid&&x.un
 function addContract(M){
   for(const u of M.units.slice()){if(!u.alive||!u.kpMid||ultType(u)!=='kengen'||!MEM[u.kpMid])continue;
     const f=makeUnit(u.kpMid,u.side,'',u.uid+'k',false),mul=u.ultS==='juugeki'?1.25:1;f.kpOf=u.uid;f.kpKind=u.kpKind;f.name=u.kpName||MEM[u.kpMid][0];
-    f.maxhp=Math.round(KPX.hp[u.kpKind]*mul);f.hp=f.maxhp;if(mul>1){f.atk=Math.round(f.atk*mul);f.tr=Math.round(f.tr*mul);}if(u.kpKind==='akuma')f.wildFire=1;
+    const N=KPN[u.kpMid];f.maxhp=Math.round((N?N.hp:KPX.hp[u.kpKind])*mul);f.hp=f.maxhp;if(mul>1){f.atk=Math.round(f.atk*mul);f.tr=Math.round(f.tr*mul);}if(u.kpKind==='akuma'&&!N)f.wildFire=1;if(N){f.kpHeal=N.heal;f.kpBye=N.bye;}
     f.x=u.x;f.y=u.y;f.alive=false;f.unsummoned=1;M.units.push(f);}
 }
 function summonKp(M,u,ev){const f=M.units.find(x=>x.kpOf===u.uid&&x.unsummoned);if(!f)return;
   const{W,H}=M.map;let best=null,bd=Infinity;
   for(let r=1;r<=2&&!best;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(!dx&&!dy)continue;const x=u.x+dx,y=u.y+dy;if(x<0||y<0||x>=W||y>=H||M.map.t[y*W+x]==='water'||isCover(M,y*W+x)||M.map.h[y*W+x]>2)continue;if(M.units.some(o=>o.alive&&o.x===x&&o.y===y))continue;const d=Math.abs(dx)+Math.abs(dy);if(d<bd){bd=d;best=[x,y];}}
-  if(!best)return;f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=f.ap;f.path=[];f.hp=f.maxhp;f.kg=0;if(u.kpGod)u.kengenN=(u.kengenN||0)+1;
+  if(!best)return;f.x=best[0];f.y=best[1];f.f=u.f;f.f2=u.f;f.alive=true;f.unsummoned=0;f.cur=f.ap;f.path=[];f.hp=f.maxhp;f.kg=f.ultT&&NPC_ULT[f.mid]?ultNeed(f):0;f.ultSpent=0;if(u.kpGod)u.kengenN=(u.kengenN||0)+1;
   f.kpUntil=M.turn+KPX.turns-1+(u.ultS==='hirogari'?1:0);
   ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} ${u.kpGod?'土地神':'契約の相手'}「${f.name}」が顕現した${u.kpGod?'（神の使いが1段弱まる）':''}`});ev.push({k:'heal',uid:f.uid,n:f.maxhp});
   // 現れたときの一言は、その進みの演出（現れる・印）のすぐあとに出す（2026-12-04 作者：ターンの終わりまで待たせない）
