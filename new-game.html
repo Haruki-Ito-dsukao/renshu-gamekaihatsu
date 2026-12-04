@@ -3153,7 +3153,7 @@ function renderChips(){
   const sel=document.querySelector('#chips .chip[aria-pressed="true"]'),box=$('#chips');
   if(sel&&(sel.offsetLeft<box.scrollLeft||sel.offsetLeft+sel.offsetWidth>box.scrollLeft+box.clientWidth))box.scrollLeft=sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2;
 }
-function selectUnit(uid){const M=G.M;if(ui.sel!==uid){ui.msg=null;ui.mode=null;ui.faceSd='B';ui.ptab='see';ui.peek=null;}ui.sel=uid;const u=byId(M,uid);ui.dj=u?dijkstra(M,u):null;renderChips();renderCard();draw();if(u)boardFocus(u);}
+function selectUnit(uid){const M=G.M;if(ui.sel!==uid){ui.msg=null;ui.mode=null;ui.faceSd='B';ui.ptab='do';ui.peek=null;}ui.sel=uid;const u=byId(M,uid);ui.dj=u?dijkstra(M,u):null;renderChips();renderCard();draw();if(u)boardFocus(u);}
 // マップが画面より広いときは、選んだ隊員が見える位置まで横にスクロールする
 function boardFocus(u){const b=$('#board');if(!b)return;const cs=ui.cs,px=u.x*cs+cs/2+6,py=u.y*cs+cs/2+6,l=b.scrollLeft,w=b.clientWidth,t=b.scrollTop,h=b.clientHeight,o={behavior:'smooth'};
   if(b.scrollWidth>w+2&&(px<l+cs*2||px>l+w-cs*2))o.left=Math.max(0,px-w/2);
@@ -3199,7 +3199,7 @@ function renderCard(){
   {const iu=ui.inspect&&byId(M,ui.inspect);if(iu&&iu.alive){el.innerHTML=renderInspect(M,iu);$('#insBack').onclick=()=>{ui.inspect=null;renderChips();renderCard();};return;}ui.inspect=null;}
   const u=ui.sel&&byId(M,ui.sel);
   if(!u||!u.alive){el.innerHTML='<p class="hint">マップ上の味方（朱）をタップして指示を出します。</p>';return;}
-  const cost=pathCost(M,u),pAP=planAP(u),left=pAP-cost,pt=ui.ptab||'see';
+  const cost=pathCost(M,u),pAP=planAP(u),left=pAP-cost,pt=ui.ptab||'do';
   const mC=sideChoices(u,'M'),sC=sideChoices(u,'S');
   const chip=(slot,t)=>`<button type="button" class="tchip" data-slot="${slot}" data-t="${t}" aria-pressed="${u[slot]===t||(!u[slot]&&t==='')}">${t?(REFN[t]||TRIG[t].n)+(u.uses&&u.uses[t]!=null?`<small>残り${u.uses[t]}${useUnit(t)}</small>`:''):'使わない'}</button>`;
   const W=TRIG[u.slots.M[0]];
@@ -3230,12 +3230,12 @@ function renderCard(){
   <div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':u.familiar?(u.famKind||'式神'):'相棒'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
   <div class="apline">行動力 <b>${pAP}</b>${pAP!==u.ap?` <span class="${pAP<u.ap?'neg':'pos'}">（${[u.reloading?'装填-'+AMX.reload:'',u.leadNow?'重圧-'+u.leadNow:'',apBonus(u)?(REFN[u.sub]||TRIG[u.sub].n)+'+'+apBonus(u):'',M.turn===1&&u.firstAp?'張り込み+'+u.firstAp:''].filter(Boolean).join('・')||'ふだんは'+u.ap}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 残り <b class="${left<2?'neg':''}">${left}</b>${left<0?' <span class="neg">足りない：途中で止まる</span>':''}${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
-  ${M.pve?`<div class="seg ptab" role="group" aria-label="カードの中身"><button type="button" data-pt="see" aria-pressed="${pt==='see'}">見る<small>動かす・予測</small></button><button type="button" data-pt="do" aria-pressed="${pt==='do'}">決める<small>向き・スキル・切り札</small></button></div>`:''}
-  <div class="pt pt-see">${M.pve?'<p class="note pthint">マップで行き先をタップ。予測と盤面の数字を見て、よければ「決める」へ。敵をタップすると、届くかどうか出る。</p>':''}
+  ${M.pve?`<div class="seg ptab" role="group" aria-label="カードの中身"><button type="button" data-pt="do" aria-pressed="${pt==='do'}">決める<small>向き・スキル・切り札</small></button><button type="button" data-pt="see" aria-pressed="${pt==='see'}">予測<small>くわしい流れ</small></button></div>`:''}
+  <div class="pt pt-see">
   <div class="cardtop">
       ${M.pve?(()=>{try{return fcCard(M,u);}catch(er){console.error(er);return'';}})():''}
   </div></div>
-  <div class="pt pt-do">
+  <div class="pt pt-do">${M.pve?'<p class="note pthint">マップで行き先をタップ。敵をタップすると、届くかどうかが出る。</p>':''}
   <div class="uctl">
     <div class="pad" role="group" aria-label="向き">${[null,0,null,6,-1,2,null,4,null].map(f=>f===null?'<span></span>':f<0?`<button type="button" class="mid" data-f="chase" aria-pressed="${!!u.chase}" title="見えている相手を追いかける（追跡移動）">追跡</button>`:(()=>{const fs=ui.faceSd||'B',mine=fs==='S'?u.f2:u.f,oth=fs==='S'?u.f:u.f2;return `<button type="button" data-f="${f}" class="${u.f2!==u.f&&oth===f?'alt':''}" aria-pressed="${!u.chase&&mine===f}" aria-label="向き${ARW[f]}">${ARW[f]}</button>`;})()).join('')}</div>
     <div class="ubtns">
@@ -3867,10 +3867,9 @@ const COACH=[
   {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
   {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
   {t:'敵のマスの角の金の札を見ろ。当たる見込みと、与えるダメージだ',sub:'赤い札は、あんたが受ける傷。敵をタップすると、届くかどうかも出る',btn:1},
-  {t:'「決める」を押せ',sub:'向き・スキル・切り札は、こっちで決める',hl:'.ptab button[data-pt="do"]',ok:M=>ui.ptab==='do'},
   {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
   {t:'よし。「行動決定」を押せ',sub:'押すと、次の仲間に移る',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.done&&ui.done[u.uid]);}},
-  {t:'俺の番だ。迷ったら「決める」の「このユニットをおまかせ」でもいい。決めたら「行動決定」',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.done&&ui.done[u.uid])},
+  {t:'俺の番だ。迷ったら「このユニットをおまかせ」でもいい。決めたら「行動決定」',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.done&&ui.done[u.uid])},
   {t:'全員決まった。「行動開始」で、みんな同時に動く',sub:'そのあとは、見ているだけでいい',hl:'#tGo',ok:M=>M.phase!=='plan'},
 ];
 const coachPc=M=>M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid)&&u.alive);
