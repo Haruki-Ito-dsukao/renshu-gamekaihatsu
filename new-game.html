@@ -403,7 +403,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <details class="card"><summary>データの管理</summary>
     <p class="note">この端末に保存されている、キャラクター・遊び方の既読・見返しの記録を、すべて消して最初からにする。元には戻せない。（音のオン・オフは残る）</p>
     <button type="button" class="btn danger" id="hReset">全部リセットする</button></details>
-  <p class="foot">立ち絵：ななみゆき</p>
+  <p class="foot">立ち絵：ななみゆき／Carlmary（carlmary.jp）</p>
 </section>
 
 <!-- ===== 名簿（キャラクターの保管・成長） ===== -->
@@ -2535,7 +2535,10 @@ function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
     for(let dy=-2;dy<=1;dy++)for(let dx=-2;dx<=2;dx++){if(!dx&&!dy)continue;const x=ex[0]+dx,y=ex[1]+dy;if(x<0||y<0||x>=W||y>=H)continue;const dd=dj.d[y*W+x];if(!(dd<Infinity))continue;
       if(M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y))continue;const sc=dd+Math.hypot(dx,dy)*2;if(sc<bd){bd=sc;best=[x,y];}}
     if(best){const pth=pathTo(M,dj,best[0],best[1]);let c=0,cut=pth.length;for(let i=0;i<pth.length;i++){c+=2;if(c>planAP(u)-3){cut=i;break;}}u.path=pth.slice(0,cut);u.chase=null;}}}
-  for(const u of M.units){if(!u.alive||u.side!==side||(onlyUid&&u.uid!==onlyUid))continue;
+  // 持ち場（u.post）：そこへ行き、着いたら動かずに迎え撃つ（橋のたもとの足止めなど）
+  for(const u of M.units){if(!u.alive||u.side!==side||!u.post||(onlyUid&&u.uid!==onlyUid))continue;const P=u.post;
+    if(u.x===P.x&&u.y===P.y){u.path=[];u.chase=null;continue;}const dj=dijkstra(M,u);if(dj.d[P.y*W+P.x]<Infinity){u.path=pathTo(M,dj,P.x,P.y);u.chase=null;}}
+  for(const u of M.units){if(!u.alive||u.side!==side||u.post||(onlyUid&&u.uid!==onlyUid))continue;
     const t=u.goalU?byId(M,u.goalU):null,L=t&&t.alive&&t.side!==u.side?t:(u.goal&&M.lantern&&M.lantern.hp>0?M.lantern:null);if(!L)continue;
     if(Math.hypot(u.x-L.x,u.y-L.y)<=1.5){u.path=[];u.chase=null;continue;}
     const dj=dijkstra(M,u);let best=null,bd=Infinity;
@@ -3347,7 +3350,11 @@ function uShakeOff(uid,cs){const s=FX.ushake[uid];if(!s)return[0,0];const k=(fxN
 // 顔アイコン：立ち絵の顔のあたりを丸く切り抜く
 const IMG={};
 // 立ち絵ごとの顔の位置（作ったキャラは立ち絵で決まる）
-const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.46,cy:.12,s:.16}};
+const PFACE={pc19:{cx:.54,cy:.115,s:.16},pc28:{cx:.46,cy:.12,s:.16},
+  // Carlmary のモブ（300×300・胸から上）
+  cm_gin:{cx:.55,cy:.18,s:.27},cm_hood_b:{cx:.5,cy:.2,s:.3},cm_hood_w:{cx:.53,cy:.17,s:.3},cm_noumen:{cx:.49,cy:.2,s:.27},cm_bandit:{cx:.5,cy:.18,s:.27},cm_hitman:{cx:.55,cy:.2,s:.27},
+  cm_suit:{cx:.49,cy:.2,s:.26},cm_sunglass:{cx:.53,cy:.18,s:.27},cm_youngman:{cx:.52,cy:.17,s:.26},cm_youngman2:{cx:.5,cy:.2,s:.26},cm_student:{cx:.5,cy:.15,s:.26},cm_villager:{cx:.52,cy:.18,s:.26},
+  cm_mother:{cx:.48,cy:.3,s:.26},cm_elder_robe:{cx:.6,cy:.28,s:.27},cm_man:{cx:.53,cy:.23,s:.27},cm_sunburned:{cx:.5,cy:.18,s:.27},cm_elder_cape:{cx:.47,cy:.18,s:.27}};
 const FACE={kai_lily:{cx:.5,cy:.12,s:.15},kai_lily2:{cx:.5,cy:.12,s:.15},kai_shuten:{cx:.45,cy:.3,s:.16},kai_shuten2:{cx:.47,cy:.32,s:.16},kai_otake:{cx:.47,cy:.17,s:.14},kai_otake2:{cx:.5,cy:.32,s:.16},kai_doji:{cx:.42,cy:.11,s:.15},kai_kaeribito:{cx:.43,cy:.09,s:.15},kai_kitsune_s:{cx:.53,cy:.11,s:.15},kai_tamamo:{cx:.44,cy:.1,s:.14},kai_kyubi:{cx:.5,cy:.5,s:.3},kai_kitsune:{cx:.53,cy:.11,s:.15},kai_tengu:{cx:.5,cy:.2,s:.2},kai_kamaitachi:{cx:.5,cy:.16,s:.2},kai_oni:{cx:.5,cy:.11,s:.15}};
 Object.assign(PORT,{true_beast:'images/true_beast.webp',true_bird:'images/true_bird.webp',true_shield:'images/true_shield.webp'});
 Object.assign(FACE,{true_beast:{cx:.5,cy:.4,s:.45},true_bird:{cx:.5,cy:.35,s:.45},true_shield:{cx:.5,cy:.3,s:.4}});
@@ -4446,8 +4453,8 @@ const SCENARIOS=[{
             3:['npc_narumi','カードのいちばん上を見ろ。どこでぶつかるか、もう出てる','forecast'],
             kg:['npc_narumi','覚悟が満ちたな。切り札だ','ult']}},
     main:{map:'shrine',size:17,weather:'storm',turns:7,boss:'kai_oni',
-      teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio','tai_in1'],cult:[]},
-      names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'特異事案対策室',cult:'鳴海'},
+      teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio'],cult:[]},
+      names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'鷲尾',cult:'鳴海'},
       zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
       tips:{1:['npc_narumi','箱の陰と暗がりを使え','terrain'],2:['npc_narumi','鬼の鎧を剥がせ。紫のところには立たせるな','armor']},
       barks:{start:[['npc_narumi','灯、今行く。あんたは右を頼む'],['tai_washio','対策室だ。この区域は封鎖した。民間人ごと、まとめて処理する']],
@@ -4756,7 +4763,7 @@ Object.assign(CAST,{
   tamamo:{n:'玉藻前',img:f=>`images/tamamo_${f||'n'}.webp`},
   makoto:{n:'葛城 誠',img:f=>`images/makoto_${f||'n'}.webp`},
   kitsune:{n:'狐の侍女',img:()=>'images/yk_kitsune.webp'},
-  cult:{n:'結社の使い',img:()=>'images/cult1.webp'},
+  cult:{n:'結社の使い',img:()=>'images/cm_hood_b.webp'},
 });
 Object.assign(MEM,{
   kai_tamamo:['玉藻前（親玉）','玉',[15,12,8,9,9,7,9],['hound'],['youki'],['learning'],3,3],
@@ -4765,7 +4772,7 @@ Object.assign(MEM,{
   cult_agent:['結社の使い','使',[15,9,9,7,7,6,8],['kogetsu'],['shield'],['kogetsuApt'],3,3],
   cult_m:['結社の信徒','信',[14,6,6,5,6,5,7],['hg_ast'],['shield'],[],3,3],
 });
-Object.assign(PORT,{kai_tamamo:'images/tamamo_n.webp',kai_kyubi:'images/yk_kyubi.webp',kai_kitsune:'images/yk_kitsune.webp',kai_kitsune_s:'images/yk_kitsune.webp',cult_agent:'images/cult1.webp',cult_m:'images/cult2.webp'});
+Object.assign(PORT,{kai_tamamo:'images/tamamo_n.webp',kai_kyubi:'images/yk_kyubi.webp',kai_kitsune:'images/yk_kitsune.webp',kai_kitsune_s:'images/yk_kitsune.webp',cult_agent:'images/cm_hood_b.webp',cult_m:'images/cm_hood_w.webp'});
 Object.assign(ARMOR,{kai_tamamo:26,kai_kitsune:9,kai_kitsune_s:6});
 Object.assign(KAI_KEI,{kai_tamamo:'kemono',kai_kitsune:'kemono',kai_kitsune_s:'kemono'});
 const BOND2={leave:1,hp:8};// hp：味方がすず1人なので、すずのHPを上乗せ（すずが倒れると誰も連れ帰れない）// 打ち明けず（すず②）絆がこれ以下なら、玉藻が本性を現したときにすずが去る
@@ -4812,8 +4819,8 @@ SCENARIOS.push({
             2:['npc_suzu','スキルは、使いたいターンに選ぶんだよ','skill'],
             kg:['npc_suzu','覚悟が満ちたね。切り札、使っちゃいな','ultform']}},
     main:{map:'shotengai',size:17,weather:'kitsune',turns:10,boss:'kai_tamamo',
-      teams:{pc:'PC',kai:['kai_tamamo','kai_kitsune'],tai:['tai_washio','tai_in1'],cult:['cult_agent','cult_m']},
-      names:{pc:'あなたとすず',kai:'嫁入り行列',tai:'特異事案対策室',cult:'黒百合の結社'},
+      teams:{pc:'PC',kai:['kai_tamamo','kai_kitsune'],tai:['tai_washio'],cult:['cult_agent','cult_m']},
+      names:{pc:'あなたとすず',kai:'嫁入り行列',tai:'鷲尾',cult:'黒百合の結社'},
       zones:{pc:[.35,.74,.65,.92],kai:[.3,0,.7,.2],tai:[0,.35,.18,.7],cult:[.82,.35,1,.7],def:[0,0,1,1]},
       tips:{1:['npc_suzu','真ん中の灯籠、結社の奴らが狙ってる','lantern']},
       lantern:{at:[.5,.5],by:'cult',hitLine:'あと少しだ。栓を抜け',breakLine:'栓は抜けた。あの方に、良い報せができる'},
@@ -5719,6 +5726,8 @@ Object.assign(KAI_KEI,{kai_lily:'ma'});
 const yoiState=R=>{const l=lastOf(R,'ep4');if(!played(R,'ep4'))return'ally';if(!l.win&&l.lanternBroken)return'taken';if(l.yoiSealed)return'sealed';return'ally';};
 // 救える条件：手紙と送り火の記録の両方を知り、呼びかける人（宵宮か、名前を知っている自分）がいる
 const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4').lilyName||R.lilyNameNow));
+// 灯籠編 第5話の取り巻きの持ち場（橋のたもと→その奥）。名前のある人（鳴海・宵宮）から順に
+const EP5POST=[[4,6],[12,6],[8,5],[5,5],[11,5]];
 const ARRIVE5=[
   ['npc_narumi',3,R=>lastOf(R,'ep1').win?'灯を返してくれた礼だ。最後まで付き合う':'灯を探すのは、ここを片づけてからだ',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'],
@@ -5726,7 +5735,8 @@ const ARRIVE5=[
 SCENARIOS.push({
   id:'ep5',arc:'灯籠編',
   // 難しい道：宵宮が連れ去られ、鳴海にも裏切られた世界（2026-12-03 白鷺が来なくなったので鳴海だけで数える。連れ去られただけなら手当てなしで約65%）
-  hard(R,key){if(key!=='main'||yoiState(R)!=='taken')return false;return lastOf(R,'ep1').betrayed?{foeAtk:1,foeHp:.9,allyHp:6,lantern:2}:false;},
+  // 2026-12-04 取り巻きが橋で足止めする形にしたので、片方だけの悪い世界にも手当て（CPU同士：記録なし63〜68%/0%、鳴海に裏切られた60%/0%、宵宮が連れ去られた45%/3%、両方33〜43%/2〜5%。負けはほぼ時間切れ）
+  hard(R,key){if(key!=='main')return false;const t=yoiState(R)==='taken',b=!!lastOf(R,'ep1').betrayed;if(t&&b)return{foeAtk:2,foeHp:.75,allyHp:12,pcHp:8,lantern:4};if(t)return{lantern:4,allyHp:8,foeHp:.85};if(b)return{allyHp:4};return false;},
   n:'第5話　送り火',type:'最終話',diff:'★★★',
   d:'盆の終わり、送り火の夜。十年前と同じ河原で、黒百合が最後の灯籠を開こうとしている。止めるか、救うか。――これまでの夜が、この夜を決める。',
   goal:'最後の灯籠を守り、黒百合を止める。手がかりがそろえば、救える。灯籠が壊れたら失敗',
@@ -5740,6 +5750,8 @@ SCENARIOS.push({
     for(const[m,,,ok]of ARRIVE5)if(ok(R))T.pc.m.push(m);
     if(ys==='taken'&&T.cult)T.cult.m.push('npc_yoimiya');
     if(lastOf(R,'ep1').betrayed&&T.cult)T.cult.m.push('npc_narumi');
+    // 名前のある人（敵に回った鳴海・呑まれた宵宮）が取り巻きに加わる分、名前のない取り巻きを減らす（橋の足止めが固くなりすぎないように）
+    if(T.cult){const named=T.cult.m.filter(m=>m==='npc_narumi'||m==='npc_yoimiya').length;for(let i=0;i<named;i++){const j=T.cult.m.lastIndexOf('cult_m');if(j>=0)T.cult.m.splice(j,1);else{const k=T.cult.m.indexOf('cult_agent');if(k>=0)T.cult.m.splice(k,1);}}}
     if(T.cult){T.cult.m.push('kai_kage');if(!R.riftSealed)T.cult.m.push('kai_kage');}},
   setup(M,R,key,ids,B,pc){if(key!=='main')return;
     const ey=M.units.find(u=>u.mid==='npc_yoimiya'&&u.side!=='P');if(ey){ey.name='宵宮 蒼一郎（呑まれた）';ey.atk=Math.max(1,ey.atk-3);ey.tr=Math.max(1,ey.tr-4);
@@ -5759,7 +5771,11 @@ SCENARIOS.push({
     const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveNear=1;u.arriveLine=typeof line==='function'?line(R):line;}
     const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:8;u.arriveY=L?L.y-1:2;u.arriveSub='境から現れた';u.arriveLine='カエリタイ……';});
     if(L&&R.lanternGuard){L.hp+=2;L.max+=2;}
-    if(R.weakFail)for(const u of M.units)if(u.mid==='kai_lily')u.cur+=3;},
+    if(R.weakFail)for(const u of M.units)if(u.mid==='kai_lily')u.cur+=3;
+    // 黒百合は奥（最後の灯籠の向こう側）に控え、取り巻きが川の向こうの橋のたもとで足止めする（2026-12-04 作者の案）
+    const lily=M.units.find(u=>u.mid==='kai_lily');if(lily&&L){const sp=freeNear(M,L.x,Math.max(0,L.y-1));if(sp){lily.x=sp[0];lily.y=sp[1];}}
+    const guards=M.units.filter(u=>u.alive&&lily&&u.side===lily.side&&u!==lily&&u.mid!=='kai_kage').sort((a,b)=>(String(a.mid).startsWith('npc_')?0:1)-(String(b.mid).startsWith('npc_')?0:1));
+    guards.forEach((u,i)=>{const P=EP5POST[i%EP5POST.length];const sp=freeNear(M,P[0],P[1]);if(!sp)return;u.x=sp[0];u.y=sp[1];u.post={x:sp[0],y:sp[1]};u.goal=0;});},
   result(R,o){const cx=[];if(o.win&&o.saved)cx.push('kuroyuri_saved');else if(o.win)cx.push('kuroyuri_gone');
     const yo=yoiState(R);return{cx,bond:o.saved?'黒百合――百合は、送り火の向こうへ行かなかった':o.win?'灯籠編は、終わった。送り火だけが、川を流れていった':yo==='taken'?'宵宮は、まだ境の向こうにいる':'境は、開いたままだ'};},
   histFlags(R,o){return{saved:!!o.saved,lanternBroken:!!o.lanternBroken};},
@@ -5770,7 +5786,7 @@ SCENARIOS.push({
       barks:{start:[['npc_suzu','白い影。十年前に帰れなかった人たちだよ。せめて、楽にしてあげよう']]},
       tips:{1:['npc_suzu','橋は一本だけ。渡ってくるところを、待ち構えて撃とう','record']}},
     main:{map:'kawara',size:17,weather:'storm',turns:9,boss:'kai_lily',lanternFail:1,
-      teams:{pc:'PC',cult:['kai_lily','cult_agent']},
+      teams:{pc:'PC',cult:['kai_lily','cult_agent','cult_m']},
       names:{pc:'あなたたち',cult:'黒百合'},
       zones:{pc:[.25,.6,.75,.78],cult:[.2,0,.8,.3],def:[0,0,1,1]},
       lantern:{at:[.5,.18],by:'cult',hp:7,hitLine:'あと少し。もうすぐ、会える',breakLine:'開いた。お父さん、お母さん……！'},
@@ -6261,7 +6277,7 @@ Object.assign(MEM,{
   kai_jokyaku:['乗客の影','客',[15,8,6,5,9,5,7],['claw'],['youki'],['legs'],3,3],
   kai_jokyaku_s:['乗客の影','客',[15,5,5,4,8,4,6],['claw'],['youki'],['legs'],3,3],
 });
-Object.assign(PORT,{npc_kusakabe:'images/npc_police.webp',tai_nanase:'images/npc_aizawa.webp',npc_saku:'images/npc_hattori.webp',npc_youth1:'images/youth1.webp',npc_youth2:'images/youth2.webp',
+Object.assign(PORT,{npc_kusakabe:'images/npc_police.webp',tai_nanase:'images/npc_aizawa.webp',npc_saku:'images/npc_hattori.webp',npc_youth1:'images/cm_youngman.webp',npc_youth2:'images/cm_student.webp',
   kai_ekiin:'images/yk_ekiin.webp',kai_kaiso:'images/yk_kaiso.webp',kai_jokyaku:'images/yk_kage.webp',kai_jokyaku_s:'images/yk_kage.webp'});
 Object.assign(FACE,{kai_ekiin:{cx:.45,cy:.12,s:.2},kai_kaiso:{cx:.5,cy:.2,s:.3}});
 Object.assign(ARMOR,{kai_ekiin:40,kai_jokyaku:8,kai_jokyaku_s:6});
@@ -6515,12 +6531,10 @@ SCENARIOS.push({
     if(yk&&na){yk.guard2=na.uid;na.guard2=yk.uid;}// 二人は、隣にいれば互いをかばう
     if(yk&&yk.mid==='npc_genzo'){yk.ap+=GZX.ap;yk.cur+=GZX.ap;yk.atk+=GZX.atk;yk.maxhp+=GZX.hp;yk.hp=yk.maxhp;}// 相棒として動く源三（「河童の源」の若いころの腕）
     if(key!=='main'){if(R.yg&&M.tips)M.tips=Object.assign({},M.tips,{1:['npc_genzo','提灯の後ろに、誰もおらん。灯だけが、歩いとる','guide']});return;}
-    M.units.filter(u=>u.mid==='kai_chochin').slice(4).forEach(u=>{u.alive=false;u.pending=1;u.arriveT=999;u.spare=1;});// 本性で灯しなおす分（控え）
+    {const lamps=M.units.filter(u=>u.mid==='kai_chochin'),on=R.ami?3:R.amiNg?5:4;lamps.slice(on).forEach(u=>{u.alive=false;u.pending=1;u.arriveT=999;u.spare=1;});}// 本性で灯しなおす分（控え）。網の噂で若い衆が1つ消しておく／気づかれて騒ぎになると1つ多く灯る
+    if(R.ami)R.amiAlly=1;
     if(yk&&pc&&R.bond>=BONDD.guard){yk.guardFor=pc.uid;yk.kg=BOND.startKg;}
     if(na&&pc&&(R.bond2||0)>=BONDD.guard){na.guardFor=pc.uid;na.kg=BOND.startKg;}
-    const gjSd=RW_SIDES[ids.indexOf('gj')],gj=M.units.filter(u=>u.side===gjSd);
-    if(R.ami)M.betray=gj.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'拳を提灯へ向けた',msg:'提灯を叩け！　女のことは、あとだ',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;R.amiAlly=1;}}));
-    else if(na)for(const u of gj)u.goalU=na.uid;
     // 大提灯が本性を現すと、消えた提灯を灯しなおす
     M.onPhase=(M,u)=>{if(u.mid!=='kai_ochochin')return;u.portMid='kai_ochochin2';u.name='大提灯（本性）';const g=M.guide&&byId(M,M.guide.uid);
       let n=0;for(const x of M.units){if(n>=GUIDEX.relight)break;if(x.mid!=='kai_chochin'||x.alive||!x.spare)continue;const sp=freeNear(M,(g||u).x,(g||u).y-1);if(!sp)break;
@@ -6529,7 +6543,7 @@ SCENARIOS.push({
   after(M,R,key){const g=M.units.find(u=>u.guided);if(!g)return;const{W,H}=M.map;
     const at=key==='main'?[8,12]:[6,9],sp=freeNear(M,at[0],at[1]);if(sp){g.x=sp[0];g.y=sp[1];}
     if(key==='main'){const b=M.units.find(u=>u.mid==='kai_ochochin'),bp=b&&freeNear(M,8,4);if(bp){b.x=bp[0];b.y=bp[1];}
-      if(R.amiNg)for(const u of M.units)if(String(u.mid).startsWith('gj_'))u.cur+=3;}
+}
     if(key==='main'&&R.room){M.guide.known=1;M.guide.slow=GUIDEX.slow;}},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.milk)cx.push('yukino_tatsu');if(R.hoOk&&R.hoOk.techo)cx.push('nanase_names');if(o.win)cx.push('tatsu_exit');else cx.push('tatsu_gone');
     const yn=R.yg?'源三':'雪乃',b1=R.bond>=BONDD.guard?`${yn}は、あなたの隣で戦った`:R.bond>=1?`${yn}は、少しだけ心を開いた`:`${yn}とは、まだ距離がある`,
@@ -6547,9 +6561,9 @@ SCENARIOS.push({
             2:['tai_nanase','足もとが見えていません。あの方、雪の中を素足です'],
             kg:['tai_nanase','覚悟が満ちています。切り札を、どうぞ']}},
     main:{map:'bochi',size:17,weather:'snow',turns:8,boss:'kai_ochochin',guide:'npc_tatsu',guideName:'辰',
-      teams:{pc:'PC',kai:['kai_ochochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin'],gj:['gj_waka1','gj_waka2','gj_waka3']},
-      names:{pc:'あなたと雪乃・七瀬',kai:'迎え提灯',gj:'網の若い衆'},
-      zones:{pc:[.25,.88,.75,1],kai:[.25,.5,.75,.72],gj:[.85,.35,1,.75],def:[0,0,1,1]},
+      teams:{pc:'PC',kai:['kai_ochochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin']},
+      names:{pc:'あなたと雪乃・七瀬',kai:'迎え提灯'},
+      zones:{pc:[.25,.88,.75,1],kai:[.25,.5,.75,.72],def:[0,0,1,1]},
       tips:{1:['tai_nanase','辰巳さんの足は、灯っている提灯の数だけ進みます。先に灯を'],
             kg:['npc_yukino','覚悟、溜まってる。使って']},
       lampOut:[['tai_nanase','一つ、消えました。辰巳さんの足が、少し遅くなっています']],
@@ -6710,9 +6724,9 @@ SCENARIOS.push({
       NR('墓地の反対側から、雪を踏む足音がいくつも近づいてきた。'),
       VO('網の若い衆','いたぞ。対策室の女だ。辰さんを返せ'),
       {if:R=>R.ami,then:[
-          {if:R=>!R.yg,then:[SL('yukino','angry','待って！　この人じゃない'),SL('yukino','closed','……たぶん'),VO('網の若い衆','ちっ。雪乃が言うなら、今夜だけは様子を見る'),NR('七瀬が、雪乃の背中を見た。雪乃は、振り返らなかった。')],
-            else:[SL('genzo',null,'待て。この娘さんじゃねえ。わしが保証する'),VO('網の若い衆','ちっ。源さんが言うなら、今夜だけは様子を見る'),NR('七瀬が、源三の背中を見た。源三は、振り返らなかった。')]}]},
-      {if:R=>R.amiNg,then:[VO('網の若い衆','網を嗅ぎまわってたのは、やっぱりあんたらか'),VO('網の若い衆','まとめて叩き出せ！')]},
+          {if:R=>!R.yg,then:[SL('yukino','angry','待って！　この人じゃない'),SL('yukino','closed','……たぶん'),VO('網の若い衆','ちっ。雪乃が言うなら、今夜だけは様子を見る'),VO('網の若い衆','裏手の提灯は、俺らが叩いとく'),NR('七瀬が、雪乃の背中を見た。雪乃は、振り返らなかった。')],
+            else:[SL('genzo',null,'待て。この娘さんじゃねえ。わしが保証する'),VO('網の若い衆','ちっ。源さんが言うなら、今夜だけは様子を見る'),VO('網の若い衆','裏手の提灯は、俺らが叩いとく'),NR('七瀬が、源三の背中を見た。源三は、振り返らなかった。')]}]},
+      {if:R=>R.amiNg,then:[VO('網の若い衆','網を嗅ぎまわってたのは、やっぱりあんたらか'),VO('網の若い衆','辰さんは、俺らで探す。邪魔すんな'),NR('若い衆が提灯の列へ殴りこんで、散っていった。灯がざわりと揺れて、ひとつ増えた。')]},
       SL('nanase',null,'下がってください。わたしが狙いなら、それで構いません'),
       YS('exasp','構うよ。辰っつぁん取り返すのが先','構う。年寄りの前で、若いのが身を投げるのは見とうない'),
       {battle:'main',next:'end'}],
@@ -6773,7 +6787,7 @@ SCENARIOS.push({
    七瀬の離れ方：七瀬との絆が1以下で七瀬②を開けていないと、本戦3ターン目に主人公の記憶を消して提灯の輪へ歩く（M.walk）。
    開けた手がかりの効き目が消える。輪にたどり着く前に、こちらの駒が隣に立てば止まる。失敗＝七瀬は回収班に連れていかれる（第3話以降、七瀬のいない世界）。 */
 // 回収班（名前のない係）・ラウフ・銀は、第2〜4話で使う
-Object.assign(CAST,{lauf:{n:'ラウフ',img:f=>`images/lauf_${f||'n'}.webp`},gin:{n:'銀',img:()=>'images/npc_gin.webp'},ks:{n:'回収班',img:()=>'images/taiin3.webp'}});
+Object.assign(CAST,{lauf:{n:'ラウフ',img:f=>`images/lauf_${f||'n'}.webp`},gin:{n:'銀',img:()=>'images/cm_gin.webp'},ks:{n:'回収班',img:()=>'images/cm_suit.webp'}});
 Object.assign(TRIG,{hoshi:Object.assign({},TRIG.wind,{n:'星の光'})});
 Object.assign(MEM,{
   ks_lead:['回収班の班長','班',[14,8,7,7,6,6,8],['ar_ast'],['shield'],[],3,3],
@@ -6787,9 +6801,9 @@ Object.assign(MEM,{
   npc_gin:['銀','銀',[14,12,9,7,7,6,8],['tekko'],['shield'],[],3,3],
   npc_rojin:['網の老人','老',[14,4,3,4,4,4,4],['tekko'],[],[],3,3],
 });
-Object.assign(PORT,{ks_lead:'images/taiin3.webp',ks_in1:'images/taiin1.webp',ks_in2:'images/taiin2.webp',yc_suri:'images/youth2.webp',yc_bou1:'images/youth1.webp',yc_bou2:'images/npc_shiraishi.webp',
-  kou_lauf:'images/lauf_n.webp',kai_decarabia:'images/yk_decarabia.webp',npc_gin:'images/npc_gin.webp',npc_gin2:'images/npc_gin.webp',npc_rojin:oldmanSvg('#5a6070')});
-Object.assign(FACE,{kai_decarabia:{cx:.5,cy:.45,s:.5},npc_gin:{cx:.53,cy:.1,s:.16},npc_gin2:{cx:.53,cy:.1,s:.16},npc_rojin:{cx:.48,cy:.21,s:.3},kou_lauf:{cx:.5,cy:.13,s:.15}});
+Object.assign(PORT,{ks_lead:'images/cm_suit.webp',ks_in1:'images/cm_sunglass.webp',ks_in2:'images/cm_sunglass.webp',yc_suri:'images/cm_noumen.webp',yc_bou1:'images/cm_bandit.webp',yc_bou2:'images/cm_hitman.webp',
+  kou_lauf:'images/lauf_n.webp',kai_decarabia:'images/yk_decarabia.webp',npc_gin:'images/cm_gin.webp',npc_gin2:'images/cm_gin.webp',npc_rojin:oldmanSvg('#5a6070')});
+Object.assign(FACE,{kai_decarabia:{cx:.5,cy:.45,s:.5},npc_rojin:{cx:.48,cy:.21,s:.3},kou_lauf:{cx:.5,cy:.13,s:.15}});
 Object.assign(ARMOR,{kai_decarabia:30});
 Object.assign(KAI_KEI,{kai_decarabia:'ma'});
 const BOND22={leave:1};
@@ -7028,7 +7042,7 @@ SCENARIOS.push({
   party:{PC:['npc_yukino','tai_nanase']},
   weakMids:['kai_decarabia','kou_lauf'],
   preTeams(R,key,T){if(!T.pc)return;if(R.yg)T.pc.m=T.pc.m.map(m=>m==='npc_yukino'?'npc_genzo':m);if(R.nt)T.pc.m=T.pc.m.filter(m=>m!=='tai_nanase');
-    if(R.nt&&T.yc&&key==='main'){const i=T.yc.m.indexOf('yc_bou1');if(i>=0)T.yc.m.splice(i,1);}},// 二人で行く世界は、用心棒を一人減らして釣り合いを取る
+},
   setup(M,R,key,ids,B,pc){
     const yk=M.units.find(u=>u.mid==='npc_yukino'||u.mid==='npc_genzo'),na=M.units.find(u=>u.mid==='tai_nanase');
     if(yk&&na){yk.guard2=na.uid;na.guard2=yk.uid;}
@@ -7040,7 +7054,7 @@ SCENARIOS.push({
     const leave=!!(yk&&yk.mid==='npc_yukino'&&!R.yconf&&R.bond<=BOND23.leave);
     M.onTurnStart=M=>{if(leave&&M.turn===3&&yk.alive&&yk.side==='P'){leaveBattle(M,yk,'雪の壁で道をふさいで、去った','ごめん。出口、わたし、行かなきゃ');R.yukiLeft=1;snowWall(M,8);}};
     M.onPhase=(M,u)=>{if(u.mid==='kai_decarabia')u.name='デカラビア（本性）';};},
-  after(M,R,key){if(key!=='main')return;if(R.meiboNg)for(const u of M.units)if(String(u.mid).startsWith('yc_'))u.cur+=3;
+  after(M,R,key){if(key!=='main')return;if(R.meiboNg)for(const u of M.units)if(u.side!=='P'&&(u.mid==='kou_lauf'||u.mid==='kai_decarabia'))u.cur+=3;
     const L=M.units.find(u=>u.mid==='kou_lauf'),lp=L&&freeNear(M,8,11);if(lp){L.x=lp[0];L.y=lp[1];}
     const D=M.units.find(u=>u.mid==='kai_decarabia'),dp=D&&freeNear(M,8,8);if(dp){D.x=dp[0];D.y=dp[1];}},
   result(R,o){const cx=[];if(R.yconf)cx.push('yukino_deguchi');if(o.win)cx.push('gin_book');cx.push('lauf_met');if(R.meibo)cx.push('lauf_meibo');
@@ -7055,9 +7069,9 @@ SCENARIOS.push({
       barks:{start:[['npc_yukino','足もと、凍らせる。滑って転べばいい'],['npc_genzo','足もとを杖で払う。転べばいい'],['tai_nanase','あの手帳には、四百十二人分の名前があります']]},
       tips:{1:['npc_yukino','屋台の陰、こっちの近道','run'],kg:['npc_yukino','覚悟、溜まってる。使って']}},
     main:{map:'bochi',size:17,weather:'snow',turns:8,boss:'kai_decarabia',runner:'kou_lauf',runStep:2,goal:'目標：帳面を持って逃げるラウフを、上の端へ逃げきる前に止める',
-      teams:{pc:'PC',kou:['kou_lauf','kai_decarabia'],yc:['yc_bou1','yc_bou2','yc_bou1']},
-      names:{pc:'あなたと雪乃・七瀬',kou:'ラウフと星の使い魔',yc:'夜市の用心棒'},
-      zones:{pc:[.25,.88,.75,1],kou:[.35,.5,.65,.65],yc:[.85,.3,1,.75],def:[0,0,1,1]},
+      teams:{pc:'PC',kou:['kou_lauf','kai_decarabia']},
+      names:{pc:'あなたと雪乃・七瀬',kou:'ラウフと星の使い魔'},
+      zones:{pc:[.25,.88,.75,1],kou:[.35,.5,.65,.65],def:[0,0,1,1]},
       cover:{'npc_yukino>tai_nanase':'おかめの面、汚したら許さないから','npc_genzo>tai_nanase':'おかめの面を汚させるか','tai_nanase>npc_yukino':'業務の範囲内です。たぶん','tai_nanase>npc_genzo':'業務の範囲内です。たぶん'},
       tips:{1:['npc_yukino','あの子、上の端へ逃げる。先回りして','run'],kg:['npc_yukino','覚悟、溜まってる。使って']},
       barks:{start:[['kou_lauf','鬼ごっこだね。ぼく、鬼ごっこ得意なんだ'],['npc_yukino','足もとから、凍らせる'],['npc_genzo','年寄りの足でも、子どもには負けん']],
@@ -8261,7 +8275,7 @@ HOS.dg1=[
     ok:[NR('牛乳箱の鍵で開けた家は、きちんと片づいていた。箪笥の上に、古い地図の切れ端。寺町の裏山に、鉛筆で丸がついている。'),SL('nanase',null,'丸の横に、何か。『源さんの』……その先は、消しゴムで消してあります'),YG([SL('yukino','n','仏壇の写真。若いころの辰っつぁんだ。隣の人、源さんに似てる'),SL('yukino','closed','もう一人は、顔が白く飛んでて、分かんないや')]),
       {set:R=>{R.room=1;codexUnlock(['tatsu_photo']);}}],
     ng:[NR('家の中は暗く、冷えきっていた。卓袱台の湯呑みのほかに、目につくものはない。'),YG([SL('yukino','down','湯呑み、伏せてある。帰ってくるつもりだったんだ')])]},
-  {id:'ami',n:'網の噂',who:'genzo',stat:'jin',modF:R=>R.hoOk&&R.hoOk.techo?20:0,risk:'網の若い衆に気づかれ、本戦ではじめから殺気立つ',hint:'網の顔なじみに話を聞く。若い衆が七瀬への誤解を解き、本戦で手を貸す',
+  {id:'ami',n:'網の噂',who:'genzo',stat:'jin',modF:R=>R.hoOk&&R.hoOk.techo?20:0,risk:'網の若い衆に気づかれて騒ぎになり、本戦で提灯が一つ多く灯っている',hint:'網の顔なじみに話を聞く。若い衆が七瀬への誤解を解き、墓地の裏手の提灯を一つ消しておいてくれる',
     ok:[NR('寺町の角の立ち飲み屋で、網の顔なじみをつかまえた。'),
       VO('網の顔なじみ','消えた三人な。みんな、消える前の晩に、同じことを言っとった'),VO('網の顔なじみ','『灯りが、迎えに来る』。待っとる人が、向こうで手を振っとるんだと'),VO('網の顔なじみ','誰を待っとるのかは、三人とも言わなかったそうだ'),VO('網の顔なじみ','若い衆には、対策室の女の仕業じゃねえ、と伝えとく。聞くかどうかは知らんがな'),
       {set:R=>{R.ami=1;}}],
@@ -8405,7 +8419,7 @@ HOS.dg3=[
       {set:R=>{R.weakKnown=1;}},
       {say:R=>`星の使い魔の光は、${R.weak.label}に弱い。${R.weak.label}で攻めれば、鎧は崩れやすいはずだ。`}],
     ng:[NR('金色の欠片は、拾い上げる前に、雪に溶けるように消えた。')]},
-  {id:'meibo',n:'担保の名簿',who:'lauf',stat:'mob',risk:'用心棒に気づかれ、本戦ではじめから動きが速い',hint:'競りの帳場に残った、落札の控えを見る。出口が開く晩と、送られる人が分かる（第4話で有利）',
+  {id:'meibo',n:'担保の名簿',who:'lauf',stat:'mob',risk:'用心棒からラウフに伝わり、本戦でラウフたちがはじめから動きが速い',hint:'競りの帳場に残った、落札の控えを見る。出口が開く晩と、送られる人が分かる（第4話で有利）',
     ok:[NR('競りの帳場の机に、少年が差し出した「担保の名簿」の写しが残っていた。'),
       YG([SL('yukino','surp','辰っつぁんの名前。消えた二人も。……日付、全部同じ'),SL('yukino','closed','年が明けて、最初の満月の晩')],
         [SL('genzo',null,'辰っつぁんの名前。消えた二人も。日付は、どれも年明けの最初の満月だ')]),
@@ -8740,7 +8754,7 @@ SCENARIOS.push({
 
 
 // ---- 第3章 第2話「満ち潮の契約」 ----
-Object.assign(CAST,{kaeri:{n:'帰り人',img:()=>'images/youth1.webp'}});
+Object.assign(CAST,{kaeri:{n:'帰り人',img:()=>'images/cm_youngman2.webp'}});
 Object.assign(MEM,{
   npc_lis:['リスター','リ',[15,12,11,9,8,7,9],['kogetsu'],['shield'],['ukedachi'],3,3],
   kou_ann:['アネット（親玉）','ア',[15,22,9,7,10,6,9],['hidama'],['shield'],[],3,3],
@@ -8752,9 +8766,9 @@ Object.assign(MEM,{
   tw_b:['町の人','町',[12,4,3,5,4,4,4],['tekko'],[],[],3,3],
   tw_c:['町の人','町',[12,4,3,5,4,4,4],['tekko'],[],[],3,3],
 });
-Object.assign(PORT,{npc_lis:'images/lis_n.webp',kou_ann:'images/ann_n.webp',yk_astaroth:'images/yk_astaroth.webp',kai_kaeri:'images/youth1.webp',kai_kaeri_g:'images/youth2.webp',
-  tw_okami:oldmanSvg('#7a4f5a'),tw_sengu:oldmanSvg('#4f5f7a'),tw_a:oldmanSvg('#5a6a5a'),tw_b:oldmanSvg('#6b5a4a'),tw_c:oldmanSvg('#5a5a6b')});
-Object.assign(FACE,{npc_lis:{cx:.5,cy:.09,s:.13},kou_ann:{cx:.5,cy:.1,s:.13},tw_okami:{cx:.48,cy:.21,s:.3},tw_sengu:{cx:.48,cy:.21,s:.3},tw_a:{cx:.48,cy:.21,s:.3},tw_b:{cx:.48,cy:.21,s:.3},tw_c:{cx:.48,cy:.21,s:.3}});
+Object.assign(PORT,{npc_lis:'images/lis_n.webp',kou_ann:'images/ann_n.webp',yk_astaroth:'images/yk_astaroth.webp',kai_kaeri:'images/cm_youngman2.webp',kai_kaeri_g:'images/cm_sunburned.webp',
+  tw_okami:'images/cm_mother.webp',tw_sengu:'images/cm_elder_robe.webp',tw_a:'images/cm_man.webp',tw_b:'images/cm_villager.webp',tw_c:'images/cm_elder_cape.webp'});
+Object.assign(FACE,{npc_lis:{cx:.5,cy:.09,s:.13},kou_ann:{cx:.5,cy:.1,s:.13},});
 Object.assign(ARMOR,{kai_kaeri:6,kai_kaeri_g:6});
 Object.assign(KAI_KEI,{kai_kaeri:'uwasa',kai_kaeri_g:'uwasa'});
 const KAERIM={kai_kaeri:1};// 町の人と結ばれる帰り人（護衛は結ばれない）
@@ -8973,7 +8987,7 @@ Object.assign(MEM,{
   kai_musuko:['帰ってきた息子','息',[14,8,7,6,8,5,6],['claw'],['youki'],[],3,3],
   npc_ryoshi:['老漁師','老',[12,4,3,5,4,4,4],['tekko'],[],[],3,3],
 });
-Object.assign(PORT,{kai_tsuna:tsunaSvg(),kai_kane:kaneSvg(),kai_onibi:onibiSvg(),kai_musuko:'images/youth1.webp',npc_ryoshi:'images/npc_ryoshi.webp',bri_bif:'images/yk_bifrons.webp'});
+Object.assign(PORT,{kai_tsuna:tsunaSvg(),kai_kane:kaneSvg(),kai_onibi:onibiSvg(),kai_musuko:'images/cm_youngman.webp',npc_ryoshi:'images/npc_ryoshi.webp',bri_bif:'images/yk_bifrons.webp'});
 Object.assign(FACE,{kai_tsuna:{cx:.5,cy:.5,s:.6},kai_onibi:{cx:.5,cy:.55,s:.6},npc_ryoshi:{cx:.5,cy:.1,s:.14}});
 Object.assign(ARMOR,{kai_onibi:9,kai_musuko:6});
 const BIFX={atk:4};// 乗っ取られたブリジットは、本気では殴れない（攻撃-4）
