@@ -97,6 +97,10 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 7px 5px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:12px;cursor:pointer;min-width:46px}
 .chip[aria-pressed="true"]{border-color:var(--own);background:#2a1d18}
+.ptab{display:grid;grid-template-columns:1fr 1fr;margin:6px 0}.ptab button{display:flex;flex-direction:column;align-items:center;padding:6px 4px;font-size:15px}.ptab small{font-size:11px;color:var(--muted)}.ptab button[aria-pressed="true"] small{color:inherit}
+#uCard[data-pt="see"] .pt-do,#uCard[data-pt="do"] .pt-see{display:none}.pthint{margin:2px 0 4px}
+/* スマホ：盤面（と行動開始）を上に留め、下のカードだけが流れる。盤面は画面の半分ほどまで（はみ出す分は盤面の中でスクロール） */
+@media (max-width:700px){#scr-battle .bstick{position:sticky;top:0;z-index:8;background:var(--ink);padding-bottom:4px;box-shadow:0 6px 10px -6px rgba(0,0,0,.8)}#scr-battle .board{max-height:min(54vh,470px)}}
 .udone{width:100%;margin:6px 0 2px;min-height:44px;font-size:16px}
 .chip.done{border-color:var(--own);box-shadow:inset 0 0 0 1px var(--own)}.chip.done .lb::before{content:"✓";color:var(--own);margin-right:2px}
 .chip.set .lb::after{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--warn);margin-left:3px;vertical-align:2px}
@@ -445,8 +449,10 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <div class="hud-r"><span id="hNeed">2体差で勝利</span><b class="num" id="hTimer">150</b><span id="hTimerL">残り秒</span></div>
   </div>
   <div class="matchup"><span class="o" id="tP"></span><span class="e" id="tE"></span></div>
+  <div class="bstick">
   <div class="row topgo" id="topGo" hidden><button type="button" class="btn sm" id="tFc">予測を再生</button><button type="button" class="btn sm pri grow" id="tGo">行動開始</button></div>
   <div class="board" id="board"><canvas id="cv" aria-label="戦闘マップ"></canvas></div>
+  </div>
   <div id="planPanel" class="scr">
     <div class="chips" id="chips"></div>
     <div class="card" id="uCard"></div>
@@ -3133,10 +3139,12 @@ function renderChips(){
   const sel=document.querySelector('#chips .chip[aria-pressed="true"]'),box=$('#chips');
   if(sel&&(sel.offsetLeft<box.scrollLeft||sel.offsetLeft+sel.offsetWidth>box.scrollLeft+box.clientWidth))box.scrollLeft=sel.offsetLeft-box.clientWidth/2+sel.offsetWidth/2;
 }
-function selectUnit(uid){const M=G.M;if(ui.sel!==uid){ui.msg=null;ui.mode=null;ui.faceSd='B';}ui.sel=uid;const u=byId(M,uid);ui.dj=u?dijkstra(M,u):null;renderChips();renderCard();draw();if(u)boardFocus(u);}
+function selectUnit(uid){const M=G.M;if(ui.sel!==uid){ui.msg=null;ui.mode=null;ui.faceSd='B';ui.ptab='see';}ui.sel=uid;const u=byId(M,uid);ui.dj=u?dijkstra(M,u):null;renderChips();renderCard();draw();if(u)boardFocus(u);}
 // マップが画面より広いときは、選んだ隊員が見える位置まで横にスクロールする
-function boardFocus(u){const b=$('#board');if(!b||b.scrollWidth<=b.clientWidth+2)return;const cs=ui.cs,px=u.x*cs+cs/2+6,l=b.scrollLeft,w=b.clientWidth;
-  if(px<l+cs*2||px>l+w-cs*2)b.scrollTo({left:Math.max(0,px-w/2),behavior:'smooth'});}
+function boardFocus(u){const b=$('#board');if(!b)return;const cs=ui.cs,px=u.x*cs+cs/2+6,py=u.y*cs+cs/2+6,l=b.scrollLeft,w=b.clientWidth,t=b.scrollTop,h=b.clientHeight,o={behavior:'smooth'};
+  if(b.scrollWidth>w+2&&(px<l+cs*2||px>l+w-cs*2))o.left=Math.max(0,px-w/2);
+  if(b.scrollHeight>h+2&&(py<t+cs*2||py>t+h-cs*2))o.top=Math.max(0,py-h/2);
+  if(o.left!=null||o.top!=null)b.scrollTo(o);}
 // スキル（トリガー）の効果の説明：作ったキャラのスキル表 → 武器・技の説明 の順に探す
 const SKBYTRIG={};for(const k in SKILL)if(SKILL[k].trig&&!SKBYTRIG[SKILL[k].trig])SKBYTRIG[SKILL[k].trig]=SKILL[k];
 function trigDesc(u,t){if(!t)return'';if(t==='shokan')return`${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回`;
@@ -3177,7 +3185,7 @@ function renderCard(){
   {const iu=ui.inspect&&byId(M,ui.inspect);if(iu&&iu.alive){el.innerHTML=renderInspect(M,iu);$('#insBack').onclick=()=>{ui.inspect=null;renderChips();renderCard();};return;}ui.inspect=null;}
   const u=ui.sel&&byId(M,ui.sel);
   if(!u||!u.alive){el.innerHTML='<p class="hint">マップ上の味方（朱）をタップして指示を出します。</p>';return;}
-  const cost=pathCost(M,u),pAP=planAP(u),left=pAP-cost;
+  const cost=pathCost(M,u),pAP=planAP(u),left=pAP-cost,pt=ui.ptab||'see';
   const mC=sideChoices(u,'M'),sC=sideChoices(u,'S');
   const chip=(slot,t)=>`<button type="button" class="tchip" data-slot="${slot}" data-t="${t}" aria-pressed="${u[slot]===t||(!u[slot]&&t==='')}">${t?(REFN[t]||TRIG[t].n)+(u.uses&&u.uses[t]!=null?`<small>残り${u.uses[t]}${useUnit(t)}</small>`:''):'使わない'}</button>`;
   const W=TRIG[u.slots.M[0]];
@@ -3208,9 +3216,12 @@ function renderCard(){
   <div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge${u.help?' help':''}">${lbl(u)}</span><b>${u.name}</b><span class="src">${u.mid.startsWith('c_')?'あなた':u.familiar?(u.famKind||'式神'):'相棒'}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
   <div class="apline">行動力 <b>${pAP}</b>${pAP!==u.ap?` <span class="${pAP<u.ap?'neg':'pos'}">（${[u.reloading?'装填-'+AMX.reload:'',u.leadNow?'重圧-'+u.leadNow:'',apBonus(u)?(REFN[u.sub]||TRIG[u.sub].n)+'+'+apBonus(u):'',M.turn===1&&u.firstAp?'張り込み+'+u.firstAp:''].filter(Boolean).join('・')||'ふだんは'+u.ap}）</span>`:''} ｜ 移動 <b>${cost}</b> ｜ 残り <b class="${left<2?'neg':''}">${left}</b>${left<0?' <span class="neg">足りない：途中で止まる</span>':''}${u.chase?` ｜ 追跡 <b>${(()=>{const e=byId(M,u.chase);return e&&ui.vis&&ui.vis.vis.has(e.uid)?lbl(e):'気配だけの相手';})()}</b>`:''}</div>
   ${ui.msg?`<p class="mode warn" role="status">${ui.msg}</p>`:''}
+  ${M.pve?`<div class="seg ptab" role="group" aria-label="カードの中身"><button type="button" data-pt="see" aria-pressed="${pt==='see'}">見る<small>動かす・予測</small></button><button type="button" data-pt="do" aria-pressed="${pt==='do'}">決める<small>向き・スキル・切り札</small></button></div>`:''}
+  <div class="pt pt-see">${M.pve?'<p class="note pthint">マップで行き先をタップ。予測と吹き出しを見て、よければ「決める」へ。</p>':''}
   <div class="cardtop">
       ${M.pve?(()=>{try{return fcCard(M,u);}catch(er){console.error(er);return'';}})():''}
-  </div>
+  </div></div>
+  <div class="pt pt-do">
   <div class="uctl">
     <div class="pad" role="group" aria-label="向き">${[null,0,null,6,-1,2,null,4,null].map(f=>f===null?'<span></span>':f<0?`<button type="button" class="mid" data-f="chase" aria-pressed="${!!u.chase}" title="見えている相手を追いかける（追跡移動）">追跡</button>`:(()=>{const fs=ui.faceSd||'B',mine=fs==='S'?u.f2:u.f,oth=fs==='S'?u.f:u.f2;return `<button type="button" data-f="${f}" class="${u.f2!==u.f&&oth===f?'alt':''}" aria-pressed="${!u.chase&&mine===f}" aria-label="向き${ARW[f]}">${ARW[f]}</button>`;})()).join('')}</div>
     <div class="ubtns">
@@ -3223,8 +3234,9 @@ function renderCard(){
   <div class="tsel"><span>動き方</span><div class="tchips"><button type="button" class="tchip" id="uMv" aria-pressed="${!!u.mvFirst}">移動を優先<small>${u.mvFirst?'着くまで撃たない（引く・回りこむ）':'押すと、着くまで撃たない'}</small></button></div></div>
   ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)!==100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
+  </div>
   <button type="button" class="btn ${ui.done&&ui.done[u.uid]?'':'pri'} udone" id="uDone">${ui.done&&ui.done[u.uid]?'✓ 決定ずみ（押すと決め直す）':'行動決定'}</button>
-  <details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
+  <div class="pt pt-do"><details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
   <p class="note">${M.pve?`構えは、移動したあとの行動力の残りで決まる：${STK.wait}以上＝待ち構え（命中+10・前と横からの攻撃を減らす）／${STK.run}以下＝無防備（当たりやすく・守り半分）`:{atk:'攻め：命中+10・威力1.15倍。守りは半分',grd:'受け：前と横からの攻撃を減らす（行動力1）',eva:'避け：当たりにくい（命中-15）が、自分の攻撃も命中-10'}[u.stance||'grd']}${sC.length?'　技は1戦闘に使えるターン数が決まっている（攻撃のスキルは、選んだターンなら何度でも撃てる）':''}</p>
@@ -3233,7 +3245,9 @@ function renderCard(){
       <p class="stats">攻${u.atk} 防${u.def} 回${u.eva+u.evaB} 援${u.sup} 技${u.tec} 霊力${u.tr}<br>${profs.map(p=>`${p.n}：射程${p.r} 威力${Math.round(p.pw*DMG)} 消費${pCost(u,p)}`).join('<br>')}</p>
       ${passive.length?`<p class="note">${passive.join('<br>')}</p>`:''}
       <details class="skd"><summary>持っているもの（武器・スキル）</summary>${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</details>
-  </details>`;
+  </details></div>`;
+  el.dataset.pt=M.pve?pt:'all';
+  for(const b of el.querySelectorAll('.ptab button'))b.onclick=()=>{ui.ptab=b.dataset.pt;sfx('ui');renderCard();};
   for(const b of el.querySelectorAll('.tchip'))b.onclick=()=>{
     const slot=b.dataset.slot,t=b.dataset.t||null,oth=slot==='main'?'sub':'main';
     if(t&&u[oth]&&TRIG[t].k==='snipe'&&TRIG[u[oth]].k==='snipe'){ui.msg='狙撃銃の2丁持ちはできません';renderCard();return;}
@@ -3851,7 +3865,7 @@ function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay)return;cons
   const res=(e,mine)=>e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':null;
   // ほかの味方が受けるダメージ（小さな札）
   for(const u of M.units){if(u.side!=='P'||!u.alive||(sel&&u.uid===sel.uid))continue;const E=F.end[u.uid];if(!E)continue;const lost=F.hp0[u.uid]-E.hp;if(lost<=0&&E.alive)continue;
-    bub(ctr(E.x),ctr(E.y),[E.alive?`-${lost}`:'倒れる'],'e');}
+    bub(ctr(E.x),ctr(E.y),[E.alive?`-${Math.round(lost*10)/10}`:'倒れる'],'e');}
   if(!sel)return;
   const grp=new Map();
   for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==sel.uid&&e.e!==sel.uid))continue;const key=e.a+'>'+e.e;const g=grp.get(key)||{e,n:0,d:0,hit:0};g.n++;if(e.d>0){g.d+=e.d;g.hit++;}grp.set(key,g);}
@@ -3859,9 +3873,9 @@ function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay)return;cons
   const inc=[];let incT=null,incD=0,k=0;
   for(const g of grp.values()){const e=g.e,mine=e.a===sel.uid,T=at(e.e,e.tk);if(!T)continue;
     const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`,tail=g.n>1?`（${g.hit}/${g.n}回）`:'';
-    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e);bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${g.d}ダメ`+tail:(res(e,1)||'―')],'o');}
-    else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+g.d+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
-  if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${incD}`,...inc.slice(0,BUBX.max)],'e');}
+    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e);bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${Math.round(g.d*10)/10}ダメ`+tail:(res(e,1)||'―')],'o');}
+    else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+Math.round(g.d*10)/10+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
+  if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${Math.round(incD*10)/10}`,...inc.slice(0,BUBX.max)],'e');}
   if(!grp.size&&M.phase==='plan'){for(const h of hitPreview(M,sel).slice(0,BUBX.max)){const d=destOf(h.e);bub(ctr(d[0]),ctr(d[1]),[`${lbl(h.e)} 命中${h.hit}%`,`威力${h.pw}${h.cv?'(半)':''}`],'p');}}
 }
 // 予測を再生：全員の動きを、半透明の駒で速回し
