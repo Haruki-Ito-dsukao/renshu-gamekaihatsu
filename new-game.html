@@ -97,6 +97,8 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 7px 5px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;font-size:12px;cursor:pointer;min-width:46px}
 .chip[aria-pressed="true"]{border-color:var(--own);background:#2a1d18}
+.udone{width:100%;margin:6px 0 2px;min-height:44px;font-size:16px}
+.chip.done{border-color:var(--own);box-shadow:inset 0 0 0 1px var(--own)}.chip.done .lb::before{content:"✓";color:var(--own);margin-right:2px}
 .chip.set .lb::after{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--warn);margin-left:3px;vertical-align:2px}
 .chip .hpb{width:34px;height:3px;background:#0b111a;border-radius:2px;overflow:hidden}
 .chip .hpb i{display:block;height:100%;background:var(--own)}
@@ -300,6 +302,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .hopc{text-align:right;font-size:12px;color:var(--muted)}.hopc b{display:block;font-size:20px;color:var(--warn)}
 .horisk{font-size:12px;color:var(--bad)}
 .hook{color:var(--good);font-size:12px}.hong{color:var(--muted);font-size:12px}
+.hong small{display:block;color:var(--warn);font-size:11px;line-height:1.3;text-align:center;margin-top:2px}.hocard.again{border-color:var(--warn);border-style:dashed}
 .tchip.skX small{color:#ff9a7a}.tchip.skA small{color:#9fd8ff}
 .mkp small{display:block}
 .rankrow{gap:8px;align-items:center;margin-top:6px}
@@ -314,6 +317,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .rules ul{padding-left:1.2em;margin:4px 0}
 .gloss dl{margin:0 0 6px}
 .gloss dt{font-weight:700;margin-top:6px}
+.gloss dd ul,.tutl{margin:2px 0 0;padding-left:1.2em}.gloss dd li{margin:1px 0}.tutl{display:flex;flex-direction:column;gap:6px;line-height:1.7}
+.gloss .gsec{border-top:1px solid var(--line);padding:4px 0}.gloss .gsec summary{cursor:pointer;margin:4px 0}
 .gloss dd{margin:2px 0 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}
 .archead{margin:14px 2px 6px;display:flex;flex-direction:column;gap:2px}
 .arcbox{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin:8px 0;overflow:hidden}
@@ -391,7 +396,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
       <li><b>名簿</b>：名前・立ち絵・所属・能力・武器・スキル・切り札を決める。経験点がたまったら、昇格する（能力点がもらえ、能力を上げられる）・スキルを覚える・背景を取る。</li>
       <li><b>会話</b>：画面をタップして読み進める。ときどき出る選択肢で、相手への態度を選ぶ（相棒との絆が変わる）。</li>
       <li><b>調査</b>：決まった回数だけ、調べたい手がかりを選ぶ。成功率は能力で決まる。</li>
-      <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・スキルを決め、「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
+      <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・スキルを決めて「行動決定」。全員決めたら「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
     </ul>
     <p class="note"><b>戦闘で倒れて、味方が誰も残っていないと、キャラはロスト</b>（二度と使えない）。</p>
     <div class="gloss"></div>
@@ -3084,7 +3089,7 @@ function enterPlan(){
   const M=G.M;M.phase='plan';ui.anim=null;
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
   if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
-  ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};
+  ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};ui.done={};
   if(M.pve){for(const u of M.units)if(u.side==='P'&&u.alive&&(u.guided||u.walker))aiPlan(M,'P',2,u.uid);// 導かれる人の道すじを先に決める（提灯はその先へ付き従う）
     for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);}
   $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;
@@ -3120,7 +3125,7 @@ function renderBattle(){if(G.M.phase==='replay'){sizeCanvas();rpHud();draw();ret
 function renderChips(){
   const M=G.M;const us=M.units.filter(ctl);
   $('#chips').innerHTML=us.map(u=>{const c=pathCost(M,u);const set=u.path.length||ui.touched[u.uid];
-    return `<button type="button" class="chip${set?' set':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${planAP(u)-c}</span></button>`;}).join('')+
+    return `<button type="button" class="chip${ui.done&&ui.done[u.uid]?' done':set?' set':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${planAP(u)-c}</span></button>`;}).join('')+
     M.units.filter(u=>u.side==='P'&&u.alive&&(u.ward||u.aiAlly)).map(u=>`<button type="button" class="chip ${u.ward?'ward':'ally'}" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" title="${u.ward?'守る相手（動かせない）':'CPUが動かす味方'}"><span class="lb">${u.ward?'守':'味'}${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.hp}</span></button>`).join('')+
     `<span class="chipsep">敵</span>`+M.units.filter(u=>u.alive&&u.side!=='P').map(u=>`<button type="button" class="chip foe" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" style="border-color:${shex(u.side)}" title="${u.name}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%;background:${shex(u.side)}"></i></span><span class="ap">${u.hp}</span></button>`).join('');
   for(const b of document.querySelectorAll('#chips .chip[data-u]'))b.onclick=()=>{ui.inspect=null;selectUnit(b.dataset.u);};
@@ -3218,6 +3223,7 @@ function renderCard(){
   <div class="tsel"><span>動き方</span><div class="tchips"><button type="button" class="tchip" id="uMv" aria-pressed="${!!u.mvFirst}">移動を優先<small>${u.mvFirst?'着くまで撃たない（引く・回りこむ）':'押すと、着くまで撃たない'}</small></button></div></div>
   ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)!==100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
+  <button type="button" class="btn ${ui.done&&ui.done[u.uid]?'':'pri'} udone" id="uDone">${ui.done&&ui.done[u.uid]?'✓ 決定ずみ（押すと決め直す）':'行動決定'}</button>
   <details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
@@ -3257,6 +3263,9 @@ function renderCard(){
   if($('#uPoint'))$('#uPoint').onclick=()=>{if(u.point){u.point=null;ui.mode=null;}else if(ui.mode==='point')ui.mode=null;else{ui.mode='point';ui.msg='撃ちたいマスをマップでタップ（敵がそのマスに入ったときに撃つ）';}ui.touched[u.uid]=1;renderCard();draw();};
   if($('#uEsc'))$('#uEsc').onclick=()=>{if(u.escort){u.escort=null;ui.mode=null;}else if(ui.mode==='escort')ui.mode=null;else{ui.mode='escort';ui.msg='守る味方をマップでタップ';}ui.touched[u.uid]=1;renderCard();draw();};
   if($('#fcPlay'))$('#fcPlay').onclick=playForecast;
+  $('#uDone').onclick=()=>{ui.done=ui.done||{};if(ui.done[u.uid]){delete ui.done[u.uid];sfx('ui');renderCard();renderChips();return;}
+    ui.done[u.uid]=1;ui.touched[u.uid]=1;sfx('ui');const nx=M.units.find(x=>ctl(x)&&!ui.done[x.uid]);
+    if(nx)selectUnit(nx.uid);else{ui.msg='全員の行動が決まりました。「行動開始」を押してください';renderCard();renderChips();draw();}};
   $('#uAuto').onclick=()=>{aiPlan(M,'P',2,u.uid);ui.touched[u.uid]=1;ui.dj=dijkstra(M,u);renderCard();renderChips();draw();};
 }
 const destOf=u=>u.path.length?u.path[u.path.length-1]:[u.x,u.y];
@@ -3292,6 +3301,12 @@ function onBoardTap(ev){
   const f=dirTo(x-sel.x,y-sel.y);if(f!==null){if(sel.f===sel.f2)sel.f2=f;sel.f=f;}
   ui.touched[sel.uid]=1;renderCard();renderChips();draw();
 }
+// 行動開始の前に、行動を決めていないキャラがいないか確かめる（いれば確認の窓を出す）
+function goCheck(){const M=G.M;if(!M||M.phase!=='plan')return;const und=M.units.filter(u=>ctl(u)&&!(ui.done&&ui.done[u.uid]));
+  if(!und.length){execute();return;}
+  let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
+  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="行動を決めていないキャラ"><h3>まだ決めていないキャラがいます</h3><p><b>${und.map(u=>esc(u.name)).join('・')}</b></p><p class="note">決めていないキャラは、いまの指示のまま動きます（何も指示していなければ、その場で待ちます）。</p><button type="button" class="btn pri" id="gcBack">戻って決める</button><button type="button" class="btn" id="gcGo">このまま行動開始</button></div>`;
+  el.hidden=false;sfx('ui');$('#gcBack').onclick=()=>{el.hidden=true;selectUnit(und[0].uid);};$('#gcGo').onclick=()=>{el.hidden=true;execute();};}
 function execute(){
   const M=G.M;if(M.phase!=='plan')return;stopTimer();ui.fcPlay=null;ui.fc=null;ui.fcSig=null;
   for(const u of M.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(M,'P',2,u.uid);
@@ -9448,13 +9463,24 @@ function showHoHub(it){musPlay('hub');saveScn('story');
   const R=G.scn,c=chars().find(x=>x.id===R.cid),list=hoList(R);
   $('#stImg').classList.add('dim');$('#stStage').classList.add('hub');$('#stWho').textContent='調査';
   const hoUsed=Object.keys(R.ho||{}).length;$('#stText').innerHTML=`${scnDef().hubText||'出発の前に'}。何を調べる？<span class="note" style="float:right;letter-spacing:2px">${'●'.repeat(R.hoLeft)}${'○'.repeat(hoUsed)}</span>`;
+  const pushLeft=HOPX.max-(R.push||0);
   $('#stCh').innerHTML=list.map(h0=>{const h=h0.alt?Object.assign({},h0,h0.alt(R)||{}):h0,done=R.ho&&R.ho[h.id],av=hoAvail(R,h),pc=hoEff(c,h,R),C=CAST[h.who];
+    const again=done&&!R.hoOk[h.id]&&pushLeft>0;// 失敗した手がかりは、あとからでも無理をして挑み直せる（調べられる回数は減らない）
     const lock=!done&&!av?`<span class="holock">🔒 ${h.reqF&&!h.reqF(R)?h.reqT:(h.req||[]).map(id=>list.find(x=>x.id===id).n).join('・')+'を開けると調べられる'}</span>`:'';
-    const st=done?(R.hoOk[h.id]?'<span class="hook">調査済み</span>':'<span class="hong">失敗</span>'):!av?'<span></span>':`<span class="hopc"><b class="num">${pc}%</b>${PN[h.stat]}</span>`;
-    return `<button type="button" class="hocard${done?' done':''}${!av&&!done?' locked':''}" data-ho="${h.id}"${done||!av?' disabled':''}><img src="${C.img()}" alt=""><span class="hotxt"><b>${h.n}</b><span class="note">${h.hint}</span>${h.risk?`<span class="horisk">危険：${h.risk}</span>`:''}${lock}</span>${st}</button>`;}).join('')+
-    `<p class="note">失敗しても、無理をすればもう一度挑める（あと${HOPX.max-(R.push||0)}回）。</p>`;
-  for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>{const h0=list.find(h=>h.id===b.dataset.ho);hoPick(h0.alt?Object.assign({},h0,h0.alt(G.scn)||{}):h0,c);};
+    const st=done?(R.hoOk[h.id]?'<span class="hook">調査済み</span>':again?`<span class="hong">失敗<small>無理をして<br>もう一度 ${pc}%</small></span>`:'<span class="hong">失敗</span>'):!av?'<span></span>':`<span class="hopc"><b class="num">${pc}%</b>${PN[h.stat]}</span>`;
+    return `<button type="button" class="hocard${done&&!again?' done':''}${again?' again':''}${!av&&!done?' locked':''}" ${again?'data-again':'data-ho'}="${h.id}"${(done&&!again)||(!done&&!av)?' disabled':''}><img src="${C.img()}" alt=""><span class="hotxt"><b>${h.n}</b><span class="note">${h.hint}</span>${h.risk?`<span class="horisk">危険：${h.risk}</span>`:''}${lock}</span>${st}</button>`;}).join('')+
+    `<p class="note">失敗しても、無理をすればもう一度挑める（あと${pushLeft}回）。失敗した手がかりは、あとから押しても挑み直せる（調べられる回数は減らない）。</p>`;
+  const hOf=id=>{const h0=list.find(h=>h.id===id);return h0.alt?Object.assign({},h0,h0.alt(G.scn)||{}):h0;};
+  for(const b of $('#stCh').querySelectorAll('[data-ho]'))b.onclick=()=>hoPick(hOf(b.dataset.ho),c);
+  for(const b of $('#stCh').querySelectorAll('[data-again]'))b.onclick=()=>hoAgain(hOf(b.dataset.again),c);
 }
+// 失敗した手がかりに、あとから無理をして挑み直す（調べられる回数は使わない）
+function hoAgain(h,c){const R=G.scn,left=HOPX.max-(R.push||0),kei=isKeiyaku(c);if(left<=0)return;sfx('ui');
+  $('#stText').innerHTML=`「${h.n}」に、もう一度挑む？<span class="note">（成功率 ${hoEff(c,h,R)}%）</span>`;
+  $('#stCh').innerHTML=`<button type="button" class="btn pri" id="hoPush">無理をして、もう一度（本戦のHP-${HOPX.hp}）</button>${kei?`<button type="button" class="btn" id="hoKari">借りを作って、もう一度（借り+${HOPX.kari}）</button>`:''}<p class="note">無理できるのは、このシナリオであと${left}回</p><button type="button" class="btn" id="hoBack">やめておく</button>`;
+  $('#hoBack').onclick=()=>showHoHub();
+  $('#hoPush').onclick=()=>{R.push=(R.push||0)+1;R.hpCost=(R.hpCost||0)+HOPX.hp;sfx('kill');hoTry(h,c,1);};
+  if($('#hoKari'))$('#hoKari').onclick=()=>{R.push=(R.push||0)+1;R.kari=(R.kari||0)+HOPX.kari;sfx('kill');hoTry(h,c,1);};}
 function hoPick(h,c){const R=G.scn;R.ho=R.ho||{};R.hoOk=R.hoOk||{};R.ho[h.id]=1;R.hoLeft--;hoTry(h,c,0);}
 function hoTry(h,c,n){
   const R=G.scn,pc=hoChance(c,h,R),eff=hoEff(c,h,R),[a,b,avg]=hoRoll(),ok=R.forceOk?(R.forceOk=0,true):avg<=pc;sfx(ok?'block':'miss');
@@ -9476,13 +9502,13 @@ function hoTry(h,c,n){
 
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
 const TUT={
-  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','指示が終わったら「行動開始」。全員が同時に、少しずつ動く。迷ったら「全員おまかせで開始」。']},
-  plan:{t:'敵の動きを読む',b:['点線＝敵の通り道、輪＝行き先、矢印＝狙っている相手。「狙」の印は、狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
+  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','指示が決まったら「行動決定」。全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
+  plan:{t:'敵の動きを読む',b:['点線：敵の通り道。','輪：行き先。','矢印：狙っている相手。','「狙」の印：狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
   ap:{t:'行動力',b:['1ターンに使える力。移動は1マス2、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
-  stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上＝待ち構え（当たりやすく、前と横からの攻撃を減らす）。残り3以下＝無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
+  stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（当たりやすく、前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
   forecast:{t:'予測',b:['カードのいちばん上の「予測」は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','「何進み目に誰とぶつかるか」「誰が予定の場所まで行けないか（止の印）」が分かる。すれ違うなら、道をふさぐか、待ち構えよう。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
   ult:{t:'覚悟と切り札',b:['戦うと覚悟が溜まる。満ちたら、カードの「切り札」を押して構えると、そのターンに放つ。','使うと覚悟は0に戻り、また溜まれば使える。']},
-  terrain:{t:'地形',b:['盾の印の箱＝遮蔽。隣に立てば、その向こうからのダメージが半分。','暗いマス＝暗がり。3マスより遠くからは当たりにくい。','高い場所＝射撃の射程+1。']},
+  terrain:{t:'地形',b:['盾の印の箱（遮蔽）：入れない。隣に立てば、その向こうからのダメージが半分。','暗いマス（暗がり）：3マスより遠くからは当たりにくい。','高い場所：射撃の射程+1。','紫のマス（境の薄い場所）：そこに立つ怪異が強くなる。']},
   armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
   fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','3マスまで近づけば、本当の動きが見える。']},
   skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。攻撃のスキルは、選んだターンなら何度でも撃てる。1戦闘に使えるターン数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
@@ -9505,17 +9531,17 @@ const tutSeen=()=>{try{return JSON.parse(localStorage.getItem(TUTKEY)||'{}');}ca
 function showTutPages(keys,done){const seen=tutSeen(),q=(keys||[]).filter(k=>TUT[k]&&!seen[k]);if(!q.length){done&&done();return;}
   let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
   const k=q[0],T=TUT[k];seen[k]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}
-  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3>${T.b.map(x=>`<p>${x}</p>`).join('')}<button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから「手引き」で読み返せる</p></div>`;
+  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="${T.t}"><div class="kicker">遊び方</div><h3>${T.t}</h3><ul class="tutl">${T.b.map(x=>`<li>${x}</li>`).join('')}</ul><button type="button" class="btn pri" id="tutOk">${q.length>1?'次へ':'わかった'}</button><p class="note">あとから「手引き」で読み返せる</p></div>`;
   el.hidden=false;sfx('ui');$('#tutOk').onclick=()=>{el.hidden=true;showTutPages(q.slice(1),done);};}
 const GLOSS=[
   ['戦闘の進み方',[
     ['ターン','戦闘は「ターン」の繰り返し。「行動開始」を押すと、全員が同時に少しずつ動き、画面の「進み」が15になるとそのターンが終わる。'],
-    ['行動力','1ターンに使える力（11＋機動÷2）。使い道：移動（1マス2。段差は重い）、攻撃（武器ごとに2〜4）、守り（攻撃を受け止めるたび1。0だと守れない）。弾切れの次のターンは装填で-4。相手の攻撃（重圧・制圧射撃・足止め狙撃など）で減らされることもある。変化・突入・獣化は増やせる（その分遠くまで動ける）。移動と攻撃は同じ行動力を取り合うので、大きく動くほど撃てる回数が減る。'],
+    ['行動力',['1ターンに使える力（11＋機動÷2）。','使い道：移動（1マス2。段差は重い）・攻撃（武器ごとに2〜4）・守り（攻撃を受け止めるたび1。0だと守れない）。','弾切れの次のターンは、装填で-4。','減らされる：重圧・制圧射撃・足止め狙撃など。増やせる：変化・突入・獣化（その分遠くまで動ける）。','移動と攻撃は同じ行動力を取り合う。大きく動くほど、撃てる回数が減る。']],
     ['攻撃範囲・死角','駒の前の色のついたマスが、攻撃の届く範囲。中に相手が入ると、自動で攻撃する。向きは上下左右の4つ。範囲の外（背中側）が死角で、死角からの攻撃は防げない。'],
-    ['地形','盤面の模様で効果が分かる。遮蔽（盾の印の箱）＝入れない。隣にいると、その向こうからの攻撃のダメージが半分。暗がり（暗いマス）＝3マスより遠くからの攻撃が当たりにくい。高所（高さ2以上）＝射撃の射程+1・命中+。境の薄い場所（紫）＝そこに立つ怪異は威力が上がり、鎧が戻る。'],
-    ['行動予定','作戦中、敵がこれからどう動くかが見える。点線＝移動の道すじ、輪＝移動先、矢印＝狙っている相手。「狙」の印は、狙われている味方。敵はこの予定どおりに動く。'],
-    ['構え','移動したあとの行動力の残りで自動で決まる。残り9以上＝待ち構え（命中+10・前と横からの攻撃を減らす）。残り3以下＝無防備（当たりやすく、守りが半分）。それ以外はふつう。行動力の多いキャラは、動いても構えていられる。'],
-    ['スキル','キャラが覚えている特技。「常時」は持っているだけで効く。「発動」「攻撃」は1戦闘に使える数が決まっていて、使いたいターンに選ぶ（選ばなければ使わない）。「回」はその場で1回効く。「ターン」は選んだターンのあいだ続く（攻撃のスキルは何度でも撃てる）。'],
+    ['地形',['遮蔽（盾の印の箱）：入れない。隣にいると、その向こうからの攻撃のダメージが半分。','暗がり（暗いマス）：3マスより遠くからの攻撃が当たりにくい。','高所（高さ2以上）：射撃の射程+1・命中が上がる。','境の薄い場所（紫）：そこに立つ怪異は威力が上がり、鎧が戻る。']],
+    ['行動予定',['作戦中、敵がこれからどう動くかが見える。敵はこの予定どおりに動く。','点線：移動の道すじ。','輪：移動先。','矢印：狙っている相手。','「狙」の印：狙われている味方。']],
+    ['構え',['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（命中+10・前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすく、守りが半分）。','それ以外：ふつう。行動力の多いキャラは、動いても構えていられる。']],
+    ['スキル',['キャラが覚えている特技。','常時：持っているだけで効く。','発動・攻撃：1戦闘に使える数が決まっている。使いたいターンに選ぶ（選ばなければ使わない）。','「回」はその場で1回効く。「ターン」は選んだターンのあいだ続く（攻撃のスキルは何度でも撃てる）。']],
     ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
     ['式神・召喚','式神札を持つ人と祀りの家は、戦闘中に「召喚」で式神（祀りの家は神の使い）を1体、隣のマスに呼び出せる（1戦闘に1回）。名前と型（獣・鳥・盾）は名簿で決める。呼び出した式神は、あなたが動かす。'],
     ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を使える（使うと0に戻り、また溜まれば使える）。切り札は名簿で、形（一撃・掃射・遠当て・再起・守護）と、強み・弱み（強みを付けたら弱みも1つ）と、名前を決める。'],
@@ -9528,7 +9554,7 @@ const GLOSS=[
     ['相棒','シナリオで一緒に戦う仲間（鳴海・すず・白鷺・鷲尾など）。戦闘では、あなたが指示を出して動かす。'],
     ['絆','相棒との信頼。会話での態度と調査で深まる。深いと相棒がかばってくれ、浅いと……相棒が離れていくこともある。'],
     ['調査・手がかり','戦いの前に、決まった回数だけ手がかりを調べられる。全部は調べられないので、何を優先するかを選ぶ。調べた手がかりで、戦闘や物語が変わる。'],
-    ['調査の判定','成功率は能力で決まり、戦闘の命中と同じ計算（2つのサイコロの平均）。出目が成功率以下なら成功。高いほど確実で、低いほどめったに成功しない。失敗したら「無理をする」で振り直せる（1シナリオ2回まで。1回ごとに本戦をHP-3で始める。契約者は借り+1でもよい）。'],
+    ['調査の判定',['成功率は能力で決まる。出目が成功率以下なら成功（2つのサイコロの平均なので、高いほど確実・低いほどめったに成功しない）。','失敗したら「無理をする」で振り直せる。その場でも、あとで一覧の失敗した手がかりを押しても挑める。','無理は1シナリオ2回まで。1回ごとに本戦をHP-3で始める（契約者は借り+1でもよい）。']],
     ['勢力','同じ戦場にいる組織。あなたたちのほかに、怪異・特異事案対策室・黒百合の結社などがいて、たがいに争う。'],
   ]],
   ['キャラクターの成長',[
@@ -9544,13 +9570,15 @@ const GLOSS=[
     ['系統（民俗学研究会）','怪異の種類（鬼・獣・神・魔・噂）。研究会のスキルは、系統を選んで覚える。'],
   ]],
 ];
-GLOSS.push(['戦場の仕掛けと操作',Object.entries(TUT).filter(([k])=>!['plan','ap','stance','terrain','armor','ult','protect','ally'].includes(k)).map(([k,x])=>[x.t,x.b.join('')])]);
-function renderGloss(){const h=GLOSS.map(([t,list])=>`<p class="rl">${t}</p><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${d}</dd>`).join('')}</dl>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
+GLOSS.push(['戦場の仕掛けと操作',Object.entries(TUT).filter(([k])=>!['plan','ap','stance','terrain','armor','ult','protect','ally'].includes(k)).map(([k,x])=>[x.t,x.b])]);
+// 説明が配列なら箇条書きにする。章ごとに畳む（スマホで一度に読む量を減らす）
+const glossDd=d=>Array.isArray(d)?`<ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul>`:d;
+function renderGloss(){const h=GLOSS.map(([t,list])=>`<details class="gsec"><summary class="rl">${t}</summary><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${glossDd(d)}</dd>`).join('')}</dl></details>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
 
 /* ================= 起動 ================= */
 function bindBattle(){
   $('#cv').addEventListener('click',onBoardTap);
-  $('#bGo').onclick=execute;$('#tGo').onclick=execute;$('#tFc').onclick=()=>{if(G.M&&G.M.phase==='plan')playForecast();};
+  $('#bGo').onclick=goCheck;$('#tGo').onclick=goCheck;$('#tFc').onclick=()=>{if(G.M&&G.M.phase==='plan')playForecast();};
   $('#bAutoAll').onclick=()=>{const M=G.M;if(M.phase!=='plan')return;aiPlan(M,'P',2);for(const u of M.units)if(u.side==='P'){ui.touched[u.uid]=1;if(u.uses&&!u.sub){const a=aiPickAct(M,u);if(a)u.sub=a;}}sfx('ui');execute();};// 全員の行動をCPUに任せて、そのまま始める（スキル・切り札もCPUが判断）
   $('#bSpeed').onclick=()=>{ui.speed=ui.speed>1?1:3;$('#bSpeed').textContent=ui.speed>1?'通常速度':'早送り';};
   $('#bQuit').onclick=()=>{if(G.scn&&!confirm('撤退して依頼を放棄します（経験点なし・ロストなし）。よろしいですか？'))return;stopTimer();ui.anim=null;G.M=null;G.scn=null;show('home');initHub();};
