@@ -3829,6 +3829,41 @@ function drawForecast(ctx,M,cs,ctr){const F=getFC(M);if(!F)return;const sel=ui.s
     ctx.strokeStyle=`rgba(${col},.9)`;ctx.lineWidth=2;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
     const bx=x0+(x1-x0)*(mine?.38:.62),by=y0+(y1-y0)*(mine?.38:.62);ctx.fillStyle=`rgba(${col},.95)`;ctx.beginPath();ctx.arc(bx,by,cs*.27,0,Math.PI*2);ctx.fill();
     ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(cs*.32)}px ${fn('num')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(e.tk)+(n>1?'+':''),bx,by+1);}}
+// 盤面の吹き出し（2026-12-04 テストプレイの感想）：ログを読まなくても撃ち合いが分かるように
+//   選んだ駒の攻撃＝相手の頭上に金の吹き出し「命中75%／12ダメ」、選んだ駒が受ける攻撃＝自分の頭上に赤「被弾60%／-8」
+//   誰ともぶつからないときは、移動先から届く相手に点線の吹き出し（命中・威力）。ほかの味方が傷を受けるなら小さな赤い札「-8」
+const BUBX={font:11,pad:3,max:5};
+function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay)return;const sel=ui.sel&&byId(M,ui.sel);const W=M.map.W*cs,H=M.map.H*cs,placed=[];
+  const at=(uid,tk)=>{const j=F.uids.indexOf(uid),f=F.fr[Math.min(tk,F.fr.length-1)];return j>=0&&f?f[j]:null;};
+  const fs=Math.max(10,Math.round(BUBX.font*cs/24)),lh=fs+2;
+  const bub=(x,y,lines,st)=>{ctx.font=`700 ${fs}px ${fn('num')}`;const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+BUBX.pad*2+2,h=lines.length*lh+BUBX.pad*2;
+    let bx=Math.max(1,Math.min(W-w-1,x-w/2)),by=y-cs*.5-h-5;
+    for(let g=0;g<6;g++){const hit=placed.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!hit)break;by=hit.y-h-2;}
+    if(by<1)by=Math.min(H-h-1,y+cs*.5+5);placed.push({x:bx,y:by,w,h});
+    const bg=st==='o'?'rgba(240,186,104,.96)':st==='e'?'rgba(214,60,88,.96)':'rgba(16,18,30,.9)',fg=st==='o'?'#1a1206':'#fff';
+    ctx.save();ctx.fillStyle=bg;ctx.strokeStyle=st==='p'?'rgba(240,186,104,.95)':'rgba(0,0,0,.55)';ctx.lineWidth=1.2;if(st==='p')ctx.setLineDash([3,2]);
+    const r=4;ctx.beginPath();ctx.moveTo(bx+r,by);ctx.lineTo(bx+w-r,by);ctx.quadraticCurveTo(bx+w,by,bx+w,by+r);ctx.lineTo(bx+w,by+h-r);ctx.quadraticCurveTo(bx+w,by+h,bx+w-r,by+h);
+    const up=by>y,tx=Math.max(bx+6,Math.min(bx+w-6,x));
+    if(!up){ctx.lineTo(tx+4,by+h);ctx.lineTo(tx,by+h+5);ctx.lineTo(tx-4,by+h);}
+    ctx.lineTo(bx+r,by+h);ctx.quadraticCurveTo(bx,by+h,bx,by+h-r);ctx.lineTo(bx,by+r);ctx.quadraticCurveTo(bx,by,bx+r,by);
+    if(up){}ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,bx+w/2,by+BUBX.pad+lh*i+lh/2+1));ctx.restore();};
+  const res=(e,mine)=>e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':null;
+  // ほかの味方が受けるダメージ（小さな札）
+  for(const u of M.units){if(u.side!=='P'||!u.alive||(sel&&u.uid===sel.uid))continue;const E=F.end[u.uid];if(!E)continue;const lost=F.hp0[u.uid]-E.hp;if(lost<=0&&E.alive)continue;
+    bub(ctr(E.x),ctr(E.y),[E.alive?`-${lost}`:'倒れる'],'e');}
+  if(!sel)return;
+  const grp=new Map();
+  for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==sel.uid&&e.e!==sel.uid))continue;const key=e.a+'>'+e.e;const g=grp.get(key)||{e,n:0,d:0,hit:0};g.n++;if(e.d>0){g.d+=e.d;g.hit++;}grp.set(key,g);}
+  // 自分の攻撃は相手ごとに1つ。受ける攻撃は、自分の頭上に1つにまとめる（行ごとに相手の名前）
+  const inc=[];let incT=null,incD=0,k=0;
+  for(const g of grp.values()){const e=g.e,mine=e.a===sel.uid,T=at(e.e,e.tk);if(!T)continue;
+    const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`,tail=g.n>1?`（${g.hit}/${g.n}回）`:'';
+    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e);bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${g.d}ダメ`+tail:(res(e,1)||'―')],'o');}
+    else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+g.d+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
+  if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${incD}`,...inc.slice(0,BUBX.max)],'e');}
+  if(!grp.size&&M.phase==='plan'){for(const h of hitPreview(M,sel).slice(0,BUBX.max)){const d=destOf(h.e);bub(ctr(d[0]),ctr(d[1]),[`${lbl(h.e)} 命中${h.hit}%`,`威力${h.pw}${h.cv?'(半)':''}`],'p');}}
+}
 // 予測を再生：全員の動きを、半透明の駒で速回し
 function drawFcPlay(ctx,M,cs,ctr){const P=ui.fcPlay,F=ui.fc;if(!P||!F)return;const t=(fxNow()-P.t0)/FCX.step,n=F.fr.length-1,i=Math.min(n,Math.floor(t)),k=Math.min(1,t-i),a=F.fr[i],b=F.fr[Math.min(n,i+1)];
   ctx.fillStyle='rgba(8,10,16,.45)';ctx.fillRect(0,0,M.map.W*cs,M.map.H*cs);
@@ -4017,6 +4052,7 @@ function draw(){
   // このカウントで倒れた駒：攻撃が当たる瞬間までは残し、そのあと薄れて消える（撃破の文字より先に消えないように）
   {const an=ui.anim;if(an&&an.seenBail)for(const u of M.units){if(u.alive||u.down||!an.seenBail[u.uid])continue;
     const al=!an.fired?1:Math.max(0,1-(fxNow()-(an.killT||fxNow()))/FXC.fade);if(al<=0)continue;const[px,py]=pos(u);drawUnitAt(ctx,u,px,py,cs,{alpha:al});}}
+  if(M.phase==='plan'&&M.pve)try{drawBubbles(ctx,M,cs,ctr);}catch(er){console.error(er);}
   // 演出：攻撃の前（踏み込み・符・照準）、天気、粒、閃光
   if(an)preFX(ctx,an,p,ctr);
   drawWeather(ctx,M,W*cs,M.map.H*cs);
