@@ -106,6 +106,9 @@ button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px soli
 .coach .cbtns{display:flex;flex-direction:column;gap:4px}.coach .cbtns .btn{min-height:32px;padding:4px 10px;font-size:13px}
 .coachhl{outline:3px solid var(--warn)!important;outline-offset:2px;animation:coachP 1s ease-in-out infinite}
 @keyframes coachP{50%{outline-color:rgba(242,210,122,.25)}}
+.dict .dtab{margin:8px 0}.dict .dtab button{padding:8px 2px;font-size:14px}
+.dict .dent{border-top:1px solid var(--line);padding:7px 0}.dict .dent b{color:var(--text)}.dict .dent .dtag{font-size:11px;color:var(--warn);margin-left:6px;white-space:nowrap}
+.dict .dent p{margin:2px 0 0;font-size:13px;line-height:1.6;color:var(--sub,#b8c2d0)}.dict .dsub{margin:12px 0 2px;color:var(--warn);font-weight:700}.dict select{width:100%;margin:4px 0 6px;font:inherit;padding:7px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px}
 .udone{width:100%;margin:6px 0 2px;min-height:44px;font-size:16px}
 .chip.done{border-color:var(--own);box-shadow:inset 0 0 0 1px var(--own)}.chip.done .lb::before{content:"✓";color:var(--own);margin-right:2px}
 .chip.set .lb::after{content:"";display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--warn);margin-left:3px;vertical-align:2px}
@@ -389,6 +392,11 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <p class="note" id="hSum"></p>
     <div id="hCont"></div>
   </div>
+  <details class="card rules dict" id="hDict">
+    <summary>事典（武器・スキル・切り札・背景・能力）</summary>
+    <div class="seg dtab" role="group" aria-label="事典の分類"><button type="button" data-d="w" aria-pressed="true">武器</button><button type="button" data-d="s" aria-pressed="false">スキル</button><button type="button" data-d="u" aria-pressed="false">切り札</button><button type="button" data-d="b" aria-pressed="false">背景</button><button type="button" data-d="p" aria-pressed="false">能力</button></div>
+    <div id="dictBody"></div>
+  </details>
   <details class="card rules">
     <summary>手引き（遊び方と言葉の意味）</summary>
     <p class="rl">ゲームの流れ</p>
@@ -9673,6 +9681,30 @@ const GLOSS=[
 GLOSS.push(['戦場の仕掛けと操作',Object.entries(TUT).filter(([k])=>!['plan','ap','stance','terrain','armor','ult','protect','ally'].includes(k)).map(([k,x])=>[x.t,x.b])]);
 // 説明が配列なら箇条書きにする。章ごとに畳む（スマホで一度に読む量を減らす）
 const glossDd=d=>Array.isArray(d)?`<ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul>`:d;
+// 事典（2026-12-04 テストプレイの感想）：武器・スキル・切り札・背景・能力の数値と説明を一覧で
+const DICT={tab:'w',aff:'gen'};
+function dictHtml(){const ent=(n,tag,d)=>`<div class="dent"><b>${n}</b>${tag?`<span class="dtag">${tag}</span>`:''}<p>${d}</p></div>`;
+  if(DICT.tab==='w'){const ws=[...new Set(Object.values(AFF).flatMap(a=>a.w))];
+    return `<p class="note">所属ごとに使える武器が決まっている（ほかの所属の武器も、経験点で使えるようになる）。威力は能力で変わる。</p>`+ws.map(w=>{const T=TRIG[w];if(!T)return'';const src=String(T.pw||''),by=[src.includes('atk')?'白兵':'',src.includes('u.tr')?'霊力':'',src.includes('tec')?'技術':''].filter(Boolean).join('＋');
+      return ent(T.n,`射程${T.r}・行動力${T.ap}${T.ammo?'・弾'+T.ammo:''}`,`${WDESC[w]||''}${by?`<br>威力のもと：${by}`:''}<br>使える所属：${Object.values(AFF).filter(a=>a.w.includes(w)).map(a=>a.n).join('・')}`);}).join('');}
+  if(DICT.tab==='s'){const opt=[['gen','汎用（誰でも覚えられる）'],...Object.entries(AFF).map(([k,a])=>[k,a.n])];
+    const one=k=>ent(SKILL[k].n,`${skTag(k)}・${skillCost(k)}点`,SKILL[k].d);
+    const ks=Object.keys(SKILL);let body='';
+    if(DICT.aff==='gen')body=ks.filter(k=>SKILL[k].cat==='gen').map(one).join('');
+    else{const A=AFF[DICT.aff];body=`<p class="dsub">${A.n}の流派</p>`+ks.filter(k=>SKILL[k].cat==='aff'&&SKILL[k].aff===DICT.aff).map(one).join('')+
+      Object.entries(A.subs).map(([sk,sb])=>`<p class="dsub">下位流派：${sb.n}<span class="note">（${sb.d}）</span></p>`+ks.filter(k=>SKILL[k].cat==='sub'&&SKILL[k].sub===sk).map(one).join('')).join('');}
+    return `<p class="note">常時＝持っているだけで効く。発動・攻撃＝1戦闘に使える数が決まっていて、使いたいターンに選ぶ。点は覚えるのに要る経験点。</p><select id="dictAff" aria-label="所属">${opt.map(([k,n])=>`<option value="${k}"${DICT.aff===k?' selected':''}>${n}</option>`).join('')}</select>`+body;}
+  if(DICT.tab==='u'){const fl=f=>f==='all'?'すべての形':f==='atk'?'攻撃の形（一撃・掃射・遠当て）':[].concat(f).map(x=>ULTT[x]?ULTT[x].n:x).join('・');
+    return `<p class="note">切り札は名簿で作る。形を1つ選び、強みを付けるなら弱みも1つ付ける。覚悟が満ちると撃てる。</p><p class="dsub">形</p>`+
+      Object.values(ULTT).map(x=>ent(x.n,x.aff==='keiyaku'?'契約者だけ':x.aff==='matsuri'?'祀りの家だけ':'',x.d)).join('')+
+      `<p class="dsub">強み</p>`+Object.values(ULTS).map(x=>ent(x.n,'',`${x.d}<br>付けられる形：${fl(x.for)}`)).join('')+
+      `<p class="dsub">弱み</p>`+Object.values(ULTW).map(x=>ent(x.n,'',`${x.d}<br>付けられる形：${fl(x.for)}`)).join('');}
+  if(DICT.tab==='b')return `<p class="note">背景は経験点で買う長所。最初は3つまでで、昇格するたびに1つ増える。</p>`+Object.values(BG).filter(x=>x.good).map(x=>ent(x.n,`${x.cost}点`,x.d)).join('');
+  return `<p class="note">能力は昇格でもらう能力点で上げる。値が届くと特典（段）が付く。</p>`+MK_P.map(([k,n])=>`<p class="dsub">${n}</p>`+(PTIER[k]||[]).map(t=>ent(t[2],`${n}${t[0]}から`,t[3])).join('')).join('');}
+function renderDict(){const b=$('#dictBody');if(!b)return;b.innerHTML=dictHtml();for(const x of document.querySelectorAll('.dtab button'))x.setAttribute('aria-pressed',x.dataset.d===DICT.tab);
+  if($('#dictAff'))$('#dictAff').onchange=e=>{DICT.aff=e.target.value;renderDict();};}
+function bindDict(){for(const x of document.querySelectorAll('.dtab button'))x.onclick=()=>{DICT.tab=x.dataset.d;sfx('ui');renderDict();};
+  const d=$('#hDict');if(d)d.addEventListener('toggle',()=>{if(d.open)renderDict();});}
 function renderGloss(){const h=GLOSS.map(([t,list])=>`<details class="gsec"><summary class="rl">${t}</summary><dl>${list.map(([k,d])=>`<dt>${k}</dt><dd>${glossDd(d)}</dd>`).join('')}</dl></details>`).join('');for(const el of document.querySelectorAll('.gloss'))el.innerHTML=h;}
 
 /* ================= 起動 ================= */
@@ -9686,7 +9718,7 @@ function bindBattle(){
   bindReplay();
 }
 function start(){
-  G.cfg.timer=0;G.cfg.lvl=1;registerCustom();renderGloss();initHub();bindBattle();bindStory();show('home');
+  G.cfg.timer=0;G.cfg.lvl=1;registerCustom();renderGloss();bindDict();initHub();bindBattle();bindStory();show('home');
   for(const id of['bSfx','stSnd','hSnd']){const b=$('#'+id);if(b)b.onclick=sndToggle;}sndSync();
 }
 start();
