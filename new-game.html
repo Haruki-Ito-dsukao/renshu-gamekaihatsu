@@ -5879,7 +5879,7 @@ SCENARIOS.push({
       SL('kuroyuri','shadow','それでも、いい'),
       {choice:[
         {t:'「それでも、止める」',bond:1,then:[SL('kuroyuri','closed','そうですか'),SL('kuroyuri','shadow','じゃあ、止めてみてください')]},
-        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[{if:R=>played(R,'ep3'),then:[SL('kuroyuri','closed','三枝さんのこと、ですね')]},SL('kuroyuri','closed','分かっています。分かって、いるんです')]},
+        {t:'「帰ってきたのが本人じゃなかったら？」',bond:1,then:[{if:R=>played(R,'ep3'),then:[SL('kuroyuri','closed','三枝さんのこと、ですね')],else:[SL('kuroyuri','closed','そういう人も、いました。顔だけ借りて、帰ってきた人が')]},SL('kuroyuri','closed','分かっています。分かって、いるんです')]},
         {t:'黙って、灯籠を見る',then:[SL('kuroyuri','n','きれいでしょう。黒い火'),SL('kuroyuri','closed','十年、ずっと見てたんです')]},
       ]},
       NR('少女は橋の向こうへ歩いていった。濡れた板の上なのに、足音はしない。'),
