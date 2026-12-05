@@ -415,7 +415,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
       <li><b>名簿</b>：名前・立ち絵・所属・能力・武器・スキル・切り札を決める。経験点がたまったら、昇格する（能力点がもらえ、能力を上げられる）・スキルを覚える・背景を取る。</li>
       <li><b>会話</b>：画面をタップして読み進める。ときどき出る選択肢で、相手への態度を選ぶ（相棒との絆が変わる）。</li>
       <li><b>調査</b>：決まった回数だけ、調べたい手がかりを選ぶ。成功率は能力で決まる。</li>
-      <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・スキルを決めて「行動決定」。全員決めたら「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
+      <li><b>戦闘</b>：自分の駒を1つずつ選んで、移動先・向き・スキルを決める（「次へ」で次の仲間に移る）。全員決めたら「行動開始」を押す。あとは全員が同時に動くのを見守る。迷ったら「全員おまかせで開始」。</li>
     </ul>
     <p class="note"><b>戦闘で倒れて、味方が誰も残っていないと、キャラはロスト</b>（二度と使えない）。</p>
     <div class="gloss"></div>
@@ -3112,7 +3112,7 @@ function enterPlan(){
   const M=G.M;M.phase='plan';ui.anim=null;
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
   if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
-  ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};ui.done={};
+  ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};
   if(M.pve){for(const u of M.units)if(u.side==='P'&&u.alive&&(u.guided||u.walker))aiPlan(M,'P',2,u.uid);// 導かれる人の道すじを先に決める（提灯はその先へ付き従う）
     for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);}
   $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;
@@ -3148,7 +3148,7 @@ function renderBattle(){if(G.M.phase==='replay'){sizeCanvas();rpHud();draw();ret
 function renderChips(){
   const M=G.M;const us=M.units.filter(ctl);
   $('#chips').innerHTML=us.map(u=>{const c=pathCost(M,u);const set=u.path.length||ui.touched[u.uid];
-    return `<button type="button" class="chip${ui.done&&ui.done[u.uid]?' done':set?' set':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${planAP(u)-c}</span></button>`;}).join('')+
+    return `<button type="button" class="chip${set?' done':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${planAP(u)-c}</span></button>`;}).join('')+
     M.units.filter(u=>u.side==='P'&&u.alive&&(u.ward||u.aiAlly)).map(u=>`<button type="button" class="chip ${u.ward?'ward':'ally'}" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" title="${u.ward?'守る相手（動かせない）':'CPUが動かす味方'}"><span class="lb">${u.ward?'守':'味'}${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.hp}</span></button>`).join('')+
     `<span class="chipsep">敵</span>`+M.units.filter(u=>u.alive&&u.side!=='P').map(u=>`<button type="button" class="chip foe" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" style="border-color:${shex(u.side)}" title="${u.name}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%;background:${shex(u.side)}"></i></span><span class="ap">${u.hp}</span></button>`).join('');
   for(const b of document.querySelectorAll('#chips .chip[data-u]'))b.onclick=()=>{ui.inspect=null;selectUnit(b.dataset.u);};
@@ -3252,7 +3252,7 @@ function renderCard(){
   ${(()=>{const k=Math.round(u.kg||0),ready=ultReady(u),n=ultName(u);return `<div class="tsel"><span>切り札</span><div class="tchips"><button type="button" class="tchip ult" id="uUlt" aria-pressed="${!!u.ultOn}"${ready?'':' disabled'}>${n}<small>${ready?(u.ultOn?'このターンに放つ':'覚悟が満ちた・押して構える'):'覚悟 '+k+'%'+(ultNeed(u)!==100?'（'+ultNeed(u)+'%で撃てる）':'')}</small></button></div></div>`;})()}
       ${u.familiar?`<p class="note">${famDesc(M,u)}</p>`:''}${u.kpOf?`<p class="note">契約の相手（${({yokai:'妖怪',kami:'神',akuma:'悪魔'})[u.kpKind]}）。あと${u.kpUntil-M.turn+1}ターンで去る。${(Object.values(KPS).find(x=>x.kind===u.kpKind)||{}).d||''}</p>`:''}${u.famReady?`<p class="note">召喚：${u.famName||famKind(u)}（${(FAMT[u.famT]||FAMT.beast).n}）を隣に呼び出す。1戦闘に1回</p>`:''}
   </div>
-  <button type="button" class="btn ${ui.done&&ui.done[u.uid]?'':'pri'} udone" id="uDone">${ui.done&&ui.done[u.uid]?'✓ 決定ずみ（押すと決め直す）':'行動決定'}</button>
+  ${(()=>{const nx=nextCtl(M,u);return nx?`<button type="button" class="btn ${ui.touched[u.uid]?'pri':''} udone" id="uDone">次へ：${esc(nx.name.replace('（親玉）',''))}</button>`:'';})()}
   <div class="pt pt-do"><details class="skd more"><summary>くわしく（武器・構え・能力・持っているもの）</summary>
   <div class="tsel"><span>武器</span><div class="tchips"><span class="tchip on">${W?W.n:'なし'}</span>${W&&W.ammo?`<span class="note">弾 ${u.ammo==null?W.ammo:u.ammo}/${W.ammo}${u.reloading?'（装填中・行動力-'+AMX.reload+'）':''}</span>`:''}</div></div>
   ${M.pve?(()=>{const k=planStance(M,u);return `<div class="tsel"><span>構え</span><div class="tchips"><span class="tchip on">${STN2[k]}</span><span class="note">（移動したあとの行動力の残り ${left}）</span></div></div>`;})():`<div class="tsel"><span>構え</span><div class="seg stancex" role="group" aria-label="構え">${['atk','grd','eva'].map(k=>`<button type="button" data-stc="${k}" aria-pressed="${u.stance===k}"${k==='grd'&&u.taboo==='guard'?' disabled title="禁忌"':''}>${STN[k]}</button>`).join('')}</div></div>`}
@@ -3294,9 +3294,7 @@ function renderCard(){
   if($('#uPoint'))$('#uPoint').onclick=()=>{if(u.point){u.point=null;ui.mode=null;}else if(ui.mode==='point')ui.mode=null;else{ui.mode='point';ui.msg='撃ちたいマスをマップでタップ（敵がそのマスに入ったときに撃つ）';}ui.touched[u.uid]=1;renderCard();draw();};
   if($('#uEsc'))$('#uEsc').onclick=()=>{if(u.escort){u.escort=null;ui.mode=null;}else if(ui.mode==='escort')ui.mode=null;else{ui.mode='escort';ui.msg='守る味方をマップでタップ';}ui.touched[u.uid]=1;renderCard();draw();};
   if($('#fcPlay'))$('#fcPlay').onclick=playForecast;
-  $('#uDone').onclick=()=>{ui.done=ui.done||{};if(ui.done[u.uid]){delete ui.done[u.uid];sfx('ui');renderCard();renderChips();return;}
-    ui.done[u.uid]=1;ui.touched[u.uid]=1;sfx('ui');const nx=M.units.find(x=>ctl(x)&&!ui.done[x.uid]);
-    if(nx)selectUnit(nx.uid);else{ui.msg='全員の行動が決まりました。「行動開始」を押してください';renderCard();renderChips();draw();}};
+  if($('#uDone'))$('#uDone').onclick=()=>{const nx=nextCtl(M,u);sfx('ui');if(nx)selectUnit(nx.uid);};
   $('#uAuto').onclick=()=>{aiPlan(M,'P',2,u.uid);ui.touched[u.uid]=1;ui.dj=dijkstra(M,u);renderCard();renderChips();draw();};
   if(ui.coach)coachTick();
 }
@@ -3335,11 +3333,15 @@ function onBoardTap(ev){
   ui.touched[sel.uid]=1;renderCard();renderChips();draw();
 }
 // 行動開始の前に、行動を決めていないキャラがいないか確かめる（いれば確認の窓を出す）
-function goCheck(){const M=G.M;if(!M||M.phase!=='plan')return;const und=M.units.filter(u=>ctl(u)&&!(ui.done&&ui.done[u.uid]));
+// 次に決めるキャラ：まだ何も決めていないキャラを先に、いなければ並びの次
+function nextCtl(M,u){const cs=M.units.filter(x=>ctl(x)&&x.alive);if(cs.length<2)return null;const i=cs.findIndex(x=>x.uid===u.uid);
+  const ord=cs.slice(i+1).concat(cs.slice(0,Math.max(0,i)));return ord.find(x=>!ui.touched[x.uid])||ord[0]||null;}
+function goCheck(){const M=G.M;if(!M||M.phase!=='plan')return;const und=M.units.filter(u=>ctl(u)&&u.alive&&!ui.touched[u.uid]&&!u.path.length);
   if(!und.length){execute();return;}
   let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
-  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="行動を決めていないキャラ"><h3>まだ決めていないキャラがいます</h3><p><b>${und.map(u=>esc(u.name)).join('・')}</b></p><p class="note">決めていないキャラは、いまの指示のまま動きます（何も指示していなければ、その場で待ちます）。</p><button type="button" class="btn pri" id="gcBack">戻って決める</button><button type="button" class="btn" id="gcGo">このまま行動開始</button></div>`;
-  el.hidden=false;sfx('ui');$('#gcBack').onclick=()=>{el.hidden=true;selectUnit(und[0].uid);};$('#gcGo').onclick=()=>{el.hidden=true;execute();};}
+  el.innerHTML=`<div class="tutcard" role="dialog" aria-label="行動を決めていないキャラ"><h3>まだ何も決めていないキャラがいます</h3><p><b>${und.map(u=>esc(u.name)).join('・')}</b></p><button type="button" class="btn pri" id="gcAuto">おまかせで行動開始</button><button type="button" class="btn" id="gcGo">その場で待たせて行動開始</button><button type="button" class="btn" id="gcBack">戻って決める</button></div>`;
+  el.hidden=false;sfx('ui');$('#gcBack').onclick=()=>{el.hidden=true;selectUnit(und[0].uid);};$('#gcGo').onclick=()=>{el.hidden=true;execute();};
+  $('#gcAuto').onclick=()=>{el.hidden=true;for(const u of und){aiPlan(M,'P',2,u.uid);if(u.uses&&!u.sub){const a=aiPickAct(M,u);if(a)u.sub=a;}ui.touched[u.uid]=1;}execute();};}
 function execute(){
   const M=G.M;if(M.phase!=='plan')return;stopTimer();ui.fcPlay=null;ui.fc=null;ui.fcSig=null;
   for(const u of M.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(M,'P',2,u.uid);
@@ -3877,8 +3879,8 @@ const COACH=[
    hl:()=>coachNeed(G.M)==='face'?'.pad':null,cell:M=>coachNeed(M)==='face'?null:ui.coachCell,ok:M=>coachNeed(M)==='ok'},
   {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。敵をタップすると、届くかどうかも出る',btn:1},
   {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
-  {t:'よし。「行動決定」を押せ',sub:'押すと、次の仲間に移る',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.done&&ui.done[u.uid]);}},
-  {t:'俺の番だ。迷ったら「このユニットをおまかせ」でもいい。決めたら「行動決定」',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.done&&ui.done[u.uid])},
+  {t:'よし。「次へ」で、俺に移れ',sub:'決めたキャラには、下の並びに✓が付く',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.sel&&ui.sel!==u.uid);}},
+  {t:'俺の番だ。迷ったら「このユニットをおまかせ」でいい',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.touched[u.uid])},
   {t:'全員決まった。「行動開始」で、みんな同時に動く',sub:'そのあとは、見ているだけでいい',hl:'#tGo',ok:M=>M.phase!=='plan'},
 ];
 const coachPc=M=>M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid)&&u.alive);
@@ -9661,7 +9663,7 @@ function hoTry(h,c,n){
 
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
 const TUT={
-  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','指示が決まったら「行動決定」。全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
+  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','決めたキャラには✓が付く。「次へ」で次の仲間に移り、全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
   plan:{t:'敵の動きを読む',b:['点線：敵の通り道。','輪：行き先。','矢印：狙っている相手。','「狙」の印：狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
   ap:{t:'行動力',b:['1ターンに使える力。移動は1マス2、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
   stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（当たりやすく、前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
