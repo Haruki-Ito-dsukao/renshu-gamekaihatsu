@@ -3870,7 +3870,11 @@ const COACH=[
   {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
   {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
   // 2026-12-05 作者：「動いた先で敵とぶつからないと吹き出しが出ない」→ぶつかる所へ動かし直させる（ぶつかっていれば飛ばす）
-  {t:'そこだと、鎌鼬とぶつからない。光っているマスへ動かし直せ',sub:'敵の予定の場所に攻撃が届くと、盤面に吹き出しが出る',cell:M=>ui.coachCell,ok:M=>coachAtk(M)},
+  //   向きを変えればぶつかるなら、先に向きを変えさせる（動くと、向きは動いた方へ変わるため）
+  {v:M=>coachNeed(M),
+   t:v=>v==='face'?'敵が向きの外だ。矢印で、鎌鼬のいる方を向け':'そこだと、鎌鼬とぶつからない。光っているマスへ動かし直せ',
+   sub:v=>v==='face'?'攻撃は、向いている前にしか届かない。動くと、向きは動いた方へ変わる':'敵の予定の場所に攻撃が届くと、盤面に吹き出しが出る',
+   hl:()=>coachNeed(G.M)==='face'?'.pad':null,cell:M=>coachNeed(M)==='face'?null:ui.coachCell,ok:M=>coachNeed(M)==='ok'},
   {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。敵をタップすると、届くかどうかも出る',btn:1},
   {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
   {t:'よし。「行動決定」を押せ',sub:'押すと、次の仲間に移る',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.done&&ui.done[u.uid]);}},
@@ -3880,17 +3884,22 @@ const COACH=[
 const coachPc=M=>M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid)&&u.alive);
 // 予測で、作ったキャラが敵を攻撃するか（＝盤面に金の吹き出しが出るか）
 const coachAtk=M=>{const F=getFC(M),u=coachPc(M);return !!(F&&u&&F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash));};
+// ok＝ぶつかる／face＝向きを変えればぶつかる／move＝この場所ではぶつからない（盤面が変わるまで覚えておく）
+function coachNeed(M){const C=ui.coach,u=coachPc(M);if(!C||!u)return'ok';if(coachAtk(M))return'ok';const sg=fcSig(M);if(C.needSig===sg)return C.need;
+  const f0=u.f,f1=u.f2;let r='move';try{for(const f of[0,2,4,6]){if(f===f0)continue;u.f=f;u.f2=f;if(forecast(M).ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash)){r='face';break;}}}catch(er){console.error(er);}finally{u.f=f0;u.f2=f1;}
+  C.needSig=sg;C.need=r;return r;}
 const coachOn=M=>!!(M&&G.scn&&M.scn==='ep1'&&M.bkey==='tut'&&M.turn===1);
 function coachStart(M){if(!coachOn(M)||tutSeen().coach1)return;const u=coachPc(M);if(!u)return;
   ui.coach={i:0,shown:-1};
   // おすすめの行き先：行ける範囲で、敵の予定の場所に攻撃が届き、行動力が残る（待ち構えられる）マス。なければCPUの行き先
   try{const dj=dijkstra(M,u),ap=planAP(u),sv=u.path;const cand=[];
     for(let i=0;i<dj.d.length;i++){if(dj.d[i]>ap)continue;const x=i%M.map.W,y=(i/M.map.W)|0;if((x===u.x&&y===u.y)||M.units.some(o=>o.alive&&o.uid!==u.uid&&o.x===x&&o.y===y))continue;
-      u.path=pathTo(M,dj,x,y);const hp=hitPreview(M,u);if(!hp.length){continue;}
-      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0);cand.push({sc,c:[x,y],p:u.path});}
+      u.path=pathTo(M,dj,x,y);const df=dirTo(x-u.x,y-u.y);const hp=(()=>{const a=u.f,b=u.f2;if(df!==null){u.f=df;u.f2=df;}try{return hitPreview(M,u);}finally{u.f=a;u.f2=b;}})();if(!hp.length){continue;}
+      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0);cand.push({sc,c:[x,y],p:u.path,f:df});}
     // 点数の高い順に予測で試し、本当に敵とぶつかる（攻撃する）マスを選ぶ
     cand.sort((a,b)=>b.sc-a.sc);let best=null;
-    for(const k of cand.slice(0,12)){u.path=k.p;const F=forecast(M);if(F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash)){best=k;break;}}
+    const f0=u.f,f1=u.f2;
+    for(const k of cand.slice(0,12)){u.path=k.p;if(k.f!==null){u.f=k.f;u.f2=k.f;}const F=forecast(M);u.f=f0;u.f2=f1;if(F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash)){best=k;break;}}
     u.path=sv;if(!best)best=cand[0];if(best){ui.coachCell=best.c;coachTick();return;}}catch(er){console.error(er);}
   // CPUならどう動くかを、複製の盤面で試す
   try{const C=Object.assign({},M);C.units=M.units.map(x=>JSON.parse(JSON.stringify(x)));C.fc=1;C.log=[];C.notices=[];const sv=rnd;rnd=()=>.5;try{aiPlan(C,'P',2,u.uid);}finally{rnd=sv;}const cu=C.units.find(x=>x.uid===u.uid),d=destOf(cu);ui.coachCell=(d[0]!==u.x||d[1]!==u.y)?d:[u.x,Math.max(0,u.y-1)];}catch(er){console.error(er);ui.coachCell=null;}
@@ -3900,8 +3909,8 @@ function coachEnd(skip){ui.coach=null;const el=$('#coach');if(el)el.hidden=true;
 function coachTick(){const M=G.M,C=ui.coach,el=$('#coach');if(!C||!el)return;if(!M||!coachOn(M)&&M.phase==='plan'){coachEnd();return;}
   while(C.i<COACH.length&&COACH[C.i].ok&&COACH[C.i].ok(M))C.i++;
   if(C.i>=COACH.length||M.phase!=='plan'){coachEnd();return;}
-  const S=COACH[C.i],nm=G.scn&&MEM.npc_narumi?MEM.npc_narumi[0]:'鳴海';
-  if(C.shown!==C.i){C.shown=C.i;el.innerHTML=`<img src="${PORT.npc_narumi||''}" alt=""><p>${S.t}${S.sub?`<small>${S.sub}</small>`:''}</p><span class="cbtns">${S.btn?'<button type="button" class="btn sm pri" id="coNext">次へ</button>':''}<button type="button" class="btn sm" id="coSkip">飛ばす</button></span>`;
+  const S=COACH[C.i],nm=G.scn&&MEM.npc_narumi?MEM.npc_narumi[0]:'鳴海',v=S.v?S.v(M):'',key=C.i+':'+v,tx=typeof S.t==='function'?S.t(v):S.t,sb=typeof S.sub==='function'?S.sub(v):S.sub;
+  if(C.shown!==key){C.shown=key;el.innerHTML=`<img src="${PORT.npc_narumi||''}" alt=""><p>${tx}${sb?`<small>${sb}</small>`:''}</p><span class="cbtns">${S.btn?'<button type="button" class="btn sm pri" id="coNext">次へ</button>':''}<button type="button" class="btn sm" id="coSkip">飛ばす</button></span>`;
     el.hidden=false;if($('#coNext'))$('#coNext').onclick=()=>{C.i++;sfx('ui');coachTick();draw();};$('#coSkip').onclick=()=>coachEnd(1);try{sfx('ui');}catch(e){}C.scrolled=0;}
   for(const e of document.querySelectorAll('.coachhl'))e.classList.remove('coachhl');
   const hs=typeof S.hl==='function'?S.hl():S.hl;if(hs){const t=document.querySelector(hs);if(t){t.classList.add('coachhl');if(!C.scrolled){C.scrolled=1;const r=t.getBoundingClientRect(),top=$('.bstick')?$('.bstick').getBoundingClientRect().bottom:0;if(r.top<top||r.bottom>innerHeight)window.scrollBy({top:r.top-top-12-(innerHeight-top)/3,behavior:'smooth'});}}}
