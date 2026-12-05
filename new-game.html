@@ -358,6 +358,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .kpsel{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.kpbtn{display:flex;flex-direction:column;align-items:center}.kpbtn img{height:96px;object-fit:contain}.kpbtn small{font-size:11px}
 .cardtop .fcbox,.cardtop .hitpv{margin:4px 0 8px}
 .skd.more>summary{font-weight:700;color:var(--warn)}
+.gimbar{display:flex;flex-direction:column;gap:3px;margin:4px 0}.gimbar[hidden]{display:none}.gim{display:flex;align-items:flex-start;gap:6px;width:100%;text-align:left;background:rgba(21,23,40,.9);border:1px solid #2a2e48;border-radius:8px;padding:5px 8px;color:var(--fg,#e8e6f0);font-size:12px;line-height:1.45;cursor:pointer}.gim i{flex:0 0 auto;width:10px;height:10px;border-radius:3px;margin-top:3px}.gim b{color:var(--warn);font-weight:700;white-space:nowrap}.gim small{margin-left:auto;flex:0 0 auto;color:#8f93b0;font-size:11px}.gim.new{animation:gimNew 1.1s ease-in-out 3}@keyframes gimNew{50%{border-color:var(--warn);box-shadow:0 0 0 2px rgba(242,210,122,.35)}}
 .tutpg{position:fixed;inset:0;z-index:60;background:rgba(5,7,12,.72);display:flex;align-items:center;justify-content:center;padding:16px}.tutpg[hidden]{display:none}
 .tutcard{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--warn);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}.tutcard h3{margin:0;font-size:20px;color:var(--warn)}.tutcard p{margin:0;line-height:1.7}.tutcard .btn{margin-top:6px}
 .imp{font-size:11px;margin-left:6px;padding:0 6px;border-radius:8px;border:1px solid var(--line)}.imp.good{color:var(--own);border-color:var(--own)}.imp.bad{color:var(--bad);border-color:var(--bad)}
@@ -387,6 +388,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
     <img class="heroimg" src="images/yk_oni.webp" alt="">
   </div>
   <div class="card">
+    <button type="button" class="btn pri" id="hQuick" hidden>すぐ遊ぶ（見本のキャラで第1話へ）</button>
     <button type="button" class="btn pri" id="hScn">シナリオを選ぶ</button>
     <button type="button" class="btn" id="hOffice">名簿（キャラクターの作成・成長・手帳）</button>
     <p class="note" id="hSum"></p>
@@ -467,6 +469,7 @@ table.st tr.me td{color:var(--own);font-weight:700}
   <div class="board" id="board"><canvas id="cv" aria-label="戦闘マップ"></canvas></div>
   <div class="coach" id="coach" hidden></div>
   </div>
+  <div class="gimbar" id="gimBar" hidden></div>
   <div id="planPanel" class="scr">
     <div class="chips" id="chips"></div>
     <div class="card" id="uCard"></div>
@@ -3128,7 +3131,7 @@ function rwHud(M,pts,alive){
   $('.matchup').innerHTML=`<div class="mu-rw">${sidesOf(M).map(sd=>`<span style="color:${shex(sd)}">${rwTeam(M.teams[sd]).name}${G.scn?'':` <b class="num">${pts[sd]||0}</b>点`}・残${alive(sd)}</span>`).join('')}</div>`;
 }
 function renderHud(){
-  const M=G.M,R=RULES[M.rule];
+  const M=G.M,R=RULES[M.rule];try{renderGim(M);}catch(e){console.error(e);}
   if(M.rw){rwHud(M,M.pts,sd=>aliveN(M,sd));}else if(!$('#tP')){$('.matchup').innerHTML='<span class="o" id="tP"></span><span class="e" id="tE"></span>';}
   $('#hTurn').textContent=`${M.turn}/${maxT(M)}`;
   $('#hPhase').textContent=M.phase==='plan'?'作戦設定':M.phase==='exec'?'行動中':'終了';
@@ -4322,6 +4325,14 @@ const DEF_BUILD={
 const SURN=['朝霧','神崎','柊','鳴瀬','九条','真柴','氷室','藤代','月岡','宵崎','黒瀬','白鷺'],GIVN=['蓮','透','葵','灯','湊','凛','慧','澪','朔','紬','玄','冴'];
 function newChar(aff,port){aff=aff||'kyuka';const b=DEF_BUILD[aff];
   return{id:Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36),name:'',s:'',port:port||PC_PORTS[0],aff,sub:b.sub,p:Object.assign({},b.p),w:b.w,sk:b.sk.slice(),ult:{t:'ichigeki',n:''},fam:{t:'beast',n:''},rank:0,unlW:[],exp:0,total:0,runs:0,clears:0,lost:false,born:Date.now()};}
+// 見本のキャラ（2026-12-05 桜井流の振り返り「最初の3分」：作成に時間をかけずに、すぐ第1話へ）。戦い方を選び、名前と立ち絵だけ決める
+const SAMPLES=[
+  {k:'blade',t:'近接',d:'刀で斬りこむ。正面からの斬撃は受け流せる。斬撃を飛ばして、一直線の2体を貫く',name:'朝霧 蓮',port:'pc01',aff:'kyuka',w:'kogetsu',ult:'ichigeki'},
+  {k:'gun',t:'射撃',d:'短機関銃で、近めの間合いから撃つ。威力は高いが、弾はすぐ尽きる。制圧射撃で3体まとめて撃ち、足を止める',name:'神崎 透',port:'pc02',aff:'taisaku',w:'ar_ast',ult:'sousha'},
+  {k:'jutsu',t:'術',d:'霊符は相手を追いかけて当たり、物陰の向こうにも届く。呪いで相手の行動力を削る',name:'柊 澪',port:'pc03',aff:'minzoku',w:'hound',ult:'tooate',kei:{senmon:'oni'}},
+];
+function sampleChar(S,c0){const c=newChar(S.aff,(c0&&c0.port)||S.port);if(c0){c.id=c0.id;}c.w=S.w;c.ult={t:S.ult,n:''};if(S.kei)c.kei=Object.assign({},S.kei);
+  c.name=c0&&c0._nT?c0.name:S.name;c.s=c0&&c0._nT?c0.s:[...S.name.replace(/\s/g,'')].slice(-1).join('');c._nT=c0&&c0._nT;c._smp=S.k;return c;}
 function randomChar(){const affs=Object.keys(AFF),aff=affs[Math.floor(Math.random()*affs.length)];
   const c=newChar(aff,PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]);
   const sn=SURN[Math.floor(Math.random()*SURN.length)],gn=GIVN[Math.floor(Math.random()*GIVN.length)];c.name=sn+' '+gn;c.s=[...gn][0];
@@ -4352,8 +4363,9 @@ function initHub(){
     if(sv&&S&&c&&!c.lost){el.innerHTML=`<div class="contbox"><p class="note">遊びかけのシナリオがあります：<b>${esc(c.name)}</b>　${scnTitle(S)}（${sv.kind==='battle'?'戦闘の始まりから':'場面の頭から'}）</p><div class="row"><button type="button" class="btn pri grow" id="hContGo">続きから</button><button type="button" class="btn" id="hContDel">やめる</button></div></div>`;
       $('#hContGo').onclick=resumeScn;$('#hContDel').onclick=()=>{if(!confirm('遊びかけのシナリオを捨てます（経験点なし・ロストなし）'))return;clearScnSave();initHub();};}
     else{if(sv)clearScnSave();el.innerHTML='';}}
-  $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}／${CHX.max}人${lost?`（ロスト ${lost}人）`:''}`:'まずは名簿でキャラクターを作りましょう';
+  $('#hSum').textContent=alive.length?`名簿のキャラクター：${alive.length}／${CHX.max}人${lost?`（ロスト ${lost}人）`:''}`:'「すぐ遊ぶ」で見本のキャラを選ぶか、名簿で自分のキャラクターを作りましょう';
   $('#hScn').onclick=()=>openScnList();$('#hOffice').onclick=()=>openOffice();
+  $('#hQuick').hidden=!!alive.length;$('#hScn').classList.toggle('pri',!!alive.length);$('#hQuick').onclick=()=>{show('office');OF={mode:'quick',c:sampleChar(SAMPLES[0]),msg:''};renderOffice();};
   // 全リセット：2回確かめてから、この端末の記録を消す
   $('#hReset').onclick=()=>{const n=chars().length;if(!confirm(`この端末の記録をすべて消します（キャラクター${n}人・人物録・既読・見返し）。元には戻せません。よろしいですか？`))return;
     if(prompt('本当に消す場合は「リセット」と入力してください')!=='リセット'){alert('リセットはやめました');return;}
@@ -4387,6 +4399,22 @@ function histBody(c){const H=c.hist||{},list=SCENARIOS.filter(S=>H[S.id]);
     if(L.bond2!=null&&X.p2)lines.push(`${X.p2}との絆：${bar(L.bond2)}`);if(L.bond!=null&&Xp)lines.push(`${Xp}との絆：${'●'.repeat(clamp(L.bond,0,5))}${'○'.repeat(Math.max(0,5-clamp(L.bond,0,5)))}`);
     if(L.rescued)lines.push('倒れて、運び出された（重傷）');
     return`<div class="histrow"><div class="row"><b class="grow">${scnTitle(S)}</b><span class="tag ${L.win?'ok':'ng'}">${L.win?'達成':'失敗'}</span></div>${lines.map(t=>`<p class="note">・${t}</p>`).join('')}</div>`;}).join('');}
+function renderQuick(){const B=$('#oBody'),Fo=$('#oFoot'),c=OF.c,S=SAMPLES.find(x=>x.k===c._smp)||SAMPLES[0];$('#oTitle').textContent='見本から選ぶ';
+  B.innerHTML=`<div class="card"><p class="note">戦い方を1つ選んで、名前と立ち絵を決めるだけで遊べる。能力・スキル・切り札は見本のまま（経験点がたまったら、名簿で育てられる。切り札の名前はいつでも変えられる）。</p></div>
+    <div class="card"><b>戦い方</b><div class="ultsel">${SAMPLES.map(x=>`<button type="button" class="wbtn" data-smp="${x.k}" aria-pressed="${x.k===S.k}"><b>${x.t}<small class="note">　${AFF[x.aff].n}・${TRIG[x.w].n}</small></b><span class="note">${x.d}</span></button>`).join('')}</div>
+      <p class="note">スキル：${c.sk.map(k=>`<b>${SKILL[k].n}</b>（${SKILL[k].d}）`).join('／')}</p><p class="note">切り札：<b>${ULTT[c.ult.t].n}</b>（${ULTT[c.ult.t].d}）</p></div>
+    <div class="card"><label class="f">名前<input id="oName" class="tin" maxlength="10" autocomplete="off" value="${esc(c.name)}"></label>
+      <div class="f"><span>立ち絵</span><div class="pgrid">${PC_PORTS.map(k=>`<button type="button" class="pbtn" data-p="${k}" aria-pressed="${c.port===k}"><img src="${portSrc(k)}" alt="立ち絵${k}"></button>`).join('')}</div></div></div>`;
+  Fo.innerHTML='<button type="button" class="btn" id="oCancel">やめる</button><button type="button" class="btn" id="oQSave">登録だけ</button><button type="button" class="btn pri grow" id="oQGo">登録して第1話へ</button>';
+  $('#oName').oninput=e=>{c.name=e.target.value.trim();c.s=[...c.name.replace(/\s/g,'')].slice(-1).join('');c._nT=1;};
+  for(const b of B.querySelectorAll('[data-smp]'))b.onclick=()=>{OF.c=sampleChar(SAMPLES.find(x=>x.k===b.dataset.smp),c);renderOffice();};
+  for(const b of B.querySelectorAll('.pbtn'))b.onclick=()=>{c.port=b.dataset.p;const y=window.scrollY;renderOffice();window.scrollTo(0,y);};
+  $('#oCancel').onclick=()=>{OF={mode:'list',c:null,msg:''};renderOffice();};
+  const save=go=>{const w=charWarn(c);if(w.length){oMsg(w[0]);return;}const x=JSON.parse(JSON.stringify(c));delete x._nT;delete x._smp;delete x._sT;
+    const r=putChar(x);if(r==='full'){oMsg(FULLMSG);return;}if(!r){oMsg('保存できませんでした（端末の空きを確かめてください）');return;}sfx('ui');
+    if(go){const S1=SCENARIOS.find(z=>z.id==='ep1');if(S1&&!scnLock(S1,x)){startScenario('ep1',x.id);return;}}
+    OF={mode:'list',c:null,msg:`${x.name}を名簿に登録しました`};renderOffice();};
+  $('#oQSave').onclick=()=>save(0);$('#oQGo').onclick=()=>save(1);window.scrollTo(0,0);}
 function openOffice(){OF={mode:'list',c:null,msg:''};show('office');renderOffice();}
 function oMsg(t){OF.msg=t||'';$('#oMsg').textContent=OF.msg;}
 function charCard(c){const a=AFF[c.aff],W=TRIG[c.w],sub=a.subs[c.sub];
@@ -4406,15 +4434,17 @@ function renderOffice(){
     $('#oTitle').textContent='キャラクター';
     const cs=chars(),alive=cs.filter(c=>!c.lost),lost=cs.filter(c=>c.lost);
     B.innerHTML=`<div class="card"><p class="note">キャラクターはこの端末に保存されます。シナリオで倒れたキャラはロストし、ここに記録だけが残ります。</p>
-      <div class="row"><button type="button" class="btn pri grow" id="oNew">新しく作る</button></div></div>
+      <div class="row"><button type="button" class="btn pri grow" id="oQuick">見本から選ぶ（すぐ遊べる）</button><button type="button" class="btn grow" id="oNew">自分で作る</button></div></div>
       ${alive.map(c=>`<button type="button" class="card cbtn" data-id="${c.id}">${charCard(c)}</button>`).join('')||'<p class="note">まだ誰もいません。</p>'}
       ${lost.length?`<details class="card"><summary>ロストしたキャラクター（${lost.length}人）</summary>${lost.map(c=>`<p class="note">${esc(c.name)}（${AFF[c.aff]?AFF[c.aff].n:''}）— ${esc(c.lostIn||'')}で倒れた。出撃${c.runs||0}回・成功${c.clears||0}回</p>`).join('')}</details>`:''}`;
     Fo.innerHTML='<button type="button" class="btn grow" id="oHome">ホームへ</button>';
     $('#oHome').onclick=()=>{show('home');initHub();};
     $('#oNew').onclick=()=>{OF={mode:'new',c:newChar('kyuka',PC_PORTS[Math.floor(Math.random()*PC_PORTS.length)]),msg:''};renderOffice();};
+    $('#oQuick').onclick=()=>{OF={mode:'quick',c:sampleChar(SAMPLES[0]),msg:''};renderOffice();};
 
     for(const b of B.querySelectorAll('.cbtn'))b.onclick=()=>{const c=chars().find(x=>x.id===b.dataset.id);OF={mode:'view',c:JSON.parse(JSON.stringify(c)),msg:''};renderOffice();};
     return;}
+  if(OF.mode==='quick'){renderQuick();return;}
   const c=OF.c,isNew=OF.mode==='new',a=AFF[c.aff];
   $('#oTitle').textContent=isNew?'新しいキャラクター':c.name;
   const tot=ptotal(c.p),slots=slotsOf(c);
@@ -7826,7 +7856,7 @@ function buildScnMatch(R,key,o){
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=y*W+x;if(M.map.t[k]==='water'||M.map.h[k]>1||isCover(M,k)||M.units.some(u=>u.x===x&&u.y===y))continue;const d=Math.hypot(x-tx,y-ty);if(d<bd){bd=d;best=[x,y];}}
     const by=RW_SIDES[ids.indexOf(B.lantern.by)];
     const go=(B.lantern.go||[B.lantern.by]).filter(t=>ids.includes(t)).map(t=>RW_SIDES[ids.indexOf(t)]);
-    if(best){const lh=B.lantern.hp||LTX.hp;M.lantern={x:best[0],y:best[1],hp:lh,max:lh,by,hitLine:B.lantern.hitLine,breakLine:B.lantern.breakLine};for(const u of M.units)if(go.includes(u.side))u.goal=1;}}
+    if(best){const lh=B.lantern.hp||LTX.hp;M.lantern={x:best[0],y:best[1],hp:lh,max:lh,by,n:B.lantern.n,hitLine:B.lantern.hitLine,breakLine:B.lantern.breakLine};for(const u of M.units)if(go.includes(u.side))u.goal=1;}}
   startTurn(M);
   if(key==='main'&&R.weak&&S.weakMids){M.weak={mids:S.weakMids,kinds:R.weak.kinds,mul:1.5,known:!!R.weakKnown};applyCharMods(M,R);}
   if(S.after)S.after(M,R,key,pc);
@@ -7914,6 +7944,7 @@ function showNotices(M){if(G.scn&&!M.goalShown){M.goalShown=1;showGoal(M,()=>sho
   if(M.tips){if(M.tips[M.turn]&&!M['tip'+M.turn]){M['tip'+M.turn]=1;say(M.tips[M.turn],'助言');}
     const pc=M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid));if(M.tips.kg&&pc&&pc.alive&&ultReady(pc)&&!M.tipKg){M.tipKg=1;say(M.tips.kg,'助言');}}
   for(const n of(M.notices||[])){if(n.cuts){list.push(...n.cuts);continue;}list.push({mid:n.mid,name:n.name,sub:n.sub||'刃をこちらに向けた',main:n.text,side:n.side||'G',big:n.big??1,snd:n.snd||'roar'});}
+  for(let i=pages.length-1;i>=0;i--)if(GIMKEYS.has(pages[i]))pages.splice(i,1);
   M.notices=[];const co=coachOn(M)&&!tutSeen().coach1&&!M.coached;if(co){M.coached=1;for(const k of['move','plan']){const i=pages.indexOf(k);if(i>=0)pages.splice(i,1);}}
   playCuts(list,()=>showTutPages(pages,()=>{if(co)coachStart(M);}));}
 // 戦闘の結果：成功・失敗・ロスト、経験点
@@ -9391,7 +9422,7 @@ SCENARIOS.push({
       zones:{pc:[.25,0,.75,.3],ann:[.2,.62,.8,.92]},
       barks:{start:[['npc_tsu','糸の先だ。町の人は殴るな'],['npc_bri','皆さん、戻ってください。ここは、危ないです']],cut:[['npc_lis','一本、勘定から外れましたな']],win:[['npc_tsu','次が本番だ']],allyDown:{npc_bri:'灯が……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}}},
     main:{map:'todai',size:17,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,holdWin:1,
-      lantern:{at:[.5,.5],by:'ann',go:['ann','sea'],hp:6,hitLine:'灯の色、少しずつ変わっていきますね',breakLine:'今宵より、よく灯ります'},
+      lantern:{at:[.5,.5],by:'ann',go:['ann','sea'],hp:6,n:'灯',hitLine:'灯の色、少しずつ変わっていきますね',breakLine:'今宵より、よく灯ります'},
       light:R=>({ahead:!!R.mawari}),
       teams:{pc:'PC',ann:['kou_ann','kai_kaeri','kai_kaeri','kai_kaeri'],sea:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa']},
       names:{pc:'あなたとブリジット・ツバサ・リスター',ann:'アネットとアスタロト',sea:'海から来るもの'},
@@ -9635,11 +9666,42 @@ const TUT={
   bolt:{t:'出口の閂',b:['閂をかける人が出口のマスでターンを終えるたびに、閂が1つ進む。決まった数まで進めば出口が閉じる。','閂をかける人は動けない。倒れたら、出口は閉められない。周りを守りきろう。']},
   guide:{t:'迎え提灯',b:['提灯に導かれている人（攻撃は当たらない）は、灯っている提灯の数だけ、上の端の出口へ歩いていく。出口に着いたら連れ去られて失敗。','提灯の灯を全部消すか、親玉の大提灯を倒すと、その人は足を止める。','提灯を一つ消すたびに、歩みは遅くなる。先に、灯を。']},
   escape:{t:'逃がす',b:['「守」の印の若者は、自分で上の出口へ逃げていく（1ターンに3マスほど）。','若者が全員逃げ切るか、影を全部倒せば勝ち。若者が倒れたら失敗。','影の行く手に立って、道をふさごう。']},
+  demon:{t:'予告の大技',b:['悪魔や親玉の大技は、ターンの初めに落ちる場所が光る（星の印のマス）。','そのターンの終わりに落ちる。守りも鎧も効かない（最大HPの3割ほど）。大技を撃つ側は無事。','光ったマスで、ターンを終えないこと。']},
   record:{t:'手帳',b:['キャラごとに、遊んだ話の結末が記録されている。名簿のキャラの画面の「手帳を開く」で、歩んだ話・相棒との絆・出会った人々の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
 };
 Object.assign(TUT,Object.fromEntries(TUTQ));
 const TUTKEY='yakyo-tut-v1';
 const tutSeen=()=>{try{return JSON.parse(localStorage.getItem(TUTKEY)||'{}');}catch(e){return{};}};
+// 1ページだけ開く（読んだかどうかに関係なく。仕掛けの帯・手引きから）
+function tutOpen(k){if(!TUT[k])return;const seen=tutSeen();const was=seen[k];delete seen[k];try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}showTutPages([k],()=>{});if(was){const s2=tutSeen();s2[k]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(s2));}catch(e){}}}
+/* ---- 戦場の仕掛け：盤面の印＋1行で分かるようにする（2026-12-05 桜井流の振り返り「覚えることの総量が多い」）
+   説明ページは自動では出さず、帯をタップしたとき・手引きで読む。新しい仕掛けを足したら、ここに1行足す
+   （見せ方は揃える：予告のマスを光らせる→ターンの終わりに起きる） */
+const GIM=[
+  {k:'train',on:M=>!!M.train,c:'#ff5040',n:'回送列車',l:'赤く光る線路に、ターンの終わりに列車が走る。立っていると大ダメージ（跨線橋は安全）'},
+  {k:'tide',on:M=>!!M.tide,c:'#5aaaff',n:'潮',l:'青く光る浅瀬は、ターンの終わりに沈む。立っていると陸へ押し流される'},
+  {k:'demon',on:M=>M.units.some(u=>u.alive&&u.side!=='P'&&demonOf(u)&&DEMON[u.mid].sk),c:M=>{const u=M.units.find(u=>u.alive&&u.side!=='P'&&demonOf(u));return`rgb(${demonOf(u).col})`;},n:M=>{const u=M.units.find(u=>u.alive&&u.side!=='P'&&demonOf(u));return demonOf(u).sk;},l:'星の印のマスに、ターンの終わりに大技が落ちる。守りも鎧も効かない。光ったら離れる'},
+  {k:'light',on:M=>!!M.light,c:'#c8ebff',n:'灯台の灯',l:'白く照らされたマスにいる怪異は、ターンの終わりに鎧が削れる。照らされる所へ追いこむ'},
+  {k:'bell',on:M=>M.bell&&!M.bell.done,c:'#78e6a0',n:'沈んだ鐘',l:'緑の輪が鐘の綱。3本とも切れば達成。鐘が鳴るたびに、綱のそばに海のものが出る'},
+  {k:'bound',on:M=>!!M.bound,c:'#78c8ff',n:'結ばれた二人',l:'町の人は青い枠（出口）へ歩き、近くの帰り人をかばう。帰り人を倒せば糸が切れる'},
+  {k:'fog',on:M=>!!M.fog&&M.units.some(f=>f.alive&&f.fogger&&f.side!=='P'),c:'#e1e6f0',n:'記憶の霧',l:'白くかすんだマスの敵は、行動予定が見えない。霧を撒く班長を倒せば晴れる'},
+  {k:'run',on:M=>M.runEnd&&M.units.some(u=>u.alive&&u.runner),c:'#7fd4e8',n:'持ち逃げ',l:'品を持った敵が上の逃げ道へ走る。倒すか、隣に立って足を止める'},
+  {k:'bolt',on:M=>M.bolt&&!M.bolt.done,c:'#f2d27a',n:M=>`出口の閂 ${M.bolt.n}/${M.bolt.need}`,l:'閂をかける人が金の枠のマスでターンを終えるたびに進む。その人を守りきる'},
+  {k:'guide',on:M=>M.guide&&!M.guide.stopped&&!M.guide.done,c:'#ffbe5a',n:'迎え提灯',l:'導かれる人は、灯っている提灯の数だけ上の出口へ歩く。提灯を全部消せば止まる'},
+  {k:'walk',on:M=>M.walk&&!M.walk.done,c:'#ffc878',n:'輪へ歩く人',l:'七瀬が点線の輪へ歩いていく。隣に立ってターンを終えれば止まる'},
+  {k:'escape',on:M=>!!M.escape,c:'#e8a33c',n:'逃がす',l:'「守」の若者は上の出口へ逃げる。影の行く手に立って、道をふさぐ'},
+  {k:'lantern',on:M=>M.lantern&&M.lantern.hp>0,c:'#e8a33c',n:M=>`${M.lantern.n||'灯籠'} あと${M.lantern.hp}`,l:M=>`${M.lantern.n||'灯籠'}の隣に敵だけがいると、ターンごとに削れる。前に立って守る`},
+  {k:'fox',on:M=>M.weather==='kitsune',c:'#ffe1a0',n:'天気雨',l:'行動予定のいくつかは嘘。3マスまで近づけば、本当の動きが見える'},
+  {k:'mark',on:M=>M.mark&&!M.mark.done,c:'#f0f0ff',n:M=>`「${M.mark.label}」の印`,l:'印の隣でターンを終えると、名前が届く'},
+];
+const gimVal=(v,M)=>typeof v==='function'?v(M):v;
+function renderGim(M){const el=$('#gimBar');if(!el)return;if(!M||!G.scn||M.phase==='replay'){el.hidden=true;el.innerHTML='';return;}
+  const L=GIM.filter(g=>{try{return g.on(M);}catch(e){return false;}});
+  const key=L.map(g=>g.k+':'+gimVal(g.n,M)).join('|');if(el.dataset.k===key&&!el.hidden===!!L.length)return;el.dataset.k=key;
+  if(!L.length){el.hidden=true;el.innerHTML='';return;}M.gimSeen=M.gimSeen||{};
+  el.innerHTML=L.map(g=>{const nw=!M.gimSeen[g.k];M.gimSeen[g.k]=1;return`<button type="button" class="gim${nw?' new':''}" data-gim="${g.k}"><i style="background:${gimVal(g.c,M)}"></i><span><b>${esc(gimVal(g.n,M))}</b>　${esc(gimVal(g.l,M))}</span>${TUT[g.k]?'<small>くわしく</small>':''}</button>`;}).join('');
+  el.hidden=false;for(const b of el.querySelectorAll('[data-gim]'))b.onclick=()=>tutOpen(b.dataset.gim);}
+const GIMKEYS=new Set(GIM.map(g=>g.k));
 function showTutPages(keys,done){const seen=tutSeen(),q=(keys||[]).filter(k=>TUT[k]&&!seen[k]);if(!q.length){done&&done();return;}
   let el=$('#tutPg');if(!el){el=document.createElement('div');el.id='tutPg';el.className='tutpg';document.body.appendChild(el);}
   const k=q[0],T=TUT[k];seen[k]=1;try{localStorage.setItem(TUTKEY,JSON.stringify(seen));}catch(e){}
