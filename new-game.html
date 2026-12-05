@@ -3869,6 +3869,8 @@ const COACH=[
   {t:'点線と矢印が、鎌鼬の行動予定だ。どこへ動いて、誰を狙うか、先に読める',sub:'敵はこの予定どおりに動く',btn:1},
   {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
   {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
+  // 2026-12-05 作者：「動いた先で敵とぶつからないと吹き出しが出ない」→ぶつかる所へ動かし直させる（ぶつかっていれば飛ばす）
+  {t:'そこだと、鎌鼬とぶつからない。光っているマスへ動かし直せ',sub:'敵の予定の場所に攻撃が届くと、盤面に吹き出しが出る',cell:M=>ui.coachCell,ok:M=>coachAtk(M)},
   {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。敵をタップすると、届くかどうかも出る',btn:1},
   {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
   {t:'よし。「行動決定」を押せ',sub:'押すと、次の仲間に移る',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.done&&ui.done[u.uid]);}},
@@ -3876,15 +3878,20 @@ const COACH=[
   {t:'全員決まった。「行動開始」で、みんな同時に動く',sub:'そのあとは、見ているだけでいい',hl:'#tGo',ok:M=>M.phase!=='plan'},
 ];
 const coachPc=M=>M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid)&&u.alive);
+// 予測で、作ったキャラが敵を攻撃するか（＝盤面に金の吹き出しが出るか）
+const coachAtk=M=>{const F=getFC(M),u=coachPc(M);return !!(F&&u&&F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash));};
 const coachOn=M=>!!(M&&G.scn&&M.scn==='ep1'&&M.bkey==='tut'&&M.turn===1);
 function coachStart(M){if(!coachOn(M)||tutSeen().coach1)return;const u=coachPc(M);if(!u)return;
   ui.coach={i:0,shown:-1};
   // おすすめの行き先：行ける範囲で、敵の予定の場所に攻撃が届き、行動力が残る（待ち構えられる）マス。なければCPUの行き先
-  try{const dj=dijkstra(M,u),ap=planAP(u),sv=u.path;let best=null;
-    for(let i=0;i<dj.d.length;i++){if(dj.d[i]>ap)continue;const x=i%M.map.W,y=(i/M.map.W)|0;if(M.units.some(o=>o.alive&&o.uid!==u.uid&&o.x===x&&o.y===y))continue;
-      u.path=(x===u.x&&y===u.y)?[]:pathTo(M,dj,x,y);const hp=hitPreview(M,u);if(!hp.length){continue;}
-      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0);if(!best||sc>best.sc)best={sc,c:[x,y]};}
-    u.path=sv;if(best){ui.coachCell=best.c;coachTick();return;}}catch(er){console.error(er);}
+  try{const dj=dijkstra(M,u),ap=planAP(u),sv=u.path;const cand=[];
+    for(let i=0;i<dj.d.length;i++){if(dj.d[i]>ap)continue;const x=i%M.map.W,y=(i/M.map.W)|0;if((x===u.x&&y===u.y)||M.units.some(o=>o.alive&&o.uid!==u.uid&&o.x===x&&o.y===y))continue;
+      u.path=pathTo(M,dj,x,y);const hp=hitPreview(M,u);if(!hp.length){continue;}
+      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0);cand.push({sc,c:[x,y],p:u.path});}
+    // 点数の高い順に予測で試し、本当に敵とぶつかる（攻撃する）マスを選ぶ
+    cand.sort((a,b)=>b.sc-a.sc);let best=null;
+    for(const k of cand.slice(0,12)){u.path=k.p;const F=forecast(M);if(F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash)){best=k;break;}}
+    u.path=sv;if(!best)best=cand[0];if(best){ui.coachCell=best.c;coachTick();return;}}catch(er){console.error(er);}
   // CPUならどう動くかを、複製の盤面で試す
   try{const C=Object.assign({},M);C.units=M.units.map(x=>JSON.parse(JSON.stringify(x)));C.fc=1;C.log=[];C.notices=[];const sv=rnd;rnd=()=>.5;try{aiPlan(C,'P',2,u.uid);}finally{rnd=sv;}const cu=C.units.find(x=>x.uid===u.uid),d=destOf(cu);ui.coachCell=(d[0]!==u.x||d[1]!==u.y)?d:[u.x,Math.max(0,u.y-1)];}catch(er){console.error(er);ui.coachCell=null;}
   coachTick();}
