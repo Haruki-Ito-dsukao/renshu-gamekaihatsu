@@ -3128,9 +3128,10 @@ function enterPlan(){
   const M=G.M;M.phase='plan';ui.anim=null;
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
   if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
-  ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};
+  ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};ui.faced={};
   if(M.pve){for(const u of M.units)if(u.side==='P'&&u.alive&&(u.guided||u.walker))aiPlan(M,'P',2,u.uid);// 導かれる人の道すじを先に決める（提灯はその先へ付き従う）
-    for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);}
+    for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);
+    for(const u of M.units)if(ctl(u)&&u.alive&&!u.path.length&&!u.chase&&!u.escort)autoFace(M,u);}// ターンの始めに、近くの敵の方を向いておく
   $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;
   stopTimer();
   if(G.cfg.timer){M.deadline=Date.now()+PLAN_SEC*1000;ui.timer=setInterval(tickTimer,250);}else M.deadline=null;
@@ -3303,9 +3304,9 @@ function renderCard(){
       else{u.escort=null;const k=nearestKnown(knownFoes(M,'P',ui.vis).filter(k=>k.u),u.x,u.y);
         if(k){u.chase=k.u.uid;u.chaseAt=[k.x,k.y];u.path=[];const f=dirTo(k.x-u.x,k.y-u.y);if(f!==null)turnTo(u,f,null);ui.msg='追跡中：マップの敵をタップすると追う相手を変えられます';}
         else ui.msg='追跡できる敵が見えていません';}}
-    else{const f=+b.dataset.f,fs=ui.faceSd||'B';if(fs!=='S')u.f=f;if(fs!=='M')u.f2=f;u.chase=null;}
+    else{const f=+b.dataset.f,fs=ui.faceSd||'B';if(fs!=='S')u.f=f;if(fs!=='M')u.f2=f;u.chase=null;(ui.faced=ui.faced||{})[u.uid]=1;}
     ui.touched[u.uid]=1;renderCard();renderChips();draw();};
-  $('#uStay').onclick=()=>{u.path=[];u.chase=null;u.escort=null;ui.touched[u.uid]=1;renderCard();renderChips();draw();};
+  $('#uStay').onclick=()=>{u.path=[];u.chase=null;u.escort=null;if(!(ui.faced||{})[u.uid])autoFace(G.M,u);ui.touched[u.uid]=1;renderCard();renderChips();draw();};
   if($('#uDummy'))$('#uDummy').onclick=()=>{ui.mode=ui.mode==='dummy'?null:'dummy';if(ui.mode)ui.msg='囮を置くマスをタップ（自分から5マス以内・2個まで。置いたマスをもう一度タップで取り消し）';renderCard();draw();};
   if($('#uPoint'))$('#uPoint').onclick=()=>{if(u.point){u.point=null;ui.mode=null;}else if(ui.mode==='point')ui.mode=null;else{ui.mode='point';ui.msg='撃ちたいマスをマップでタップ（敵がそのマスに入ったときに撃つ）';}ui.touched[u.uid]=1;renderCard();draw();};
   if($('#uEsc'))$('#uEsc').onclick=()=>{if(u.escort){u.escort=null;ui.mode=null;}else if(ui.mode==='escort')ui.mode=null;else{ui.mode='escort';ui.msg='守る味方をマップでタップ';}ui.touched[u.uid]=1;renderCard();draw();};
@@ -3315,6 +3316,28 @@ function renderCard(){
   if(ui.coach)coachTick();
 }
 const destOf=u=>u.path.length?u.path[u.path.length-1]:[u.x,u.y];
+// 向きの自動合わせ（2026-12-10 作者の要望：向きが違うと、隣の敵にも攻撃せず吹き出しも出ない）
+// 行き先から、敵の通り道（見えている予定）が届く距離に入る方角を集める。1つならその方を向く。
+// 2つ以上なら予測で比べ、いちばん戦える向き（与える傷・とどめ − 受ける傷）。どこにもいなければ、いちばん近い敵の方。
+// 予測は1回で数ms〜十数ms（駒が多いほど重い）なので、比べるのは方角が割れたときだけ
+const AFX={near:1.5,dmg:1,hit:.5,kill:12,taken:.5};
+function faceCands(M,u){const d=destOf(u),R=Math.max(0,...profiles(u).filter(p=>p.r&&p.k!=='act').map(p=>p.r))+AFX.near,S=new Set();let nf=null,nd=1e9;
+  for(const e of M.units){if(!e.alive||e.side==='P'||e.pending||e.noTgt)continue;
+    const fk=M.fakeInt&&M.fakeInt[e.uid],cells=fk?[[e.x,e.y],[fk.x,fk.y]]:inFog(M,e)?[[e.x,e.y]]:[[e.x,e.y],...e.path];// 嘘の予定・霧の中は、見えている分だけ
+    for(const c of cells){const dx=c[0]-d[0],dy=c[1]-d[1],dd=Math.hypot(dx,dy);if(!dd)continue;if(dd<nd){nd=dd;nf=dirTo(dx,dy);}
+      if(dd<=R){if(Math.abs(dx)>=Math.abs(dy))S.add(dx>0?2:6);if(Math.abs(dy)>=Math.abs(dx))S.add(dy>0?4:0);}}}
+  return{S:[...S],nf};}
+function autoFace(M,u){if(!M||!M.pve||!u||!u.alive)return;let best=null,bF=null;try{const{S,nf}=faceCands(M,u);
+  if(S.length===1)best=S[0];
+  else if(S.length>1){const f0=u.f,g0=u.f2,same=f0===g0;let bs=-1e9;
+    try{for(const f of S){u.f=f;if(same)u.f2=f;const F=forecast(M);let sc=0;const hitT=new Set();
+      for(const e of F.ev){if(e.k==='atk'&&e.a===u.uid&&!e.splash){sc+=e.d>0?e.d*AFX.dmg:AFX.hit;if(e.d>0)hitT.add(e.e);}else if(e.k==='bail'&&hitT.has(e.uid))sc+=AFX.kill;}
+      const E=F.end[u.uid];if(E)sc-=Math.max(0,F.hp0[u.uid]-E.hp)*AFX.taken;
+      sc+=(f===nf?.2:0)+(f===f0?.1:0);// 同じなら、近い敵の方→いまの向き
+      if(sc>bs){bs=sc;best=f;bF=F;}}}finally{u.f=f0;u.f2=g0;}}
+  else best=nf;}catch(er){console.error(er);}
+  if(best==null)return;if(u.f===u.f2)u.f2=best;u.f=best;
+  if(bF&&M===G.M&&M.phase==='plan'){ui.fc=bF;ui.fcSig=fcSig(M);}}// 選んだ向きの予測は、そのまま吹き出しに使う
 function onBoardTap(ev){
   const M=G.M;if(!M||M.phase!=='plan')return;
   const r=$('#cv').getBoundingClientRect(),cs=ui.cs;
@@ -3336,16 +3359,16 @@ function onBoardTap(ev){
     return;}
   if(own&&own.uid!==ui.sel){selectUnit(own.uid);return;}
   if(!sel||!sel.alive)return;
-  if(own&&own.uid===ui.sel){sel.path=[];sel.escort=null;ui.touched[sel.uid]=1;renderCard();renderChips();draw();return;}
+  if(own&&own.uid===ui.sel){sel.path=[];sel.escort=null;if(!(ui.faced||{})[sel.uid])autoFace(M,sel);ui.touched[sel.uid]=1;renderCard();renderChips();draw();return;}
   const foe=M.units.find(u=>u.side!=='P'&&u.alive&&u.x===x&&u.y===y&&(ui.vis.vis.has(u.uid)||ui.vis.radar.has(u.uid)));
   if(foe)ui.peek=foe.uid;
   if(foe&&sel.chase){sel.chase=foe.uid;sel.path=[];ui.touched[sel.uid]=1;renderCard();renderChips();draw();return;}
-  if(foe&&ui.vis.vis.has(foe.uid)){const d=destOf(sel);const f=dirTo(x-d[0],y-d[1]);if(f!==null){const fs=ui.faceSd||'B';if(fs!=='S')sel.f=f;if(fs!=='M')sel.f2=f;ui.touched[sel.uid]=1;renderCard();renderChips();draw();}return;}
+  if(foe&&ui.vis.vis.has(foe.uid)){const d=destOf(sel);const f=dirTo(x-d[0],y-d[1]);if(f!==null){const fs=ui.faceSd||'B';if(fs!=='S')sel.f=f;if(fs!=='M')sel.f2=f;(ui.faced=ui.faced||{})[sel.uid]=1;ui.touched[sel.uid]=1;renderCard();renderChips();draw();}return;}
   const i=y*M.map.W+x;if(!ui.dj||ui.dj.d[i]>planAP(sel))return;
   const taken=M.units.some(o=>o.side==='P'&&o.alive&&o.uid!==sel.uid&&(()=>{const d=destOf(o);return d[0]===x&&d[1]===y;})());
   if(taken)return;
   sel.path=pathTo(M,ui.dj,x,y);sel.chase=null;sel.escort=null;
-  const f=dirTo(x-sel.x,y-sel.y);if(f!==null){if(sel.f===sel.f2)sel.f2=f;sel.f=f;}
+  const f=dirTo(x-sel.x,y-sel.y);if(f!==null){if(sel.f===sel.f2)sel.f2=f;sel.f=f;}autoFace(M,sel);if(ui.faced)delete ui.faced[sel.uid];// 行き先で近くの敵の方を向く（敵がいなければ進む方のまま）
   ui.touched[sel.uid]=1;renderCard();renderChips();draw();
 }
 // 行動開始の前に、行動を決めていないキャラがいないか確かめる（いれば確認の窓を出す）
@@ -3888,13 +3911,13 @@ const COACH=[
   {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
   {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
   // 2026-12-05 作者：「動いた先で敵とぶつからないと吹き出しが出ない」→ぶつかる所へ動かし直させる（ぶつかっていれば飛ばす）
-  //   向きを変えればぶつかるなら、先に向きを変えさせる（動くと、向きは動いた方へ変わるため）
+  //   向きを変えればぶつかるなら、先に向きを変えさせる（向きは自動で合わせるが、守りを優先した向きになることがある）
   {v:M=>coachNeed(M),
    t:v=>v==='face'?'敵が向きの外だ。矢印で、鎌鼬のいる方を向け':'そこだと、鎌鼬とぶつからない。光っているマスへ動かし直せ',
-   sub:v=>v==='face'?'攻撃は、向いている前にしか届かない。動くと、向きは動いた方へ変わる':'敵の予定の場所に攻撃が届くと、盤面に吹き出しが出る',
+   sub:v=>v==='face'?'攻撃は、向いている前にしか届かない':'敵の予定の場所に攻撃が届くと、盤面に吹き出しが出る',
    hl:()=>coachNeed(G.M)==='face'?'.pad':null,cell:M=>coachNeed(M)==='face'?null:ui.coachCell,ok:M=>coachNeed(M)==='ok'},
   {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。敵をタップすると、届くかどうかも出る',btn:1},
-  {t:'矢印で向きを変えられる。前に色のついたマスが、攻撃の届く範囲だ',sub:'背中側は死角。敵のいる方を向いておけ',hl:'.pad',btn:1},
+  {t:'向きは、近くの敵の方へ自動で合わせてある。矢印で変えられる',sub:'前に色のついたマスが、攻撃の届く範囲。背中側は死角',hl:'.pad',btn:1},
   {t:'よし。「次へ」で、俺に移れ',sub:'決めたキャラには、下の並びに✓が付く',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.sel&&ui.sel!==u.uid);}},
   {t:'俺の番だ。迷ったら「このユニットをおまかせ」でいい',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.touched[u.uid])},
   {t:'全員決まった。「行動開始」で、みんな同時に動く',sub:'そのあとは、見ているだけでいい',hl:'#tGo',ok:M=>M.phase!=='plan'},
@@ -3912,12 +3935,12 @@ function coachStart(M){if(!coachOn(M)||tutSeen().coach1)return;const u=coachPc(M
   // おすすめの行き先：行ける範囲で、敵の予定の場所に攻撃が届き、行動力が残る（待ち構えられる）マス。なければCPUの行き先
   try{const dj=dijkstra(M,u),ap=planAP(u),sv=u.path;const cand=[];
     for(let i=0;i<dj.d.length;i++){if(dj.d[i]>ap)continue;const x=i%M.map.W,y=(i/M.map.W)|0;if((x===u.x&&y===u.y)||M.units.some(o=>o.alive&&o.uid!==u.uid&&o.x===x&&o.y===y))continue;
-      u.path=pathTo(M,dj,x,y);const df=dirTo(x-u.x,y-u.y);const hp=(()=>{const a=u.f,b=u.f2;if(df!==null){u.f=df;u.f2=df;}try{return hitPreview(M,u);}finally{u.f=a;u.f2=b;}})();if(!hp.length){continue;}
-      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0)-(M.map.h[i]>=2?300:0);cand.push({sc,c:[x,y],p:u.path,f:df});}// 建物の屋根（高さ2以上）は勧めない：初めての操作で登らせると分かりにくい（2026-12-10）
+      u.path=pathTo(M,dj,x,y);const hp=(()=>{const a=u.f,b=u.f2;let bh=[],bv=-1;try{for(const f of[0,2,4,6]){u.f=f;u.f2=f;const h=hitPreview(M,u),v=h.length?Math.max(...h.map(q=>q.hit*q.pw)):-1;if(v>bv){bv=v;bh=h;}}}finally{u.f=a;u.f2=b;}return bh;})();if(!hp.length){continue;}// 向きはタップしたとき自動で合わせるので、いちばん当たる向きで見る
+      const rest=ap-dj.d[i],sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+(rest>=STK.wait?400:0)-(rest<=STK.run?200:0)+rest*8+(u.path.length?50:0)-(M.map.h[i]>=2?300:0);cand.push({sc,c:[x,y],p:u.path});}// 建物の屋根（高さ2以上）は勧めない：初めての操作で登らせると分かりにくい。行動力が残るマスほどよい：走りきって無防備になるマスは勧めない（2026-12-10）
     // 点数の高い順に予測で試し、本当に敵とぶつかる（攻撃する）マスを選ぶ
     cand.sort((a,b)=>b.sc-a.sc);let best=null;
     const f0=u.f,f1=u.f2;
-    for(const k of cand.slice(0,12)){u.path=k.p;if(k.f!==null){u.f=k.f;u.f2=k.f;}const F=forecast(M);u.f=f0;u.f2=f1;if(F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash)){best=k;break;}}
+    for(const k of cand.slice(0,12)){u.path=k.p;autoFace(M,u);const F=forecast(M);u.f=f0;u.f2=f1;if(F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash)){best=k;break;}}
     u.path=sv;if(!best)best=cand[0];if(best){ui.coachCell=best.c;coachTick();return;}}catch(er){console.error(er);}
   // CPUならどう動くかを、複製の盤面で試す
   try{const C=Object.assign({},M);C.units=M.units.map(x=>JSON.parse(JSON.stringify(x)));C.fc=1;C.log=[];C.notices=[];const sv=rnd;rnd=()=>.5;try{aiPlan(C,'P',2,u.uid);}finally{rnd=sv;}const cu=C.units.find(x=>x.uid===u.uid),d=destOf(cu);ui.coachCell=(d[0]!==u.x||d[1]!==u.y)?d:[u.x,Math.max(0,u.y-1)];}catch(er){console.error(er);ui.coachCell=null;}
@@ -9692,7 +9715,7 @@ function hoTry(h,c,n){
 
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
 const TUT={
-  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','決めたキャラには✓が付く。「次へ」で次の仲間に移り、全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
+  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは、近くの敵の方へ自動で合わせる（矢印のボタンで変えられる）。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','決めたキャラには✓が付く。「次へ」で次の仲間に移り、全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
   plan:{t:'敵の動きを読む',b:['点線：敵の通り道。','輪：行き先。','矢印：狙っている相手。','「狙」の印：狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
   ap:{t:'行動力',b:['1ターンに使える力。移動は1マス3、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
   stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（当たりやすく、前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
@@ -9758,7 +9781,7 @@ const GLOSS=[
   ['戦闘の進み方',[
     ['ターン','戦闘は「ターン」の繰り返し。「行動開始」を押すと、全員が同時に少しずつ動き、画面の「進み」が15になるとそのターンが終わる。'],
     ['行動力',['1ターンに使える力（11＋機動÷2）。','使い道：移動（1マス3。段差は重い）・攻撃（武器ごとに2〜4）・守り（攻撃を受け止めるたび1。0だと守れない）。','弾切れの次のターンは、装填で-4。','減らされる：重圧・制圧射撃・足止め狙撃など。増やせる：変化・突入・獣化（その分遠くまで動ける）。','移動と攻撃は同じ行動力を取り合う。大きく動くほど、撃てる回数が減る。']],
-    ['攻撃範囲・死角','駒の前の色のついたマスが、攻撃の届く範囲。中に相手が入ると、自動で攻撃する。向きは上下左右の4つ。範囲の外（背中側）が死角で、死角からの攻撃は防げない。'],
+    ['攻撃範囲・死角','駒の前の色のついたマスが、攻撃の届く範囲。中に相手が入ると、自動で攻撃する。向きは上下左右の4つで、近くの敵の方へ自動で合わせる（矢印で変えられる）。範囲の外（背中側）が死角で、死角からの攻撃は防げない。'],
     ['地形',['遮蔽（盾の印の箱）：入れない。隣にいると、その向こうからの攻撃のダメージが半分。','暗がり（暗いマス）：2マスより遠くからの攻撃が当たりにくい。','高所（高さ2以上）：射撃の射程+1・命中が上がる。','境の薄い場所（紫）：そこに立つ怪異は威力が上がり、鎧が戻る。']],
     ['行動予定',['作戦中、敵がこれからどう動くかが見える。敵はこの予定どおりに動く。','点線：移動の道すじ。','輪：移動先。','矢印：狙っている相手。','「狙」の印：狙われている味方。']],
     ['構え',['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（命中+10・前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすく、守りが半分）。','それ以外：ふつう。行動力の多いキャラは、動いても構えていられる。']],
