@@ -1110,8 +1110,11 @@ function extStart(M,ev){for(const u of M.units){if(!u.alive)continue;
   if(u.exN&&u.exN.length){for(const[sk,eff]of u.exN.slice(0,3))ev.push({k:'note',sk,eff,uid:u.uid,side:u.side,txt:`${lbl(u)} ${sk}（${eff}）`});u.exN=[];}
   if(has(u,'hikigiwa')&&u.path&&u.path.length){const f=exNear(M,u);if(f){const e0=u.path[u.path.length-1],d0=dist(u,f),d1=Math.hypot(e0[0]-f.x,e0[1]-f.y);if(d1>d0+.5)u.hikiT=M.turn;}}}}
 // 倒したとき
+// とどめの手柄：同じ進みに何人も当てたら、いちばん大きく当てた人（同じなら後の人）。進みが変われば、新しく当てた人（2026-12-10）
+function hitCredit(M,e,a,d){const tk=M.turn*100+M.tick;if(e.hitTk!==tk||d>=e.hitD){e.lastHit=a.side;e.lastHitU=a.uid;e.hitD=d;e.hitTk=tk;}}
 function extKill(M,v,ev){const k=v.lastHitU?byId(M,v.lastHitU):null;
   if(k&&k.alive&&k.side!==v.side){
+    if(!v.lamp&&!v.rope&&KGX.kill&&k.side==='P'){kgAdd(k,KGX.kill);ev.push({k:'note',sk:'とどめ',eff:'覚悟+'+KGX.kill,uid:k.uid,side:k.side,txt:`${lbl(k)} とどめ（覚悟+${KGX.kill}）`});}
     if(has(k,'renzoku')){k.cur+=EXX.renAp;ev.push({k:'note',sk:'連続処理',eff:'行動力+3',uid:k.uid,side:k.side,txt:`${lbl(k)} 連続処理（行動力+3）`});}
     if(has(k,'zanshin')){k.zanshin=1;ev.push({k:'note',sk:'残心',eff:'待ち構えで終わる',uid:k.uid,side:k.side,txt:`${lbl(k)} 残心`});}
     if(has(k,'nefuda')&&M.boss&&v.mid===M.boss){kgAdd(k,50);k.kariGain=(k.kariGain||0)-1;ev.push({k:'note',sk:'魂の値札',eff:'覚悟+50・借り-1',uid:k.uid,side:k.side,txt:`${lbl(k)} 魂の値札`});}}
@@ -1913,7 +1916,7 @@ function aiStance(M,side,onlyUid){
       if(ut==='sousha'&&u.ultW==='makikomi'){const R=ULTT.sousha.area+(u.ultS==='hirogari'?1:0)+.5,al=M.units.filter(o=>o.alive&&o!==u&&o.side===u.side&&!o.noTgt&&dist(o,u)<=R),fo=M.units.filter(o=>o.alive&&o.side!==u.side&&!o.noTgt&&!o.ward&&dist(o,u)<=R);// 巻き込み：味方より敵が多く、巻きこむ味方が弱っていないときだけ
         u.ultOn=fo.length>=2&&fo.length>al.length&&al.every(o=>o.hp>o.maxhp*.5&&!o.ward&&!String(o.mid).startsWith('c_'));}}}}
 // 切り札：覚悟ゲージ（0〜100）が満ちると撃てる（撃つと0に戻る）
-const KGX={deal:3,take:4,allyDown:40,low:30,foeMul:.5};// 自分の陣営以外は覚悟が溜まりにくい
+const KGX={deal:3,take:4,allyDown:40,low:30,foeMul:.5,kill:25};// 自分の陣営以外は覚悟が溜まりにくい。kill＝とどめを刺した人の覚悟（こちら側だけ。敵どうしの倒し合いで親玉の切り札が早まらないように。提灯・綱などの物は除く。2026-12-10 地図を縮めて戦いが短くなり、切り札を撃てずに終わることが多かったため）
 const kgAdd=(u,v)=>{u.kg=Math.min(typeof ultNeed==='function'?ultNeed(u):100,(u.kg||0)+v*(u.side==='P'?1:KGX.foeMul)*(u.kgMul||1)*(1+(String(u.mid).startsWith('c_')?(u.sup||0)*JINX.kg:0)));};
 const ULT={acc:40,ammoK:.3,snipeR:3,bladeR:.6};// 切り札の共通の数値（形ごとの数値は ULTT）
 // 切り札の種類：効果を選び、名前は自由に付ける（シノビガミの奥義のように）
@@ -2157,14 +2160,14 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
   d=extDmg(M,a,e,P,d,tg,dmg,ev);r.d=d;
   if(has(e,'kaeshi')&&a.alive&&a!==e&&(blocked>0||(M.zones&&exInZone(M,e,'jin',e.side)))){const rf=Math.max(1,Math.round((d+blocked)*ZNX.kaeshi));dmg.set(a.uid,(dmg.get(a.uid)||0)+rf);a.lastHit=e.side;a.lastHitU=e.uid;tg('e','反し結界','返した '+rf);}if(r.r==='hit'||r.r==='break')r.r=d>0?r.r:'block';
   if(d>0&&d<99&&e.kaeri&&e.boundT){const t=byId(M,e.boundT);if(t&&t.alive&&!t.sat&&dist(t,e)<=BOUNDX.r){const dt=Math.min(d,Math.max(0,t.hp-1));dmg.set(t.uid,(dmg.get(t.uid)||0)+dt);tg('e','町の人がかばった','ダメージ-'+d);r.cover=t.uid;d=0;r.d=0;r.r='block';}}// 結ばれた町の人が、帰り人の代わりに受ける
-  dmg.set(e.uid,(dmg.get(e.uid)||0)+d);if(d>0){e.lastHit=a.side;e.lastHitU=a.uid;}
+  dmg.set(e.uid,(dmg.get(e.uid)||0)+d);if(d>0)hitCredit(M,e,a,d);
   if(P.ultStun&&d>0){e.cur=0;e.path=[];e.chase=null;}
   if(d>0&&d<99){kgAdd(a,d*KGX.deal);kgAdd(e,d*KGX.take);}
   const spw=(P.fa?P.spw:(P.splash?P.pw:0))*DMG,sR=P.splashR||1;
   if(spw>0){for(const o of M.units){if(!o.alive||o===e||o===a||(o.side===a.side&&!a.wildFire))continue;
     if(Math.max(Math.abs(o.x-e.x),Math.abs(o.y-e.y))>sR)continue;
     let sp=spw*(P.ult?1:.5);const g=(!P.ult&&aware(o,a))?guardVal(o,a,P):0;if(g>0){o.cur-=1;sp=Math.max(0,sp-g);}
-    sp=Math.round(sp);dmg.set(o.uid,(dmg.get(o.uid)||0)+sp);if(sp>0){o.lastHit=a.side;o.lastHitU=a.uid;}
+    sp=Math.round(sp);dmg.set(o.uid,(dmg.get(o.uid)||0)+sp);if(sp>0)hitCredit(M,o,a,sp);
     ev.push({k:'atk',a:a.uid,e:o.uid,as:a.side,t:P.t,n:P.n,kind:P.k,ax:a.x,ay:a.y,ex:o.x,ey:o.y,r:sp>0?'hit':'block',d:sp,splash:1});}}
 }
 // 追跡移動：見えている（レーダー上でもよい）相手へ1歩近づく
@@ -3969,9 +3972,9 @@ function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay||ui.bubOff)
     const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`,tail=g.n>1?`（${g.hit}/${g.n}回）`:'';
     if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e),TE=F.end[e.e];
       // 予測でこのターンのうちに倒れる／鎧が崩れるなら、はっきり言う（2026-12-10）
-      // とどめを刺すのが自分なら「倒す」、味方がとどめなら「味方と倒す」
-      const bl=g.d>0&&TE&&!TE.alive?F.ev.findIndex(x=>x.k==='bail'&&x.uid===e.e):-1;let fin=null;for(let j=bl;j>=0;j--){const x=F.ev[j];if(x.k==='atk'&&x.e===e.e&&x.d>0){fin=x;break;}}
-      const kill=bl>=0?(fin&&fin.a===sel.uid?' 倒す':' 味方と倒す'):'',brk=!kill&&F.ev.some(x=>x.k==='break'&&x.uid===e.e&&x.by===sel.uid);
+      // とどめを刺すのが自分なら「倒す」、味方がとどめなら「味方と倒す」（とどめの決め方は hitCredit と同じ）
+      const bl=g.d>0&&TE&&!TE.alive?F.ev.findIndex(x=>x.k==='bail'&&x.uid===e.e):-1;let fin=null;for(let j=0;j<bl;j++){const x=F.ev[j];if(x.k==='atk'&&x.e===e.e&&x.d>0&&(!fin||x.tk!==fin.tk||x.d>=fin.d))fin=x;}
+      const kill=bl>=0?(fin&&fin.a!==sel.uid?' 味方と倒す':' 倒す'):'',brk=!kill&&F.ev.some(x=>x.k==='break'&&x.uid===e.e&&x.by===sel.uid);
       bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${num(g.d)}ダメ`+tail+(kill||(brk?' 崩す':'')):(res(e,1)||'―')],kill||brk?'k':'o');}
     else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+num(g.d)+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
   if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${num(incD)}`,...inc.slice(0,BUBX.max)],'e');}
@@ -4630,6 +4633,7 @@ Object.assign(ARMOR,{kai_kama_s:8});
 Object.assign(SK,{});
 // 絆：これ以上だと相棒が戦闘でかばってくれ、切り札の覚悟も半分溜まった状態で始まる。これ以下だと裏切る
 const BOND={guard:2,betray:2,startKg:50};// 打ち明けた（鳴海②）ら守ってくれる。打ち明けず絆が2以下なら裏切る
+const TUTKG=60;// 第1話のチュートリアルは、主人公の覚悟60から：最初の戦いで切り札まで触れられるように（2026-12-10。0からだと満ちるのは3回に1回だった）
 // 第1話の導入の一文（所属ごと）。主人公の居場所は自分の所属勢力で、宵宮調査事務所の所員とは限らない
 const INTRO1={
   kyuka:'宵宮に頼まれて、鳴海家の次男と組むことになった。家同士の付き合い、というやつだ。最初の仕事は、この口の悪い男と夜の町を歩くことだった。',
@@ -4651,7 +4655,7 @@ const SCENARIOS=[{
   // 境を覗いたら、気づかれて増援
   preTeams(R,key,T){if(key==='main'&&(R.abyss||R.abyssFail)&&T.kai)T.kai.m.push('kai_kama_s');},
   // 絆：深ければ相棒がかばい、覚悟も半分から。浅ければ本戦の3ターン目に裏切る
-  setup(M,R,key,ids,B,pc){const nar=M.units.find(u=>u.mid==='npc_narumi');if(!nar||!pc||key!=='main')return;
+  setup(M,R,key,ids,B,pc){if(key==='tut'&&pc)pc.kg=TUTKG;const nar=M.units.find(u=>u.mid==='npc_narumi');if(!nar||!pc||key!=='main')return;
     if(R.confessed){nar.guardFor=pc.uid;nar.kg=BOND.startKg;}
     else if(R.bond<=BOND.betray&&ids.includes('cult'))M.betray=[{uid:nar.uid,turn:3,to:RW_SIDES[ids.indexOf('cult')],msg:B.betrayLine}];},
   after(M,R,key){if(key!=='main')return;
@@ -9693,7 +9697,7 @@ const TUT={
   ap:{t:'行動力',b:['1ターンに使える力。移動は1マス3、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
   stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（当たりやすく、前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
   forecast:{t:'予測',b:['カードのいちばん上の「予測」は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','「何進み目に誰とぶつかるか」「誰が予定の場所まで行けないか（止の印）」が分かる。すれ違うなら、道をふさぐか、待ち構えよう。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
-  ult:{t:'覚悟と切り札',b:['戦うと覚悟が溜まる。満ちたら、カードの「切り札」を押して構えると、そのターンに放つ。','使うと覚悟は0に戻り、また溜まれば使える。']},
+  ult:{t:'覚悟と切り札',b:['攻撃する・受ける・とどめを刺すと、覚悟が溜まる。満ちたら、カードの「切り札」を押して構えると、そのターンに放つ。','使うと覚悟は0に戻り、また溜まれば使える。']},
   terrain:{t:'地形',b:['盾の印の箱（遮蔽）：入れない。隣に立てば、その向こうからのダメージが半分。','暗いマス（暗がり）：2マスより遠くからは当たりにくい。','高い場所：射撃の射程+1。','紫のマス（境の薄い場所）：そこに立つ怪異が強くなる。']},
   armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
   fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','2マスまで近づけば、本当の動きが見える。']},
@@ -9761,7 +9765,7 @@ const GLOSS=[
     ['スキル',['キャラが覚えている特技。','常時：持っているだけで効く。','発動・攻撃：1戦闘に使える数が決まっている。使いたいターンに選ぶ（選ばなければ使わない）。','「回」はその場で1回効く。「ターン」は選んだターンのあいだ続く（攻撃のスキルは何度でも撃てる）。']],
     ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
     ['式神・召喚','式神札を持つ人と祀りの家は、戦闘中に「召喚」で式神（祀りの家は神の使い）を1体、隣のマスに呼び出せる（1戦闘に1回）。名前と型（獣・鳥・盾）は名簿で決める。呼び出した式神は、あなたが動かす。'],
-    ['覚悟・切り札','戦うと「覚悟」が溜まり、100になると「切り札」を使える（使うと0に戻り、また溜まれば使える）。切り札は名簿で、形（一撃・掃射・遠当て・再起・守護）と、強み・弱み（強みを付けたら弱みも1つ）と、名前を決める。'],
+    ['覚悟・切り札','攻撃する・攻撃を受ける・とどめを刺すと「覚悟」が溜まり、100になると「切り札」を使える（使うと0に戻り、また溜まれば使える）。切り札は名簿で、形（一撃・掃射・遠当て・再起・守護）と、強み・弱み（強みを付けたら弱みも1つ）と、名前を決める。'],
     ['妖気の鎧・崩し','怪異がまとう鎧。鎧があるうちはダメージが減る。削り切ると「崩し」になり、少しのあいだ動けず、大きなダメージを受ける。'],
     ['弱点','怪異が嫌う攻撃の種類（刃物・術・銃など）。調査で分かると、その攻撃で鎧が大きく削れる。'],
     ['親玉・本性','その戦いの親玉を倒すと勝ち。親玉はHPが半分を切ると「本性」を現して強くなる。'],
