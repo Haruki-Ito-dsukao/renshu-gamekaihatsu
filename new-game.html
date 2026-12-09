@@ -574,7 +574,7 @@ for(const g in GUNS)for(const b in BULLETS){
 }
 const TKIND={blade:'近接武器',shoot:'術（射撃）',gun:'銃',snipe:'狙撃銃',shield:'防御',opt:'付加（同じ側の武器に付く）',mod:'強化（自分の側で使い、逆側に効く）',bag:'補助',spider:'補助',cham:'補助',gh:'補助',tp:'補助',none:'戦闘では効果なし'};
 const TDESC={
-  egret:'射程重視の狙撃銃（射程8.5）',ibis:'威力重視。霊力が多いほど強く、結界を半分無視して撃ち抜く。射程7.5・重い・当てにくい',lightning:'弾速重視。当てやすく軽いが、威力は低い',
+  egret:'射程重視の狙撃銃（射程5.5）',ibis:'威力重視。霊力が多いほど強く、結界を半分無視して撃ち抜く。射程5・重い・当てにくい',lightning:'弾速重視。当てやすく軽いが、威力は低い',
   senku:'同じ側の霊刀の射程が伸びる（刃を飛ばす）',genyo:'同じ側の霊刀の命中+10',thruster:'同じ側の護法剣の威力・射程が上がる',
   lead:'使うと逆側の銃・狙撃銃・術が重圧の呪をまとう（結界を無視・当たった相手の行動力-4、次のターンも-2）',
   leadKai:'同じ側の拳銃で、ふつうの弾と重圧弾を撃ち分けられる',
@@ -674,8 +674,8 @@ Object.assign(TRIG.ar_ast,{n:'短機関銃',ammo:4});
 Object.assign(TRIG.sg_ast,{n:'散弾銃',ammo:3,near:1});
 const AMX={reload:4};// 弾を撃ち切ったら、次のターンの初めの装填に行動力4
 const WDESC={
-  kogetsu:'近接。正面からの斬撃を受け流せる（受けの構えでなくても）',spear:'近接。間合いが長い（2.2マス）が、扇は狭い',tekko:'近接。間合いは短いが、ほぼ全方位に届き、行動力2で連打できる',
-  hg_ast:'弾6発。軽く、近い距離で取り回しがいい',ar_ast:'弾4発。射程4.5で威力も高いが、すぐ撃ち切る',sg_ast:'弾3発。近いほど威力が上がる（隣なら1.3倍）',
+  kogetsu:'近接。正面からの斬撃を受け流せる（受けの構えでなくても）',spear:'近接。間合いが長い（2マス）が、扇は狭い',tekko:'近接。間合いは短いが、ほぼ全方位に届き、行動力2で連打できる',
+  hg_ast:'弾6発。軽く、近い距離で取り回しがいい',ar_ast:'弾4発。射程3で威力も高いが、すぐ撃ち切る',sg_ast:'弾3発。近いほど威力が上がる（隣なら1.3倍）',
   egret:'弾3発・射程8.5。移動中は撃てず、撃つとその場で足が止まる。撃つと位置を気取られる',
   hound:'術。相手を追いかけて当たる（物陰の向こうの相手にも撃てる）',meteora:'術。着弾点のまわりにも爆風が届く',
   shiki:'術。近くの相手を符で撃つ。戦闘中に「召喚」で式神を1体呼び出せる（名前と型は名簿で決める）',
@@ -735,15 +735,15 @@ const SKILL={
   kusuri:{n:'応急薬',cat:'gen',type:'A',trig:'kusuri',uses:2,d:'自分か隣の味方のHP+6（仁徳で増える）'},
   kemuri:{n:'煙玉',cat:'gen',type:'A',trig:'kemuri',uses:2,d:'1ターン、周り2マスの相手の命中-20'},
   kiai:{n:'気合',cat:'gen',type:'A',trig:'kiai',uses:1,d:'覚悟+30'},
-  reidan:{n:'霊弾',cat:'gen',type:'X',trig:'asteroid',uses:3,jutsu:1,d:'射程5の術を、武器と同時に撃つ。範囲内の2体まで同時に当たる（1体あたりは少し弱い）'},
+  reidan:{n:'霊弾',cat:'gen',type:'X',trig:'asteroid',uses:3,jutsu:1,d:'射程3.5の術を、武器と同時に撃つ。範囲内の2体まで同時に当たる（1体あたりは少し弱い）'},
   shikomi:{n:'仕込み武器',cat:'gen',type:'X',trig:'shikomi',uses:2,d:'隣への不意打ち。死角から当てると威力1.5倍'},
   toteki:{n:'投擲',cat:'gen',type:'X',trig:'toteki',uses:3,d:'射程3の投げ道具。範囲内の3体まで同時に当たる。威力は低いが行動力が軽い'},
   // ---- 流派（所属ごと）
   seiatsu:{n:'制圧射撃',cat:'aff',aff:'taisaku',type:'X',trig:'seiatsu',uses:3,d:'範囲内の3体まで撃ち、当てた相手の行動力-2'},
   renkei:{n:'連携射撃',cat:'aff',aff:'taisaku',type:'P',flags:['shootLink'],d:'味方が撃った相手に、行動力1で追撃'},
-  shomei:{n:'照明弾',cat:'aff',aff:'taisaku',type:'A',trig:'shomei',uses:1,d:'1ターン、周り7マスを照らす：味方の命中+15'},
+  shomei:{n:'照明弾',cat:'aff',aff:'taisaku',type:'A',trig:'shomei',uses:1,d:'1ターン、周り5マスを照らす：味方の命中+15'},
   bodan:{n:'防弾装備',cat:'aff',aff:'taisaku',type:'P',mod:{gunDef:2},d:'銃と射撃のダメージ-2'},
-  hijin:{n:'飛刃',cat:'aff',aff:'kyuka',type:'X',trig:'hijinX',uses:3,d:'斬撃を飛ばす（射程3.2）。一直線上の2体を貫く'},
+  hijin:{n:'飛刃',cat:'aff',aff:'kyuka',type:'X',trig:'hijinX',uses:3,d:'斬撃を飛ばす（射程2）。一直線上の2体を貫く'},
   uketachi:{n:'受け太刀',cat:'aff',aff:'kyuka',type:'P',flags:['ukedachi'],d:'刀で斬撃を受け止める'},
   ishikabe:{n:'石壁の術',cat:'aff',aff:'kyuka',type:'A',trig:'escudo',uses:2,jutsu:1,d:'正面に硬い石の壁を立てる'},
   hama:{n:'破魔の一太刀',cat:'aff',aff:'kyuka',type:'X',trig:'hama',uses:2,d:'怪異の妖気の鎧を3倍削る'},
@@ -788,7 +788,7 @@ const SKILL={
   enmei:{n:'延命',cat:'sub',sub:'yamii',type:'P',mod:{healMul:1.5},d:'応急薬・手当ての回復量1.5倍'},
   uwasa:{n:'噂を流す',cat:'sub',sub:'kisha',type:'A',trig:'uwasa',uses:1,d:'語りを書き換え、怪異すべての妖気の鎧を3割減らす'},
   shuzai:{n:'取材',cat:'sub',sub:'kisha',type:'P',mod:{invJin:15},d:'調査で仁徳を使う判定の成功率+15%'},
-  teni:{n:'転移',cat:'sub',sub:'umare',type:'P',trig:'tele',d:'1ターンに1回、4マス以内へ瞬間移動'},
+  teni:{n:'転移',cat:'sub',sub:'umare',type:'P',trig:'tele',d:'1ターンに1回、3マス以内へ瞬間移動'},
   migaru:{n:'身軽',cat:'sub',sub:'umare',type:'P',flags:['ghMove'],d:'段差を上っても行動力が増えない'},
   yokiyoroi:{n:'妖気の鎧',cat:'sub',sub:'hanyo',type:'P',mod:{armor:8},d:'自分も薄い妖気の鎧をまとう'},
   honsho:{n:'本性',cat:'sub',sub:'hanyo',type:'A',trig:'honsho',uses:1,d:'1ターン、白兵+5・行動力+2'},
@@ -859,7 +859,7 @@ Object.assign(SKILL,{
   mukae:{n:'迎え撃ち',cat:'aff',aff:'kyuka',type:'P',flags:['mukae'],d:'待ち構えているとき、撃ち合いで相手より先に当てる'},
   renkata:{n:'型の連なり',cat:'aff',aff:'kyuka',type:'P',flags:['renkata'],d:'前のターンにも当てた相手に当てると、威力×1.2'},
   mamorikata:{n:'守りの型',cat:'aff',aff:'kyuka',type:'P',flags:['mamorikata'],d:'待ち構えているとき、隣の味方が受けるダメージ-2'},
-  nanori:{n:'名乗り',cat:'aff',aff:'kyuka',type:'A',trig:'nanori',uses:1,d:'周り5マスの敵の狙いが、自分に向き直る（敵の行動予定が変わる）'},
+  nanori:{n:'名乗り',cat:'aff',aff:'kyuka',type:'A',trig:'nanori',uses:1,d:'周り3マスの敵の狙いが、自分に向き直る（敵の行動予定が変わる）'},
   fumikomi:{n:'踏み込み斬り',cat:'sub',sub:'ken',type:'A',trig:'fumikomi',uses:2,d:'1ターン、近接の届く距離+1.5（踏み込んで斬る）'},
   zanshin:{n:'残心',cat:'sub',sub:'ken',type:'P',flags:['zanshin'],d:'敵を倒したターンは、行動力の残りに関係なく「待ち構え」で終わる'},
   shibari:{n:'縛り符',cat:'sub',sub:'fu',type:'A',trig:'shibari',uses:2,d:'1ターン、当てた相手は次のターン動けない（親玉は行動力半分）'},
@@ -874,10 +874,10 @@ Object.assign(SKILL,{
   genchi:{n:'現地調達',cat:'sub',sub:'benri',type:'P',flags:['genchi'],d:'どの戦闘でも、応急薬を1つ多く持っている'},
   shiketsu:{n:'止血',cat:'sub',sub:'yamii',type:'P',flags:['shiketsu'],d:'隣の味方が倒れるはずの攻撃を受けたら、HP1で踏みとどまらせる（1戦闘1回）'},
   gekiyaku:{n:'劇薬',cat:'sub',sub:'yamii',type:'A',trig:'gekiyaku',uses:1,d:'隣の味方（いなければ自分）の行動力+3・威力+3。次のターンにHP-5'},
-  flash:{n:'フラッシュ',cat:'sub',sub:'kisha',type:'A',trig:'flash',uses:2,d:'周り3マスの敵の命中-20（そのターン）。怪異を撮れば、弱点が分かる'},
+  flash:{n:'フラッシュ',cat:'sub',sub:'kisha',type:'A',trig:'flash',uses:2,d:'周り2マスの敵の命中-20（そのターン）。怪異を撮れば、弱点が分かる'},
   scoop:{n:'スクープ',cat:'sub',sub:'kisha',type:'P',flags:['scoop'],d:'近くで敵が崩れるか倒れるのを見届けるたびに、味方全員の覚悟+10'},
   // 互助会
-  nawabari:{n:'縄張り',cat:'aff',aff:'gojo',type:'P',flags:['nawabari'],d:'戦闘の最初にいた場所のまわり3マスが縄張り。中にいるあいだ威力×1.2'},
+  nawabari:{n:'縄張り',cat:'aff',aff:'gojo',type:'P',flags:['nawabari'],d:'戦闘の最初にいた場所のまわり2マスが縄張り。中にいるあいだ威力×1.2'},
   hasami:{n:'挟み撃ち',cat:'aff',aff:'gojo',type:'P',flags:['hasami'],d:'相手の反対側に味方がいれば、その攻撃は避けられない'},
   nigeashi:{n:'逃げ足',cat:'aff',aff:'gojo',type:'P',flags:['nigeashi'],d:'HPが3割を切ったターン、行動力+3'},
   kakumau:{n:'匿う',cat:'aff',aff:'gojo',type:'A',trig:'kakumau',uses:2,d:'隣の味方1人を、そのターン敵から狙われなくする（敵の行動予定が変わる）'},
@@ -892,7 +892,7 @@ Object.assign(SKILL,{
   kaisetsu:{n:'解説',cat:'aff',aff:'minzoku',type:'A',trig:'kaisetsu',uses:1,d:'いちばん近い怪異の弱点を見せる。そのターン、その怪異への味方全員の命中+10'},
   kuzushi:{n:'崩しの符',cat:'aff',aff:'minzoku',type:'P',flags:['kuzushi'],d:'符と術の攻撃が当たると、鎧をさらに-3'},
   tejunsho:{n:'手順書',cat:'sub',sub:'kenkyu',type:'P',flags:['tejunsho'],d:'同じ発動スキルを2ターン続けて使うと、2回目は回数を使わない'},
-  kataribe:{n:'語り部',cat:'sub',sub:'shiryo',type:'A',trig:'kataribe',uses:2,d:'周り3マスの味方の覚悟+20'},
+  kataribe:{n:'語り部',cat:'sub',sub:'shiryo',type:'A',trig:'kataribe',uses:2,d:'周り2マスの味方の覚悟+20'},
   tochiki:{n:'土地の記録',cat:'sub',sub:'shiryo',type:'P',flags:['tochiki'],d:'地形の守り（遮蔽・暗がり）が、自分と隣の味方には2倍効く'},
   kowaimono:{n:'怖いもの知らず',cat:'sub',sub:'doko',type:'P',flags:['kowaimono'],d:'敵が本性を現した次のターンか、隣に敵が2体以上いるターン、行動力+3。親玉の咆哮を受けない'},
   // 契約者
@@ -902,24 +902,24 @@ Object.assign(SKILL,{
   nefuda:{n:'魂の値札',cat:'aff',aff:'keiyaku',type:'P',flags:['nefuda'],d:'親玉を倒した瞬間、覚悟+50。親玉を倒したシナリオは、借り-1'},
   kemonochi:{n:'獣の血',cat:'sub',sub:'k_yokai',type:'P',flags:['kemonochi'],d:'HPが半分を切ると、行動力+2'},
   kamichigiri:{n:'噛み千切り',cat:'sub',sub:'k_yokai',type:'A',trig:'kamichigiri',uses:2,d:'1ターン、当てた相手の鎧を3削り、その分だけ自分のHPが戻る'},
-  goka:{n:'御加護の輪',cat:'sub',sub:'k_kami',type:'A',trig:'goka',uses:1,d:'周り3マスで倒れた味方1人を、HP1/4で起こす'},
+  goka:{n:'御加護の輪',cat:'sub',sub:'k_kami',type:'A',trig:'goka',uses:1,d:'周り2マスで倒れた味方1人を、HP1/4で起こす'},
   kinki:{n:'禁忌の誓い',cat:'sub',sub:'k_kami',type:'P',flags:['kinki'],d:'いまの禁忌を破らずにいるあいだ、威力×1.3'},
   sasayaki:{n:'悪魔のささやき',cat:'sub',sub:'k_akuma',type:'A',trig:'sasayaki',uses:1,d:'いちばん近い敵に取引を持ちかける。そのターン、その敵は近くの別の敵を攻撃する'},
   tsukekae:{n:'付け替え',cat:'sub',sub:'k_akuma',type:'A',trig:'tsukekae',uses:1,d:'そのターン、自分が受けたダメージと同じだけ、隣の敵1体もダメージを受ける'},
 });
 // ---- 追加スキル 第2弾：盤面に物を置く（M.zones） ----
 Object.assign(SKILL,{
-  fusasen:{n:'封鎖線',cat:'aff',aff:'taisaku',type:'A',trig:'fusasen',uses:2,d:'正面に一直線（4マス）の線を2ターン張る。敵が線に入るには、行動力+4'},
+  fusasen:{n:'封鎖線',cat:'aff',aff:'taisaku',type:'A',trig:'fusasen',uses:2,d:'正面に一直線（3マス）の線を2ターン張る。敵が線に入るには、行動力+5'},
   shoidan:{n:'焼夷弾',cat:'sub',sub:'tokuso',type:'A',trig:'shoidan',uses:1,d:'1ターン、最初に当てた相手のまわり（3×3）を2ターン燃やす。ターンの終わりに火の中にいると、誰でもダメージ'},
   okifu:{n:'置き符',cat:'sub',sub:'fu',type:'A',trig:'okifu',uses:2,d:'正面2マス先に、爆ぜる符を置く。敵が踏むと、その敵とまわりの敵にダメージ（踏まれるまで残る）'},
-  kekkaijin:{n:'結界陣',cat:'sub',sub:'kekkai',type:'A',trig:'kekkaijin',uses:2,d:'1ターン、自分のまわり3×3に結界。中の味方が受けるダメージ-3、敵が入るには行動力+2'},
+  kekkaijin:{n:'結界陣',cat:'sub',sub:'kekkai',type:'A',trig:'kekkaijin',uses:2,d:'1ターン、自分のまわり3×3に結界。中の味方が受けるダメージ-3、敵が入るには行動力+3'},
   kaeshi:{n:'反し結界',cat:'sub',sub:'kekkai',type:'P',flags:['kaeshi'],d:'守りか結界で受け止めた攻撃の3割を、撃った相手に返す'},
   shiniki:{n:'神域',cat:'sub',sub:'matsuri',type:'A',trig:'shiniki',uses:1,d:'1ターン、自分と神の使いのまわり2マスを神域にする。中の怪異は鎧が戻らない'},
   nukemichi:{n:'抜け道',cat:'sub',sub:'benri',type:'A',trig:'nukemichi',uses:1,d:'1ターン、遮蔽（入れない物陰）を通り抜けられる'},
 });
 Object.assign(SKILL,{
   mimakase:{n:'身を任せる',cat:'sub',sub:'tsuki',type:'A',trig:'mimakase',uses:2,d:'1ターン、命中+15・威力×1.2。ただし、そのターンの動きは憑きもの（CPU）が決める'},
-  koryo:{n:'降霊',cat:'sub',sub:'doko',type:'A',trig:'koryo',uses:1,d:'まわり4マスで倒れた者（敵でも味方でも）の霊を呼ぶ。霊は、近くの敵1体を襲う'},
+  koryo:{n:'降霊',cat:'sub',sub:'doko',type:'A',trig:'koryo',uses:1,d:'まわり3マスで倒れた者（敵でも味方でも）の霊を呼ぶ。霊は、近くの敵1体を襲う'},
   kasetsu:{n:'仮説',cat:'sub',sub:'kenkyu',type:'A',trig:'kasetsu',uses:1,d:'いちばん近い怪異の系統を言い当てる。研究テーマの系統なら必ず当たり、ほかは技術しだい。当たれば、そのターン味方全員の威力×1.3'},
 });
 Object.assign(TRIG,Object.fromEntries(['mimakase','koryo','kasetsu'].map(k=>[k,{n:SKILL[k].n,k:'act',arc:0}])));
@@ -1013,9 +1013,9 @@ const ACT={
 };
 
 // ---- 盤面に置く物（M.zones）：{k:種類, cells:[マス番号], side:置いた陣営, until:最後のターン, by:置いた駒, dmg} ----
-//  fence＝封鎖線（敵が入るのに行動力+4）／jin＝結界陣（中の味方-3ダメージ、敵が入るのに+2）／fire＝焼夷の火（ターンの終わりに中の全員へダメージ）
+//  fence＝封鎖線（敵が入るのに行動力+5）／jin＝結界陣（中の味方-3ダメージ、敵が入るのに+3。2026-12-10 移動を1マス3にしたので1ずつ重くした）／fire＝焼夷の火（ターンの終わりに中の全員へダメージ）
 //  trap＝置き符（敵が踏むと爆ぜる。踏まれるまで残る）／shiniki＝神域（中の怪異は鎧が戻らない）
-const ZNX={fence:4,jin:2,jinCut:3,fire:5,trap:10,trapR:1.5,kaeshi:.3};
+const ZNX={fence:5,jin:3,jinCut:3,fire:5,trap:10,trapR:1.5,kaeshi:.3};
 function zoneAdd(M,z){(M.zones=M.zones||[]).push(z);}
 function zonesAt(M,x,y){if(!M.zones||!M.zones.length)return[];const k=y*M.map.W+x;return M.zones.filter(z=>(z.until==null||z.until>=M.turn)&&z.cells.includes(k));}
 const exInZone=(M,u,kind,side)=>zonesAt(M,u.x,u.y).some(z=>z.k===kind&&(side==null||z.side===side));
@@ -1032,7 +1032,7 @@ function zoneSweep(M,dmg,ev){if(!M.zones)return;for(const z of M.zones){if(z.k!=
 function zoneExpire(M){if(M.zones)M.zones=M.zones.filter(z=>z.until==null||z.until>=M.turn);}
 function zoneFront(u,n){const a=fAng(faceOf(u,'M')||0),dx=Math.round(Math.cos(a)),dy=Math.round(Math.sin(a));return{dx,dy,x:u.x+dx*n,y:u.y+dy*n};}
 // ---- 追加スキル・背景の効き目（第1弾）。戦闘の計算から呼ぶ ----
-const EXX={juji:15,jujiPw:1.2,renAp:3,tateCut:.4,mihari:20,mamori:2,yusa:25,flash:20,hiki:20,bouso:.9,nawaR:3,chi:1.4,tori:1.3,kinki:1.3,kansatsu:1};
+const EXX={juji:15,jujiPw:1.2,renAp:3,tateCut:.4,mihari:20,mamori:2,yusa:25,flash:20,hiki:20,bouso:.9,nawaR:2,chi:1.4,tori:1.3,kinki:1.3,kansatsu:1};
 const exFoes=(M,u)=>M.units.filter(o=>o.alive&&!o.pending&&!o.noTgt&&o.side!==u.side);
 const exNear=(M,u,f)=>{let b=null,bd=1e9;for(const o of exFoes(M,u)){if(f&&!f(o))continue;const d=dist(o,u);if(d<bd){bd=d;b=o;}}return b;};
 function exReplan(M,list){for(const f of list){if(!f||!f.alive||f.side==='P'&&ctl(f))continue;f.path=[];f.chase=null;try{aiPlan(M,f.side,M.lvl||1,f.uid);}catch(e){}}}
@@ -1116,7 +1116,7 @@ function extKill(M,v,ev){const k=v.lastHitU?byId(M,v.lastHitU):null;
     if(has(k,'zanshin')){k.zanshin=1;ev.push({k:'note',sk:'残心',eff:'待ち構えで終わる',uid:k.uid,side:k.side,txt:`${lbl(k)} 残心`});}
     if(has(k,'nefuda')&&M.boss&&v.mid===M.boss){kgAdd(k,50);k.kariGain=(k.kariGain||0)-1;ev.push({k:'note',sk:'魂の値札',eff:'覚悟+50・借り-1',uid:k.uid,side:k.side,txt:`${lbl(k)} 魂の値札`});}}
   exScoop(M,v,ev);}
-function exScoop(M,v,ev){if(v.side==='P')return;const w=M.units.find(o=>o.alive&&o.side==='P'&&has(o,'scoop')&&dist(o,v)<=6);if(!w)return;for(const o of M.units)if(o.alive&&o.side===w.side)kgAdd(o,10);ev.push({k:'note',sk:'スクープ',eff:'味方の覚悟+10',uid:w.uid,side:w.side,txt:`${lbl(w)} スクープ（味方の覚悟+10）`});}
+function exScoop(M,v,ev){if(v.side==='P')return;const w=M.units.find(o=>o.alive&&o.side==='P'&&has(o,'scoop')&&dist(o,v)<=4);if(!w)return;for(const o of M.units)if(o.alive&&o.side===w.side)kgAdd(o,10);ev.push({k:'note',sk:'スクープ',eff:'味方の覚悟+10',uid:w.uid,side:w.side,txt:`${lbl(w)} スクープ（味方の覚悟+10）`});}
 // 倒れる前：止血
 function extSave(M,u,ev){if(u.side!=='P'&&!M.units.some(o=>has(o,'shiketsu')))return false;const g=M.units.find(o=>o!==u&&o.alive&&o.side===u.side&&has(o,'shiketsu')&&!o.shiketsuUsed&&dist(o,u)<=1.5);if(!g)return false;
   g.shiketsuUsed=1;u.hp=1;ev.push({k:'note',sk:'止血',eff:'HP1で踏みとどまった',uid:g.uid,side:g.side,txt:`${lbl(g)} 止血（${lbl(u)} HP1）`});return true;}
@@ -1132,7 +1132,7 @@ Object.assign(ACT,{
   mihari:(M,u,ev)=>{u.mihariT=M.turn;ev.push({k:'note',sk:'見張り射撃',eff:'命中+20・攻撃の行動力1',uid:u.uid,side:u.side,txt:`${lbl(u)} 見張り射撃`});},
   aburi:(M,u,ev)=>{const f=exNear(M,u);if(!f)return;f.aburiT=M.turn;ev.push({k:'note',sk:'炙り出し',eff:`${lbl(f)} は隠れられない`,uid:u.uid,side:u.side,txt:`${lbl(u)} 炙り出し（${lbl(f)}）`});},
   giman:(M,u,ev)=>{u.hideAllT=M.turn;ev.push({k:'note',sk:'欺瞞',eff:'敵は自分を狙えない',uid:u.uid,side:u.side,txt:`${lbl(u)} 欺瞞`});exReplan(M,exFoes(M,u));},
-  nanori:(M,u,ev)=>{const fs=exFoes(M,u).filter(o=>dist(o,u)<=5);for(const f of fs){f.tauntOn=u.uid;if(!f.goalTaunt){f.goalTaunt0=f.goalU;f.goalTaunt=1;}f.goalU=u.uid;}ev.push({k:'note',sk:'名乗り',eff:`${fs.length}体の狙いが自分に向いた`,uid:u.uid,side:u.side,txt:`${lbl(u)} 名乗り`});exReplan(M,fs);},
+  nanori:(M,u,ev)=>{const fs=exFoes(M,u).filter(o=>dist(o,u)<=3);for(const f of fs){f.tauntOn=u.uid;if(!f.goalTaunt){f.goalTaunt0=f.goalU;f.goalTaunt=1;}f.goalU=u.uid;}ev.push({k:'note',sk:'名乗り',eff:`${fs.length}体の狙いが自分に向いた`,uid:u.uid,side:u.side,txt:`${lbl(u)} 名乗り`});exReplan(M,fs);},
   fumikomi:(M,u,ev)=>{u.reachT=M.turn;ev.push({k:'note',sk:'踏み込み斬り',eff:'近接の届く距離+1.5',uid:u.uid,side:u.side,txt:`${lbl(u)} 踏み込み斬り`});},
   shibari:(M,u,ev)=>{u.shibariT=M.turn;ev.push({k:'note',sk:'縛り符',eff:'当てた相手は次のターン動けない',uid:u.uid,side:u.side,txt:`${lbl(u)} 縛り符`});},
   kosho:(M,u,ev)=>{const f=exNear(M,u);if(!f)return;const sides=[...new Set(exFoes(M,u).map(o=>o.side))],list=sides.length>=2?M.units.filter(o=>o.alive&&o.side===f.side):[f];for(const o of list)o.pacT=M.turn;
@@ -1140,22 +1140,22 @@ Object.assign(ACT,{
   kimete:(M,u,ev)=>{u.kimeteT=M.turn;ev.push({k:'note',sk:'決め手',eff:'弱点を突けば必ず会心',uid:u.uid,side:u.side,txt:`${lbl(u)} 決め手`});},
   yusaburi:(M,u,ev)=>{const f=exNear(M,u);if(!f)return;f.yusaT=M.turn;ev.push({k:'note',sk:'揺さぶり',eff:`${lbl(f)} の命中-25`,uid:u.uid,side:u.side,txt:`${lbl(u)} 揺さぶり（${lbl(f)}）`});},
   gekiyaku:(M,u,ev)=>{const t=M.units.find(o=>o!==u&&o.alive&&o.side===u.side&&!o.familiar&&dist(o,u)<=1.5)||u;t.cur+=3;t.tmp=(t.tmp||[]).concat([['atk',3]]);t.atk+=3;t.gekiNext=M.turn+1;ev.push({k:'note',sk:'劇薬',eff:`${lbl(t)} 行動力+3・威力+3`,uid:u.uid,side:u.side,txt:`${lbl(u)} 劇薬（${lbl(t)}）`});},
-  flash:(M,u,ev)=>{const fs=exFoes(M,u).filter(o=>dist(o,u)<=3);for(const f of fs)f.flashT=M.turn;if(u.side==='P'&&M.weak&&fs.some(f=>(M.weak.mids||[]).includes(f.mid)))M.weak.known=true;ev.push({k:'note',sk:'フラッシュ',eff:`${fs.length}体の命中-20`,uid:u.uid,side:u.side,txt:`${lbl(u)} フラッシュ`});},
+  flash:(M,u,ev)=>{const fs=exFoes(M,u).filter(o=>dist(o,u)<=2);for(const f of fs)f.flashT=M.turn;if(u.side==='P'&&M.weak&&fs.some(f=>(M.weak.mids||[]).includes(f.mid)))M.weak.known=true;ev.push({k:'note',sk:'フラッシュ',eff:`${fs.length}体の命中-20`,uid:u.uid,side:u.side,txt:`${lbl(u)} フラッシュ`});},
   kakumau:(M,u,ev)=>{const t=M.units.filter(o=>o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=1.5).sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];if(!t)return;t.hideAllT=M.turn;ev.push({k:'note',sk:'匿う',eff:`${lbl(t)} は狙われない`,uid:u.uid,side:u.side,txt:`${lbl(u)} 匿う（${lbl(t)}）`});exReplan(M,exFoes(M,u));},
   nendo:(M,u,ev)=>{u.nendoT=M.turn;ev.push({k:'note',sk:'念動の盾',eff:'最初の1発を止める',uid:u.uid,side:u.side,txt:`${lbl(u)} 念動の盾`});},
-  bouso:(M,u,ev)=>{const dmg=Math.round(8+(u.tr||0)*EXX.bouso);for(const o of M.units){if(o===u||!o.alive||o.pending||o.noTgt||dist(o,u)>2.5)continue;const d=Math.min(dmg,o.hp);o.hp-=d;o.lastHit=u.side;o.lastHitU=u.uid;
+  bouso:(M,u,ev)=>{const dmg=Math.round(8+(u.tr||0)*EXX.bouso);for(const o of M.units){if(o===u||!o.alive||o.pending||o.noTgt||dist(o,u)>2)continue;const d=Math.min(dmg,o.hp);o.hp-=d;o.lastHit=u.side;o.lastHitU=u.uid;
       ev.push({k:'atk',a:u.uid,e:o.uid,as:u.side,t:'claw',n:'暴走',kind:'shoot',ax:u.x,ay:u.y,ex:o.x,ey:o.y,r:'hit',d,splash:1});}ev.push({k:'note',sk:'暴走',eff:'周りの全員に'+dmg,uid:u.uid,side:u.side,txt:`${lbl(u)} 暴走`});},
   furi:(M,u,ev)=>{u.furiT=M.turn;ev.push({k:'note',sk:'怪異のふり',eff:'怪異に狙われない',uid:u.uid,side:u.side,txt:`${lbl(u)} 怪異のふり`});exReplan(M,exFoes(M,u).filter(isKai));},
   osae:(M,u,ev)=>{u.osaeT=M.turn;ev.push({k:'note',sk:'押さえ込み',eff:'崩れた怪異を押さえる',uid:u.uid,side:u.side,txt:`${lbl(u)} 押さえ込み`});},
   kaisetsu:(M,u,ev)=>{const f=exNear(M,u,isKai);if(!f)return;f.kaisetsuT=M.turn;if(u.side==='P'&&M.weak&&(M.weak.mids||[]).includes(f.mid))M.weak.known=true;ev.push({k:'note',sk:'解説',eff:`${lbl(f)} への命中+10`,uid:u.uid,side:u.side,txt:`${lbl(u)} 解説（${lbl(f)}）`});},
-  kataribe:(M,u,ev)=>{let n=0;for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=3){kgAdd(o,20);n++;}ev.push({k:'note',sk:'語り部',eff:`${n}人の覚悟+20`,uid:u.uid,side:u.side,txt:`${lbl(u)} 語り部`});},
+  kataribe:(M,u,ev)=>{let n=0;for(const o of M.units)if(o.alive&&o.side===u.side&&dist(o,u)<=2){kgAdd(o,20);n++;}ev.push({k:'note',sk:'語り部',eff:`${n}人の覚悟+20`,uid:u.uid,side:u.side,txt:`${lbl(u)} 語り部`});},
   chinodai:(M,u,ev)=>{u.hp=Math.max(1,u.hp-5);u.chiT=M.turn;ev.push({k:'note',sk:'血の代償',eff:'HP-5・威力×1.4',uid:u.uid,side:u.side,txt:`${lbl(u)} 血の代償`});},
   yakusoku:(M,u,ev)=>{const f=exNear(M,u);if(!f)return;f.promiseT=M.turn;f.promiseTo=u.uid;ev.push({k:'note',sk:'約束の言葉',eff:`${lbl(f)} と約束した`,uid:u.uid,side:u.side,txt:`${lbl(u)} 約束の言葉（${lbl(f)}）`});},
   kamichigiri:(M,u,ev)=>{u.kamiT=M.turn;ev.push({k:'note',sk:'噛み千切り',eff:'鎧を削ってHPに',uid:u.uid,side:u.side,txt:`${lbl(u)} 噛み千切り`});},
-  goka:(M,u,ev)=>{const t=M.units.find(o=>o!==u&&!o.alive&&!o.gone&&!o.pending&&!o.familiar&&!o.kpOf&&!o.unsummoned&&o.side===u.side&&dist(o,u)<=3);if(!t){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 御加護の輪（倒れた味方がいない）`});return;}
+  goka:(M,u,ev)=>{const t=M.units.find(o=>o!==u&&!o.alive&&!o.gone&&!o.pending&&!o.familiar&&!o.kpOf&&!o.unsummoned&&o.side===u.side&&dist(o,u)<=2);if(!t){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 御加護の輪（倒れた味方がいない）`});return;}
     t.alive=true;t.down=false;t.hp=Math.max(1,Math.round(t.maxhp/4));t.path=[];ev.push({k:'note',sk:'御加護の輪',eff:`${lbl(t)} が起き上がった`,uid:u.uid,side:u.side,txt:`${lbl(u)} 御加護の輪（${lbl(t)} HP${t.hp}）`});ev.push({k:'heal',uid:t.uid,n:t.hp});},
-  sasayaki:(M,u,ev)=>{const f=exNear(M,u,o=>M.units.some(x=>x!==o&&x.alive&&x.side===o.side&&dist(x,o)<=6));if(!f)return;f.turnT=M.turn;ev.push({k:'note',sk:'悪魔のささやき',eff:`${lbl(f)} は仲間を襲う`,uid:u.uid,side:u.side,txt:`${lbl(u)} 悪魔のささやき（${lbl(f)}）`});exReplan(M,[f]);},
-  fusasen:(M,u,ev)=>{const f=zoneFront(u,1),{W,H}=M.map,cells=[];for(let k=-2;k<=1;k++){const x=f.x+(f.dy?k:0),y=f.y+(f.dx?k:0);if(x>=0&&y>=0&&x<W&&y<H&&!isCover(M,y*W+x))cells.push(y*W+x);}
+  sasayaki:(M,u,ev)=>{const f=exNear(M,u,o=>M.units.some(x=>x!==o&&x.alive&&x.side===o.side&&dist(x,o)<=4));if(!f)return;f.turnT=M.turn;ev.push({k:'note',sk:'悪魔のささやき',eff:`${lbl(f)} は仲間を襲う`,uid:u.uid,side:u.side,txt:`${lbl(u)} 悪魔のささやき（${lbl(f)}）`});exReplan(M,[f]);},
+  fusasen:(M,u,ev)=>{const f=zoneFront(u,1),{W,H}=M.map,cells=[];for(let k=-1;k<=1;k++){const x=f.x+(f.dy?k:0),y=f.y+(f.dx?k:0);if(x>=0&&y>=0&&x<W&&y<H&&!isCover(M,y*W+x))cells.push(y*W+x);}
     if(cells.length)zoneAdd(M,{k:'fence',cells,side:u.side,until:M.turn+1,by:u.uid});ev.push({k:'note',sk:'封鎖線',eff:'2ターン、敵は線を越えにくい',uid:u.uid,side:u.side,txt:`${lbl(u)} 封鎖線`});},
   shoidan:(M,u,ev)=>{u.shoiT=M.turn;ev.push({k:'note',sk:'焼夷弾',eff:'当てた場所が燃える',uid:u.uid,side:u.side,txt:`${lbl(u)} 焼夷弾`});},
   okifu:(M,u,ev)=>{const f=zoneFront(u,2),{W,H}=M.map;let x=Math.max(0,Math.min(W-1,f.x)),y=Math.max(0,Math.min(H-1,f.y));if(isCover(M,y*W+x)){x=u.x+f.dx;y=u.y+f.dy;}
@@ -1164,9 +1164,9 @@ Object.assign(ACT,{
   shiniki:(M,u,ev)=>{const f=M.units.find(x=>x.alive&&x.familiar===u.uid);const cells=[...new Set([...zoneCells(M,u.x,u.y,2),...(f?zoneCells(M,f.x,f.y,2):[])])];zoneAdd(M,{k:'shiniki',cells,side:u.side,until:M.turn,by:u.uid});ev.push({k:'note',sk:'神域',eff:'中の怪異は鎧が戻らない',uid:u.uid,side:u.side,txt:`${lbl(u)} 神域`});},
   nukemichi:(M,u,ev)=>{u.nukeT=M.turn;ev.push({k:'note',sk:'抜け道',eff:'物陰を通り抜けられる',uid:u.uid,side:u.side,txt:`${lbl(u)} 抜け道`});},
   mimakase:(M,u,ev)=>{u.mimaT=M.turn;u.path=[];u.chase=null;try{aiPlan(M,u.side,2,u.uid);}catch(e){}ev.push({k:'note',sk:'身を任せる',eff:'命中+15・威力×1.2（動きは憑きもの任せ）',uid:u.uid,side:u.side,txt:`${lbl(u)} 身を任せた`});},
-  koryo:(M,u,ev)=>{const g=M.units.filter(o=>!o.alive&&!o.pending&&!o.unsummoned&&o!==u&&o.hp<=0&&dist(o,u)<=4).sort((a,b)=>dist(a,u)-dist(b,u))[0];
+  koryo:(M,u,ev)=>{const g=M.units.filter(o=>!o.alive&&!o.pending&&!o.unsummoned&&o!==u&&o.hp<=0&&dist(o,u)<=3).sort((a,b)=>dist(a,u)-dist(b,u))[0];
     if(!g){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 降霊（呼べる霊がいない）`});return;}
-    const f=exFoes(M,u).filter(o=>dist(o,g)<=3).sort((a,b)=>dist(a,g)-dist(b,g))[0]||exNear(M,u);if(!f)return;const d=Math.min(f.hp,Math.round(10+(u.tr||0)*.6));f.hp-=d;f.lastHit=u.side;f.lastHitU=u.uid;
+    const f=exFoes(M,u).filter(o=>dist(o,g)<=2).sort((a,b)=>dist(a,g)-dist(b,g))[0]||exNear(M,u);if(!f)return;const d=Math.min(f.hp,Math.round(10+(u.tr||0)*.6));f.hp-=d;f.lastHit=u.side;f.lastHitU=u.uid;
     ev.push({k:'atk',a:u.uid,e:f.uid,as:u.side,t:'fu',n:'降霊',kind:'shoot',ax:g.x,ay:g.y,ex:f.x,ey:f.y,r:'hit',d,splash:1});ev.push({k:'note',sk:'降霊',eff:`${g.name.split('（')[0]}の霊が襲った`,uid:u.uid,side:u.side,txt:`${lbl(u)} 降霊（${g.name.split('（')[0]}の霊 → ${lbl(f)} ${d}）`});},
   kasetsu:(M,u,ev)=>{const f=exNear(M,u,isKai);if(!f){ev.push({k:'note',uid:u.uid,side:u.side,txt:`${lbl(u)} 仮説（怪異がいない）`});return;}const kk=keiOf(f),hit=(u.themes||[]).includes(kk)||rnd()*100<30+(u.tec||0)*3;
     if(hit){(M.kasetsu=M.kasetsu||{})[u.side]=M.turn;}ev.push({k:'note',sk:'仮説',eff:hit?`当たり（${(KEI[kk]||{}).n||kk}）：味方の威力×1.3`:'外れ',uid:u.uid,side:u.side,txt:`${lbl(u)} 仮説（${hit?'当たり':'外れ'}）`});},
@@ -1175,12 +1175,12 @@ Object.assign(ACT,{
 // CPUが動かすとき（敵・シミュレーション）の発動スキルの選び方
 function aiPickAct(M,u){if(!u.uses)return null;const acts=Object.keys(u.uses).filter(t=>u.uses[t]>0&&TRIG[t]&&TRIG[t].k==='act');if(!acts.length)return null;
   {// 追加スキルのCPUの使いどころ：名乗りはHPに余裕があるとき、暴走は味方を巻きこまないとき、御加護の輪は倒れた味方がいるとき、ほかは敵が近いとき
-    const hpOk=u.hp>u.maxhp*.6,allyNear=M.units.some(o=>o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=2.5),foeNear2=M.units.some(o=>o.alive&&o.side!==u.side&&!o.noTgt&&dist(o,u)<=2.5),downAlly=M.units.some(o=>!o.alive&&!o.gone&&!o.pending&&o.side===u.side&&dist(o,u)<=3);
-    const fz=zoneFront(u,2),frontFoe=M.units.some(o=>o.alive&&o.side!==u.side&&!o.noTgt&&Math.hypot(o.x-fz.x,o.y-fz.y)<=3);
-    const NG={nanori:!hpOk,bouso:allyNear||!foeNear2,goka:!downAlly,chinodai:u.hp<=8,giman:false,fusasen:!frontFoe,okifu:!frontFoe,koryo:!M.units.some(o=>!o.alive&&!o.pending&&!o.unsummoned&&o!==u&&o.hp<=0&&dist(o,u)<=4),kasetsu:!M.units.some(o=>o.alive&&isKai(o)&&o.side!==u.side&&dist(o,u)<=6)};
+    const hpOk=u.hp>u.maxhp*.6,allyNear=M.units.some(o=>o!==u&&o.alive&&o.side===u.side&&dist(o,u)<=2),foeNear2=M.units.some(o=>o.alive&&o.side!==u.side&&!o.noTgt&&dist(o,u)<=2),downAlly=M.units.some(o=>!o.alive&&!o.gone&&!o.pending&&o.side===u.side&&dist(o,u)<=3);
+    const fz=zoneFront(u,2),frontFoe=M.units.some(o=>o.alive&&o.side!==u.side&&!o.noTgt&&Math.hypot(o.x-fz.x,o.y-fz.y)<=2);
+    const NG={nanori:!hpOk,bouso:allyNear||!foeNear2,goka:!downAlly,chinodai:u.hp<=8,giman:false,fusasen:!frontFoe,okifu:!frontFoe,koryo:!M.units.some(o=>!o.alive&&!o.pending&&!o.unsummoned&&o!==u&&o.hp<=0&&dist(o,u)<=3),kasetsu:!M.units.some(o=>o.alive&&isKai(o)&&o.side!==u.side&&dist(o,u)<=6)};
     for(const t of acts)if(t in NG&&NG[t]){u.__skipAct=u.__skipAct||{};u.__skipAct[t]=1;}}
   if(u.__skipAct){const ok=acts.filter(t=>!u.__skipAct[t]);u.__skipAct=null;if(ok.length!==acts.length){acts.length=0;acts.push(...ok);if(!acts.length)return null;}}
-  const hurt=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=1.5&&o.hp<o.maxhp*.6),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);
+  const hurt=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=1.5&&o.hp<o.maxhp*.6),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=4);
   for(const t of acts){if((t==='kusuri'||t==='teate')&&hurt)return t;if(t==='shokan'){if(near)return t;continue;}if(t==='omiki'){const f=M.units.find(x=>x.alive&&x.familiar===u.uid);if(f&&f.hp<f.maxhp*.5)return t;continue;}if(t==='maekari'){if(near&&(u.kg||0)>=40&&(u.kg||0)<100)return t;continue;}if(t!=='kusuri'&&t!=='teate'&&near)return t;}return null;}
 // 本来の姿：神の使いが2ターン（広がりで3ターン）神そのものの姿になる。務めの段（u.tsutomeLv）が高いほど強い
 function trueForm(M,u,ev,mul){let f=M.units.find(x=>x.familiar===u.uid);if(f&&f.unsummoned)summonFamiliar(M,u,ev);f=M.units.find(x=>x.familiar===u.uid&&x.alive);
@@ -1431,53 +1431,50 @@ function rwGrid(m,r,per,lo,hi,skip){// per 間隔の道で区切り、区画を�
 // 話ごとの手作りの地図（北が上。親玉は北から、こちらは南から）
 const SCN_MAPS={
   // 第1話：高台の神社。石段（^）を上ると社（H）。社の奥は境が薄い（R）。両脇は暗い林（:）。灯籠と石垣が遮蔽（=）
-  shrine:['::::.HHHHHHH.::::','::::HHRRHRRHH::::',':::.HH=HHH=HH.:::','::..^^^^^^^^^..::',':#..^^=^^^=^^..#:',':#.............#:',',,..=..^^^..=..,,',',,.....^^^.....,,','::..=..^^^..=..::','::.....^^^.....::',',,..#..^^^..#..,,',',,..#.......#..,,','::.....=.=.....::','::.............::',',,.............,,',',,,,,.......,,,,,',',,,,,.......,,,,,'],
-  // 試作（2026-12-10 作者の案「駒を大きく・移動を短く・地図を狭く」）：第1話の本戦を11×11に縮めた神社
-  shrine11:['::.HHHHH.::','::HRRHRRH::',':.H=HHH=H.:',':.^^^^^^^.:','#.^=^^^=^.#','..=.^^^.=..',',....^....,','::.=...=.::',',.........,',',,.......,,',',,,.....,,,'],
+  shrine:['::.HHHHH.::','::HRRHRRH::',':.H=HHH=H.:',':.^^^^^^^.:','#.^=^^^=^.#','..=.^^^.=..',',....^....,','::.=...=.::',',.........,',',,.......,,',',,,.....,,,'],
   // 第2話：狐坂商店街。屋台（=）が並ぶ通り、暗い路地（:）、二階の屋根（H）。真ん中は境が薄く、灯籠がある
-  shotengai:['#:.#####.#####.:#','#:.#HH##.##HH#.:#','..=.^^...=.^^.=..','.................','##.##=#####=##.##','::.::.......::.::','..=...=...=...=..','##.##...*...##.##','..=.=..*.*..=.=..','##.##...*...##.##','..=...=...=...=..','::.::.......::.::','##.##=#####=##.##','.................','..=.^^...=.^^.=..','#:.#HH##.##HH#.:#','#:.#####.#####.:#'],
+  shotengai:['#.##.#.##.#',':.HH...HH.:','..=..=..=..','#.##=.=##.#','::...*...::','..=.*.*.=..','::...*...::','#.##=.=##.#','..=..=..=..',':.HH...HH.:','#.##.#.##.#'],
   // 第3話：市立病院の旧館。病室（#に囲まれた部屋）とベッド（=）、暗い廊下（:）、ナースステーション（^）
-  hospital:['..:.....:.....:..','.................','####.#######.####','#.=#.#.=.=.#.#=.#','#...:#.....#:...#','##.###..=..###.##',':::::.......:::::','..=....^^^....=..',':::::.......:::::','##.###..=..###.##','#...:#.....#:...#','#.=#.#.=.=.#.#=.#','####.#######.####','.................','..=....:::....=..','.................','......=...=......'],
+  hospital:['..:.....:..','...........','###.###.###','#=..#=#..=#','::.......::','..=..^..=..','::.......::','#=..#=#..=#','###.###.###','...........','..=.:::.=..'],
   // 第4話：宵宮調査事務所。建物（#の囲い）の入口は北・西・東・南の4つ。中に机（=）、真ん中の灯籠の下は境が薄い（*）
-  // 前哨戦（13×13）：小さく、新しい仕組みを試せる形に
+  // 前哨戦（9×9）：小さく、新しい仕組みを試せる形に（2026-12-10 に13×13から縮めた。本戦は17×17から11×11）
   // 第1話：雨の路地。塀（=）の陰と暗がり（:）、真ん中に石段の小さな高台
-  alley:['##:.......:##','##:..=.=..:##','...........::','#..#####..=..','#..#####.....','.=.........=.','::.........::','..=..^^^..=..','##...^H^...##','##...........','.....=.=.....',':::.......:::',':::.......:::'],
+  alley:['#:.....:#','#:.=.=.:#','.........','#.##.##=.','.=.......','::.....::','...^^^...','#.=^H^=.#','::.....::'],
   // 第2話：商店街の端。屋台（=）と路地
-  arcade:['##.##...##.##','..=.......=..','##.##.=.##.##','::.........::','.=..=...=..=.','##.##...##.##','.............','##.##.^.##.##','.=....=....=.','::.........::','##.##.=.##.##','..=.......=..','##.##...##.##'],
+  arcade:['#.#...#.#','..=...=..','#.#.=.#.#','::.....::','.=..^..=.','#.#...#.#','...=.=...','::.....::','#.#...#.#'],
   // 第3話：アパートの廊下と部屋
-  apart:['..:.......:..','.............','###.#####.###','#.=.#.=.#.=.#','#...#...#...#','##.###.###.##',':::::...:::::','..=.......=..',':::::...:::::','##.###.###.##','#...#...#...#','#.=.#.=.#.=.#','###.#####.###'],
+  apart:['..:...:..','.........','##.###.##','#=.#.#.=#','::.....::','...=.=...','::.....::','##.#.#.##','#=.....=#'],
   // 第4話：事務所の階段室。北の入口は2つ（狭い）。真ん中に灯籠
-  stair:['....:...:....','..=.......=..','.............','###.#####.###','#...........#','#.=.......=.#','#...........#','#.....*.....#','#...........#','#.=.......=.#','#...........#','#####...#####','.............'],
-  // 単発：港の倉庫街（17×17）。北は海。コンテナ（=）、真ん中のクレーン台（H）は大嶽丸の根城（境が薄い）
-  port:['~~~~~~~~~~~~~~~~~','.................','..=.=..===..=.=..','##.##.......##.##','##.##.=...=.##.##','......:::::......','..=....HHH....=..','..=....HRH....=..','......:::::......','##.##.=...=.##.##','##.##.......##.##','..=.=..===..=.=..','.................',':::..=.....=..:::','.................','..##..=...=..##..','..##.........##..'],
+  stair:['...:.:...','.=.....=.','##.###.##','#.......#','#.=.*.=.#','#.......#','#.=...=.#','###...###','.........'],
+  // 単発：港の倉庫街（11×11）。北は海。コンテナ（=）、真ん中のクレーン台（H）は大嶽丸の根城（境が薄い）
+  port:['~~~~~~~~~~~','...........','.=..===..=.','#.#.....#.#','...::H::...','.=..HRH..=.','...::.::...','#.#.=.=.#.#','...........','.=.=...=.=.','...........'],
   // 第5話：送り火の河原。川（~）を渡るのは橋（2本）か中洲。両岸に灯籠流しの灯籠（=）。北岸の最後の灯籠のまわりは境が薄い（*）
-  kawara:[':::,,,,,,,,,,,:::','::,,,=..*..=,,,::',',,,..,**.**,..,,,',',,.=...*.*...=.,,',',,....=...=....,,','.=.............=.','.................','~~~~.~~~~~~~.~~~~','~~~~.~~~^~~~.~~~~','~~~~.~~~~~~~.~~~~','.................','.=.............=.',',,....=...=....,,',',,.=.........=.,,',':::,,,.....,,,:::',':::,,,.....,,,:::',':::,,,.....,,,:::'],
-  bank:[',,,,,:::,,,,,',',,=.......=,,','.............','~~~~~.~~~~~~~','~~~~~.~~~~~~~','.............','.=....=....=.',',,,.......,,,',',,,,.....,,,,','::,,.....,,::','::,,.....,,::',':::,.....,:::',':::,.....,:::'],
+  kawara:['::,,,,,,,::',':,=..*..=,:',',,..*.*..,,',',.=..*..=.,','...........','~~.~^^^~.~~','~~.~~^~~.~~','...........','.=..=.=..=.',',,.......,,','::,.....,::'],
+  bank:[',,,.:.,,,',',=.....=,','.........','~~~.~~~~~','.........','.=..=..=.',',,.....,,','::,...,::','::,...,::'],
   // 単発「雪の降る銭湯」：銭湯「月の湯」。北と南に入口、湯船が四つ、番台は境が薄い。北の路地に物見の高台
-  sento:[':::.....=.....:::','.=.............=.','...###.....###...','...###..=..###...','...###.^^^.###...','........H........','..#####...#####..','..#~~~=...=~~~#..','..#~~~.....~~~#..','..#....=*=....#..','..#~~~.....~~~#..','..#~~~=...=~~~#..','..####..^..####..','.................','.=...=.....=...=.','::.............::',':::...,,,,,...:::'],
+  sento:['::...=...::','.=.......=.','..##.^.##..','.....H.....','.###...###.','.#~~...~~#.','.#..=*=..#.','.#~~...~~#.','.###.^.###.','.=..=.=..=.','::,,...,,::'],
   // 単発「午前二時の改札」：灯守駅0番線。上下に線路（T）、真ん中に島式ホーム（高さ1）、跨線橋（H）。ホームの端は暗がり（D）、境の薄い場所（E・*）
-  zero:['::...=.....HH.:::','.=.........HH..=.','TTTTTTTTTTTHHTTTT','TTTTTTTTTTTHHTTTT','D^^^=^^^^^^^^^^^D','D^^^^^^=^^^^^=^^D','^^=^^^^^^^^^^^^=^','^^^^^^=^E^=^^^^^^','^^^^^^^^^^^^^^^^^','^^^^^^=^E^=^^^^^^','^=^^^^^^^^^^^^=^^','D^^=^^^^^=^^^^^^D','D^^^^^^^^^^^=^^^D','TTTTHHTTTTTTTTTTT','TTTTHHTTTTTTTTTTT','.=..HH..***..=.::',':::..=.......=:::'],
+  zero:['::..=...H.:','.=......H.=','TTTTTTTTHTT','TTTTTTTTHTT','D^^=^^^^^^D','D^^^^E^=^^D','^^=^^^^^=^^','D^^^=E^^^^D','D^^^^^^=^^D','TTTHTTTTTTT','TTTHTTTTTTT','.=.H..**.=:','::..=....::'],
   // 前哨戦：終電後の地下通路。上の端が出口
-  apart:['#############','##.=..#..=.##','##.........##','#####...#####','::.........::','.............','..=...=...=..','.............','::.........::','#####...#####','##.........##','##.=..#..=.##','####.....####'],
-  kosha:['#####.#####.#####','#####.#####.#####','##..:.......:..##','.................','..=...........=..','.................','.................','.................','..=.....^.....=..','.................','.................','...=.........=...','.................','.................','::.............::','::.....,,,.....::',':::...........:::'],
-  kura:['###..###..###','###..###..###','#=.........=#','#...=...=...#','###.......###','###..#.#..###','.............','..=.......=..','.............','###..###..###','#...........#','#.....,.....#','###.......###'],
-  yamamichi:['##:.......:##','#:.........:#','#...=...=...#','##.........##','###..^^^..###','#...........#','#.=.......=.#','#...........#','##...###...##','#...........#','#.=...,...=.#','#:.........:#','##:.......:##'],
-  watashi:['~~~~~~~~~~~~~~~~~','~~~~~~~~.~~~~~~~~','~~~~~~~~.~~~~~~~~','~~~~~~~=.=~~~~~~~','.....:.....:.....','.=.............=.','.................','...=..=...=..=...','.................','::.............::','.................','..=....^^^....=..','.................','.=.............=.','.................','::.....,,,.....::',':::...........:::'],
-  roji:['###.......###','###.......###','##:...=...:##','##.........##','#=...###...=#','#....###....#','..=.......=..','.............','##.==...==.##','##.........##',':...........:',':.....,.....:','::.........::'],
-  bochi:[':::::.......:::::','::::.........::::','::.....^^^.....::','..=.=.......=.=..','.................','.=.=.=.=.=.=.=.=.','.................','##.=.=.....=.=.##','##.............##','.=.=.=.....=.=.=.','.................','...#.........#...','.=.###.....###.=.','.....=.....=.....','.................','::...........,,::',':::.....,.....:::'],
-  chika:['####.....####','####.....####','::..=...=..::','.............','##.###.###.##','##.###.###.##','..=.......=..','::.........::','##.###.###.##','##.###.###.##','..=...*...=..','.............','::...,,,...::'],
-  office:[':.....:...:.....:','.................','..=...=...=...=..','.................','..,,..^^^^^..,,..','....####.####....','....#.......#....','....#.=...=.#....','::..#.......#..::','::...............','::..#...*...#..::','....#.=...=.#....','....####.####....','.................','..=.....=.....=..','.................',',,,,,,.....,,,,,,'],
+  apart2:['#########','#.=.#.=.#','#.......#','###...###',':.......:','..=.=.=..',':.......:','###...###','#.......#'],
+  kosha:['###.###.###','#..:...:..#','...........','.=.......=.','...........','.....^.....','...........','..=.....=..','...........','::.......::','::...,...::'],
+  kura:['##.###.##','#=.....=#','#..=.=..#','##.#.#.##','.........','..=...=..','.........','##.###.##','#...,...#'],
+  yamamichi:['#:.....:#','#..=.=..#','#.......#','##.^^^.##','#.......#','#.=...=.#','#...#...#','#.......#','#:.....:#'],
+  watashi:['~~~~~~~~~~~','~~~~~.~~~~~','~~~~=.=~~~~','...:...:...','.=.......=.','...=...=...','...........','::..^^^..::','...........','.=.......=.','::..,,,..::'],
+  roji:['##.....##','#:..=..:#','#.......#','=..###..=','..=...=..','.........','#.=...=.#',':.......:','::..,..::'],
+  bochi:[':::.....:::','::...^...::','.=.=...=.=.','...........','#.=.=.=.=.#','...........','.=.=...=.=.','...........','.=.#...#.=.','...........','::...,...::'],
+  chika:['##.....##',':..=.=..:','.........','#.##.##.#','..=...=..','#.##.##.#',':...*...:','.........','::.,,,.::'],
+  office:[':...:.:...:','...........','.=..=.=..=.','..###.###..','..#.....#..','::#.=.=.#::','::...*...::','..#.=.=.#..','..#.....#..','..###.###..',',,,.....,,,'],
 };
 const RW_MAPS={
   shrine:{n:'高台の神社',d:'石段を上ると社。社の奥は境が薄い',gen(){return asciiMap(SCN_MAPS.shrine);}},
-  shrine11:{n:'高台の神社',d:'石段を上ると社。社の奥は境が薄い',gen(){return asciiMap(SCN_MAPS.shrine11);}},
   shotengai:{n:'狐坂商店街',d:'屋台の並ぶ通りと暗い路地',gen(){return asciiMap(SCN_MAPS.shotengai);}},
   hospital:{n:'市立病院の旧館',d:'病室と暗い廊下',gen(){return asciiMap(SCN_MAPS.hospital);}},
   office:{n:'宵宮調査事務所',d:'入口が4つの籠城戦',gen(){return asciiMap(SCN_MAPS.office);}},
   alley:{n:'雨の路地',d:'塀の陰と暗がり',gen(){return asciiMap(SCN_MAPS.alley);}},
   sento:{n:'銭湯「月の湯」',d:'湯船と番台、北の高台',gen(){return asciiMap(SCN_MAPS.sento);}},
   zero:{n:'灯守駅 0番線',d:'線路と島式ホーム、跨線橋',gen(){return asciiMap(SCN_MAPS.zero);}},
-  apart:{n:'川沿いのアパートの廊下',d:'二階の廊下と外階段',gen(){return asciiMap(SCN_MAPS.apart);}},
+  apart2:{n:'川沿いのアパートの廊下',d:'二階の廊下と外階段',gen(){return asciiMap(SCN_MAPS.apart2);}},
   kosha:{n:'学園地区の旧校舎',d:'木造の旧校舎と、雪の校庭',gen(){return asciiMap(SCN_MAPS.kosha);}},
   kura:{n:'夜市の蔵の路地',d:'蔵の並ぶ路地。上の端が路地の奥',gen(){return asciiMap(SCN_MAPS.kura);}},
   yamamichi:{n:'裏山の山道',d:'沢へ下りる細い道。上の端が沢',gen(){return asciiMap(SCN_MAPS.yamamichi);}},
@@ -1534,7 +1531,7 @@ const ATILE={'.':[0,'road',''],',':[0,'lot',''],':':[0,'lot','d'],'#':[3,'bldg',
 function asciiMap(rows){const H=rows.length,W=rows[0].length,m={W,H,dz:0,h:[],t:[],f:[]};
   for(const r of rows){if(r.length!==W)throw new Error('地図の幅がそろっていない：'+r);for(const ch of r){const a=ATILE[ch]||ATILE['.'];m.h.push(a[0]);m.t.push(a[1]);m.f.push(a[2]);}}return m;}
 // 地形の効果（シナリオ）
-const TERX={coverMul:.5,coverArc:60,darkR:3,darkAcc:20,highR:1,riftPw:1.2,riftArmor:3};
+const TERX={coverMul:.5,coverArc:60,darkR:2,darkAcc:20,highR:1,riftPw:1.2,riftArmor:3};
 const isCover=(M,k)=>!!(M.map.f&&M.map.f[k]==='c');
 const cellFlag=(M,x,y)=>M.map.f?M.map.f[y*M.map.W+x]:'';
 // 遮蔽：守る側の隣に遮蔽があり、攻撃がその向こうから来るなら、ダメージ半分
@@ -1635,17 +1632,20 @@ function bladeZone(M,side){// side から見て「敵の刃が届く」マス
   return c.s[side];
 }
 // テレポーター：1ターンに1回、見通しの通る近くのマスへ瞬間移動
-const TELX={r:4,ap:3};
+const TELX={r:3,ap:3};
 const canTP=(M,u)=>M.rw&&hasT(u,'tele')&&u.tpT!==M.turn&&!isCham(u);
 const tpR=u=>TELX.r+(has(u,'tpApt')?1:0),tpAp=u=>TELX.ap-(has(u,'tpApt')?1:0);
 function tpOK(M,u,ax,ay,bx,by){if(!canTP(M,u))return false;const d=Math.hypot(bx-ax,by-ay);if(d>tpR(u)+1e-6||d<1.5)return false;if(M.map.t[by*M.map.W+bx]==='water')return false;return los(M.map,ax,ay,bx,by);}
-// 移動の重さ（シナリオ）：1マス動くのに行動力2。移動と攻撃は同じ行動力を取り合うので、大きく動いた側は撃てる回数が減る（待ち伏せが強い）
-const MVX={step:2};
-// 狭い地図の試作：戦闘の設定 mv（1マスの行動力）・rs（射程の倍率）。射程は TRIG と切り札の数値を戦闘のあいだだけ縮め、次の戦闘の組み立てで戻す
+// 移動の重さ（シナリオ）：1マス動くのに行動力3。移動と攻撃は同じ行動力を取り合うので、大きく動いた側は撃てる回数が減る（待ち伏せが強い）
+// 2026-12-10 作者の案「駒を大きく・移動を短く・地図を狭く」：地図は本戦11マス・前哨戦9マスの幅に描き直し、移動は1マス2→3、射程は0.65倍（RSX）
+const MVX={step:3};
+const RSX=.65;
+// 射程を縮める（起動のときに1回。TRIG の射程と、掃射・遠当ての数値。2以下の近接はそのまま）。戦闘の設定 rs で、その戦闘だけさらに変えられる
 let RS0=null;
-function trigScale(rs){if(!RS0){RS0={t:{},sa:ULTT.sousha.area,tr:ULTT.tooate.r};for(const k in TRIG)if(TRIG[k].r!=null)RS0.t[k]=TRIG[k].r;}
-  for(const k in RS0.t){const r0=RS0.t[k];TRIG[k].r=rs===1||r0<=1.5?r0:Math.max(2,Math.round(r0*rs*2)/2);}
+function trigScale(rs){rs=rs||RSX;if(!RS0){RS0={t:{},sa:ULTT.sousha.area,tr:ULTT.tooate.r};for(const k in TRIG)if(TRIG[k].r!=null)RS0.t[k]=TRIG[k].r;}
+  for(const k in RS0.t){const r0=RS0.t[k];TRIG[k].r=rs===1||r0<=2?r0:Math.max(2,Math.round(r0*rs*2)/2);}// 2以下（近接・鎌風1.8・居合1.6）はそのまま（縮めると下限の2で逆に伸びるため）
   ULTT.sousha.area=rs===1?RS0.sa:Math.max(2,Math.round(RS0.sa*rs));ULTT.tooate.r=rs===1?RS0.tr:Math.max(3,Math.round(RS0.tr*rs));}
+// 距離の数値（地図を縮めたのに合わせて。2026-12-10）
 function stepCost(M,u,ax,ay,bx,by){
   if(M.map.f&&M.map.f[by*M.map.W+bx]==='c'&&!(M.pve&&(u.nukeT===M.turn||u.sub==='nukemichi')))return Infinity;// 抜け道なら物陰を通れる
   if(M.map.f&&M.map.f[by*M.map.W+bx]==='w'&&!u.sea)return Infinity;// 沈んだマス（海の怪異は入れる）
@@ -1906,7 +1906,7 @@ function aiStance(M,side,onlyUid){
     const r=roleOf(u),hp=u.hp/u.maxhp;
     u.stance=hp<.35?'eva':(r==='A'&&hp>.5)?'atk':'grd';if(u.taboo==='guard'&&u.stance==='grd')u.stance='eva';
     u.ultOn=ultReady(u);if(u.ultOn)u.ultAi=M.turn;
-    if(u.ultOn){const ut=ultType(u),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=6);// 発動の切り札は、効く場面でだけ使う
+    if(u.ultOn){const ut=ultType(u),near=M.units.some(e=>e.alive&&e.side!==u.side&&dist(e,u)<=4);// 発動の切り札は、効く場面でだけ使う
       if(ut==='saiki')u.ultOn=near&&u.hp<u.maxhp*.6;
       if(ut==='kengen'||ut==='honrai')u.ultOn=near;
       if(ut==='shugo')u.ultOn=M.units.some(o=>o.alive&&o.side===u.side&&dist(o,u)<=ULTX.shugoR&&o.hp<o.maxhp*.6)||(near&&u.hp<u.maxhp*.5);
@@ -1919,8 +1919,8 @@ const ULT={acc:40,ammoK:.3,snipeR:3,bladeR:.6};// 切り札の共通の数値（
 // 切り札の種類：効果を選び、名前は自由に付ける（シノビガミの奥義のように）
 const ULTT={
   ichigeki:{n:'一撃',kind:'atk',pw:2.6,sure:1,d:'高火力・近距離・単体。威力2.6倍、必中・守り無視'},
-  sousha:{n:'掃射',kind:'atk',pw:1.3,sure:0,area:5,d:'中火力の範囲。射程5の範囲内の相手全員に威力1.3倍（命中+20。必中ではない）。守り無視'},
-  tooate:{n:'遠当て',kind:'atk',pw:1.4,sure:1,r:9,d:'低火力・長射程。射程9・威力1.4倍、必中・守り無視。射線がなくても届く'},
+  sousha:{n:'掃射',kind:'atk',pw:1.3,sure:0,area:5,d:'中火力の範囲。射程3の範囲内の相手全員に威力1.3倍（命中+20。必中ではない）。守り無視'},
+  tooate:{n:'遠当て',kind:'atk',pw:1.4,sure:1,r:9,d:'低火力・長射程。射程6・威力1.4倍、必中・守り無視。射線がなくても届く'},
   saiki:{n:'再起',kind:'act',d:'HPを最大の半分回復し、2ターンのあいだ攻撃+4・行動力+3'},
   kengen:{n:'顕現',kind:'act',aff:'keiyaku',d:'契約の相手（祀りの家は土地神）が隣に現れ、2ターンのあいだ一緒に戦う（自分で動かせる）。契約者は使うたびに借りが増え、祀りの家は神の使いが1段弱まる（段が0なら呼べない）'},
   honrai:{n:'本来の姿',kind:'act',aff:'matsuri',aff2:'matsuri',d:'連れている神の使いが、2ターンのあいだ神そのものの姿になる（大きく強く。務めの段が高いほど強い）。代償はない。神の使いがまだいなければ、呼び出してから変わる'},
@@ -1976,7 +1976,7 @@ const KPS={
   k_kami:{n:'神',kind:'kami',d:'守りと癒やし。いるあいだ、ターンの初めに周り2マスの味方のHPを3回復',list:[['kp_zashiki','座敷童'],['kp_hecate','ヘカテー'],['kp_nyx','ニュクス'],['kp_aither','アイテール']]},
   k_akuma:{n:'悪魔',kind:'akuma',d:'術の大火力（爆風）。制御しきれず、爆風が味方にも当たる',list:[['kp_lilith','リリス'],['kp_lucifer','ルシファー'],['kp_berith','ベリト'],['kp_vlad','ヴラド']]},
 };
-const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2.5};
+const KPX={hp:{yokai:24,kami:26,akuma:22},turns:2,heal:3,healR:2};
 const KPSTAT={yokai:[[19,8,12,7,11,5,9],['claw','gh'],['youki'],['legs','ghStrike']],kami:[[16,13,6,9,8,8,8],['hound'],['shield'],[]],akuma:[[15,16,7,6,7,5,8],['meteora'],['youki'],[]]};
 for(const sb of Object.values(KPS))for(const[mid,nm]of sb.list){const S=KPSTAT[sb.kind];MEM[mid]=[nm,nm[0],S[0].slice(),S[1].slice(),S[2].slice(),S[3].slice(),3,3];PORT[mid]='images/'+mid+'.webp';}
 // 第3章の契約者NPC（ブリジット・ツバサ・リスター）の契約の相手
@@ -2003,7 +2003,7 @@ const kpSet=c=>c.sub==='matsuri'?KPS.k_kami:(KPS[c.sub]||KPS.k_akuma);
 const ultAffOk=(x,c)=>!!x&&(!x.aff||x.aff===c.aff||(x.aff2&&x.aff2===c.sub));
 const kpDef=c=>{const L=kpSet(c).list;return c.kp&&L.some(x=>x[0]===c.kp.p)?c.kp:{p:L[0][0],n:(c.kp&&c.kp.n)||''};};
 const TRUEX={turns:2,atk:4,atkLv:2,hp:12,hpLv:4,ap:3,port:{beast:'true_beast',bird:'true_bird',shield:'true_shield'},name:{beast:'山の神の大猪',bird:'霊鳥',shield:'磐座の神'}};// 本来の姿（祀りの家の切り札）
-const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2.5,need:100,needFast:80};
+const ULTX={barrier:4,sousaAcc:20,daisho:.25,saikiHeal:.5,saikiAtk:4,saikiAp:3,shugoHeal:.4,shugoR:2,need:100,needFast:80};
 const ultNeed=u=>u.ultS==='hayauchi'?ULTX.needFast:ULTX.need;
 // 祀りの家の顕現：神の使いの段を1つ払う。払える段がないと呼べない
 const godLeft=u=>(u.tsutomeLv||0)-(u.kengenN||0);
@@ -2020,7 +2020,7 @@ const ULTN={kogetsu:'一閃',spear:'穿光',tekko:'百烈拳',hg_ast:'速射・�
 const BRX={armorMul:.6,hitShred:2,weakShred:2.2,brokenMul:1.5,regen:.6,ultShred:3};// 切り札は鎧を無視し、大きく削る
 const ARMOR={kai_oni:34,kai_kamaitachi:12,kai_tengu:12,kai_nekomata:12};
 // 首魁の変身：HPが半分を切ると本性を現す
-const PHX={at:.5,atk:5,ap:3,heal:.35,roarR:2.5,roarHit:.12};// 本性：HP半分で。攻撃+5・行動力+3・最大HPの35%回復・鎧が戻る・周り2.5マスの相手に最大HPの12%（倒れはしない）
+const PHX={at:.5,atk:5,ap:3,heal:.35,roarR:2,roarHit:.12};// 本性：HP半分で。攻撃+5・行動力+3・最大HPの35%回復・鎧が戻る・周り2マスの相手に最大HPの12%（倒れはしない）
 // 怪異の弱点：調べて分かっていれば、自分の陣営の攻撃がその種類で強くなる
 function weakMul(M,a,e,P){const W=M.weak;if(!W||!W.known||a.side!=='P'||!W.mids.includes(e.mid))return 1;return W.kinds.includes(P.k)?W.mul:1;}
 function doAttack(M,a,pl,ev,dmg,reg,link){
@@ -2071,7 +2071,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
     if(cellFlag(M,e.x,e.y)==='d'&&dist(a,e)>TERX.darkR&&!(a.bg&&a.bg.yame)&&e.aburiT!==M.turn)acc-=TERX.darkAcc*(has(e,'tochiki')||M.units.some(g=>g!==e&&g.alive&&g.side===e.side&&has(g,'tochiki')&&dist(g,e)<=1.5)?2:1);
     if(a.pk&&a.pk.reishi&&isKai(e))acc+=5;if(e.pk&&e.pk.suba)acc-=5;
     if(e.hideT===M.turn){acc-=e.hideV||30;tg('e',e.hideV===20?'変化':'隠形','命中-'+(e.hideV||30));}if(a.neraiT===M.turn){acc+=20;tg('a','狙い澄まし','命中+20');}if(isKai(e)&&a.kaiAcc){acc+=a.kaiAcc;tg('a',(a.skN&&a.skN.kaiAcc)||'霊感','命中+'+a.kaiAcc);}
-    if(e.mark&&e.mark[a.side]>=M.turn){acc+=15;tg('a','追跡札','命中+15');}if(M.units.some(g=>g.alive&&g.side===a.side&&g.lightT===M.turn&&dist(g,a)<=7)){acc+=15;tg('a','照明弾','命中+15');}
+    if(e.mark&&e.mark[a.side]>=M.turn){acc+=15;tg('a','追跡札','命中+15');}if(M.units.some(g=>g.alive&&g.side===a.side&&g.lightT===M.turn&&dist(g,a)<=5)){acc+=15;tg('a','照明弾','命中+15');}
     if(P.k==='shoot'&&a.jutsuAcc){acc+=a.jutsuAcc;tg('a',(a.skN&&a.skN.jutsuAcc)||'正しい手順','命中+'+a.jutsuAcc);}
     if(M.units.some(sm=>sm.smokeT===M.turn&&sm.alive&&sm.side!==a.side&&dist(sm,a)<=2.5)){acc-=20;tg('e','煙玉','命中-20');}// 煙玉
     if(P.k==='snipe'&&has(a,'snMaster'))acc+=10;
@@ -2361,7 +2361,7 @@ function leaveBattle(M,u,sub,text){if(!u||!u.alive)return;u.alive=false;u.gone=1
   (M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub,text,side:'P',big:1,snd:'fu'});}
 // 灯籠（守るもの）と狐の幻
 const LTX={hp:3};// 灯籠の耐久：狙う陣営が隣にいて、こちらが誰も隣にいないターンごとに1削れる
-const FOXX={n:3,safe:4,rate:.6,see:3};// 天気雨：幻の割合（嘘の行動予定）・この距離なら見破れる// 天気雨：毎ターンの幻の数、こちらの駒からこれ以内には出ない
+const FOXX={n:3,safe:4,rate:.6,see:2};// 天気雨：幻の割合（嘘の行動予定）・この距離なら見破れる// 天気雨：毎ターンの幻の数、こちらの駒からこれ以内には出ない
 // 回送列車（M.train）：at のターンの初めに、通る線路（lane＝行の一覧）を予告し、そのターンの終わりに走り抜ける。怪異の側（side）は無事
 const TRAINX={first:2,every:3,everyPh:2,dmg:.45};
 function trainTick(M){const T=M.train;if(!T||T.at!==M.turn||T.lane)return;
@@ -2394,7 +2394,7 @@ function tideSweep(M,dmg,ev){const T=M.tide;if(!T||!T.next)return;const{W,H}=M.m
 //  町の人は出口へ歩き（BOUNDX.step）、近くの帰り人をかばう（guardFor）。町の人は倒れない（HP1で座りこみ、糸が切れる）。
 //  帰り人を倒すと糸が切れて、町の人はその場に座りこむ。出口に need 人入ったら失敗（fail）。帰り人を全部倒したら達成（cleared）。
 //  糸が見えるのは show のときだけ（手がかり「付け替えの帳簿」）
-const BOUNDX={step:2,r:2.3};
+const BOUNDX={step:1.3,r:1.5};
 function boundInit(M,o){const K=M.units.filter(u=>u.kaeri),T=M.units.filter(u=>u.town);const pairs=[];
   T.forEach((t,i)=>{const k=K[i];if(!k)return;t.boundK=k.uid;k.boundT=t.uid;t.ward=1;t.noTgt=1;pairs.push([k.uid,t.uid]);});
   M.bound={pairs,exit:o.exit,need:o.need||3,step:o.step||BOUNDX.step,gone:0,show:!!o.show,fail:0,cleared:0};}
@@ -2424,7 +2424,7 @@ function bellCheck(M){const B=M.bell;if(!B||B.done)return;if(!B.ropes.some(id=>{
   (M.notices=M.notices||[]).push({mid:'kai_kane',name:'沈んだ鐘',sub:'最後の綱が切れた',text:'鐘は、鳴りかけた音の途中で止まった',side:'P',big:1,snd:'kill'});}}
 // 灯が回る（M.light、第3章 第4話）：灯台（灯籠の位置）の光が、毎ターン八方のひとつを照らす（北から時計回り）。
 //  ターンの終わりに、照らされたマスにいる怪異の鎧を削る（shred。鎧が尽きれば崩れる）。strong（老漁師が糸を切った）で強く広く。ahead で次の方角も見える
-const LIGHTX={r:9,half:24,halfStrong:34,shred:10,mulStrong:1.5};
+const LIGHTX={r:6,half:24,halfStrong:34,shred:10,mulStrong:1.5};
 function lightCells(M,i){const L=M.light;if(!L)return[];const{W,H}=M.map,a0=-Math.PI/2+(i%8)*Math.PI/4,hw=(L.strong?LIGHTX.halfStrong:LIGHTX.half)*Math.PI/180,out=[];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const dx=x-L.x,dy=y-L.y,d=Math.hypot(dx,dy);if(d<1||d>LIGHTX.r)continue;if(angDiff(Math.atan2(dy,dx),a0)<=hw)out.push([x,y]);}return out;}
 function lightSweep(M,ev){const L=M.light;if(!L)return;const cells=lightCells(M,L.i),hits=[];const sh=Math.round(LIGHTX.shred*(L.strong?LIGHTX.mulStrong:1));
@@ -2435,7 +2435,7 @@ function lightSweep(M,ev){const L=M.light;if(!L)return;const cells=lightCells(M,
 //  A：戦闘の始まり（と本性）に、悪魔の足もとに魔法陣と印が浮かび、全画面のカットインで名乗る（playCuts の demon）
 //  B：決まったターンの初めに、大技で焼くマスを光らせて予告し、そのターンの終わりに落とす（守りも鎧も関係なし。悪魔の側は無事）
 //  悪魔ごとの中身は DEMON。by＝契約者（予告の台詞を言う人）、sigil＝印の星の角の数、cnt＝狙う場所の数、first・every・everyPh＝大技のターン（なければ DEMONX）
-const DEMONX={dmg:.3,r:1.5,first:2,every:3,everyPh:2,ai:14};
+const DEMONX={dmg:.3,r:1,first:2,every:3,everyPh:2,ai:14};// r：落ちる範囲（1＝十字の5マス。2026-12-10 地図を縮めたので3×3から縮めた）
 // 2026-12-04 作者「敵の名前のある親玉は格段に強く。ボス戦は楽しく」：dmg＝最大HPの割合、cntPh＝本性のあとの数、self＝悪魔でない本人の大技（魔法陣を出さない）
 const DEMON={kai_decarabia:{n:'デカラビア',title:'星の侯爵',by:'kou_lauf',col:'255,214,110',sigil:5,sk:'星降り',skLine:'流れ星、ぜんぶ落としちゃえ',cnt:2,cntPh:3,dmg:.33,first:1,every:2,everyPh:2},
   kai_lily:{n:'黒百合',title:'送り火の娘',by:'kai_lily',self:1,col:'185,110,220',sigil:6,sk:'彼岸の花',skLine:'還りましょう。みんな、向こうへ',cnt:1,cntPh:2,dmg:.25,first:2,every:2,everyPh:2}};
@@ -2490,25 +2490,27 @@ function demonRiseFx(x,y,D){const cs=ui.cs,cx=x*cs+cs/2,cy=y*cs+cs/2;
   for(let i=0;i<3;i++)fxAdd({t:'ring',x:cx,y:cy,r0:cs*.4,r1:cs*(3+i),col:D.col,w:5-i,life:700+i*250});
   for(let i=0;i<10;i++){const a=Math.random()*Math.PI*2;fxAdd({t:'shard',x:cx,y:cy,vx:Math.cos(a)*cs*5,vy:Math.sin(a)*cs*5-cs*2,col:D.col,life:700});}
   fxFlash(true);fxShake('l');}
+// 端数の歩幅：1.3なら、ターンごとに 1,1,1,2,1… と振り分ける（その時点までの合計を切り捨てた差）。地図を縮めた（2026-12-10）ので歩幅も端数にした
+const turnStep=(M,v)=>v%1?Math.floor(v*M.turn+1e-9)-Math.floor(v*(M.turn-1)+1e-9):v;
 // 逃がす（M.escape）：escaper の駒は上の端の出口へ自分で逃げる（1ターンに ESCX.step マス）。出口に着いたら戦場を去る
-const ESCX={step:3};
+const ESCX={step:2,hp:8};// hp：逃がす人のHP上乗せ（2026-12-10 地図を縮めて影がすぐ届くようになったので）
 function escapeCheck(M){if(!M.escape)return;for(const u of M.units)if(u.alive&&u.escaper&&u.y===0){u.alive=false;u.gone=1;u.escaped=1;u.path=[];
   (M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'出口へ逃げた',text:'た、助かった',side:'P',big:0,snd:'fu'});}}
 // 迎え提灯（M.guide）：導かれる人は、灯っている小さな提灯の数だけ（M.guide.max まで）上の端へ歩く。上の端に着いたら連れ去られる
 const lampsOf=M=>M.units.filter(u=>u.alive&&u.lamp).length;
-function guideStep(M){const G2=M.guide;if(!G2||G2.stopped)return 0;const n=lampsOf(M);if(!n)return 0;return Math.max(1,Math.min(n,G2.max)-(G2.slow||0));}
+function guideStep(M){const G2=M.guide;if(!G2||G2.stopped)return 0;const n=lampsOf(M);if(!n)return 0;return turnStep(M,Math.max(1,Math.min(n,G2.max)-(G2.slow||0)));}
 function guideCheck(M){const G2=M.guide;if(!G2||G2.taken||G2.stopped)return;const g=byId(M,G2.uid);if(!g)return;
   const boss=M.boss&&M.units.find(u=>u.mid===M.boss);
   if(!lampsOf(M)||(boss&&!boss.alive)){G2.stopped=1;g.path=[];if(G2.onStop)G2.onStop(M,g);(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'足を止めた',text:G2.stopLine||'はて。わしゃ、なんでこんなとこに',side:'P',big:1,snd:'fu'});return;}
   if(G2.to?(g.x===G2.to.x&&g.y===G2.to.y):g.y===0){G2.taken=1;if(G2.onTake)G2.onTake(M,g);g.alive=false;g.gone=1;g.path=[];(M.notices=M.notices||[]).push({mid:g.mid,name:g.name,sub:'提灯に連れて行かれた',text:'……ああ、そこにおったんか',side:'E',big:1,snd:'roar'});}}
-const FOGX={r:2,rClear:1};
+const FOGX={r:1.5,rClear:1};
 const inFog=(M,u)=>!!(M.fog&&M.units.some(f=>f.alive&&f.fogger&&f.side!=='P'&&Math.hypot(f.x-u.x,f.y-u.y)<=M.fog.r+1e-6));
 // 持ち逃げ（u.runner）：品を持った敵が上の端へ逃げる。逃げきったら失敗、倒せば取り返す
-const RUNX={step:2};
+const RUNX={step:1.3};
 function runCheck(M){for(const u of M.units)if(u.alive&&u.runner&&u.y===0){u.alive=false;u.gone=1;u.ran=1;u.path=[];M.ranAway=1;
   (M.notices=M.notices||[]).push({mid:u.portMid||u.mid,name:u.name,sub:'逃げきった',text:u.runLine||'へへっ、いただき',side:'E',big:1,snd:'roar'});}}
 // 一人で歩いていく相棒（M.walk）：to の印へ歩く。こちらの駒が隣でターンを終えれば止まる。印に着いたら連れていかれる
-const WALKX={step:2};
+const WALKX={step:1.3};
 function walkCheck(M){const W2=M.walk;if(!W2||W2.done)return;const u=byId(M,W2.uid);if(!u||!u.alive){W2.done=1;return;}
   if(M.units.some(o=>o.alive&&o!==u&&ctl(o)&&Math.hypot(o.x-u.x,o.y-u.y)<=1.5)){W2.done=1;W2.stopped=1;u.ward=0;u.walker=0;u.noTgt=0;u.path=[];if(W2.onStop)W2.onStop(M,u);
     (M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:'足を止めた',text:W2.stopLine||'……はい',side:'P',big:1,snd:'fu'});return;}
@@ -2527,7 +2529,7 @@ function lanternTick(M){const L=M.lantern;if(!L||L.hp<=0||M.turn<=1)return;
 // 狐の幻：狐の陣営の行動予定のいくつかが、嘘で見える（実際の動きは変わらない）。こちらの駒から FOXX.see マス以内なら見破れる
 function foxIntents(M){M.fakeInt=null;if(!M.foxFake||!M.foxSide)return;const{W,H}=M.map,r=mulberry32(((M.foxSeed||7)+M.turn*131)>>>0),pcs=M.units.filter(u=>u.alive&&u.side==='P');
   for(const u of M.units){if(!u.alive||u.side!==M.foxSide||r()>FOXX.rate)continue;if(pcs.some(p=>dist(p,u)<=FOXX.see))continue;
-    const x=clamp(u.x+Math.round((r()-.5)*8),0,W-1),y=clamp(u.y+Math.round((r()-.5)*8),0,H-1),t=pcs[Math.floor(r()*pcs.length)];
+    const x=clamp(u.x+Math.round((r()-.5)*5),0,W-1),y=clamp(u.y+Math.round((r()-.5)*5),0,H-1),t=pcs[Math.floor(r()*pcs.length)];
     (M.fakeInt=M.fakeInt||{})[u.uid]={x,y,tgt:t?t.uid:null,f:dirTo(x-u.x,y-u.y)??u.f};}}
 function foxIllusion(M){if(M.pve||!M.foxFake||!M.foxSide)return;const{W,H}=M.map,r=mulberry32(((M.foxSeed||7)+M.turn*977)>>>0);
   M.dummies=(M.dummies||[]).filter(d=>d.by!=='fox');let n=0;
@@ -2535,7 +2537,7 @@ function foxIllusion(M){if(M.pve||!M.foxFake||!M.foxSide)return;const{W,H}=M.map
     if(M.units.some(u=>u.alive&&u.side==='P'&&Math.hypot(u.x-x,u.y-y)<FOXX.safe))continue;M.dmSeq=(M.dmSeq||0)+1;M.dummies.push({id:M.dmSeq,side:M.foxSide,x,y,by:'fox'});n++;}}
 // CPU：地形を使う（シナリオ）。動ける範囲のマスを点数で比べ、一番いいマスへ向かう
 //   攻撃が届く＋、狙う相手に近い＋、遮蔽の陰・暗がり・高所（射撃の駒）＋、その場に留まる（待ち構え）＋、大きく動きすぎ－
-const AITX={attack:5,tgt:1,approach:.35,cover:2.2,dark:1.2,high:1,stay:2.5,run:1.5,far:9,guardL:3,guardW:1.5,train:14,mark:6,walk:9,chase:1.3};
+const AITX={attack:5,tgt:1,approach:.35,cover:2.2,dark:1.2,high:1,stay:2.5,run:1.5,far:6,guardL:3,guardW:1.5,lanternPull:1,train:14,mark:6,walk:9,chase:1.3};
 function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=>e.alive&&e.side!==side);if(!foes.length)return;const{W,H}=M.map;
   for(const u of M.units){if(!u.alive||u.side!==side||u.ward||(onlyUid&&u.uid!==onlyUid))continue;if(u.goal&&M.lantern&&M.lantern.hp>0)continue;
     const ps=profiles(u).filter(p=>p.r&&p.k!=='act');if(!ps.length)continue;
@@ -2543,6 +2545,8 @@ function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=
     const lp=side==='P'&&(M.guide||M.runEnd)?foes.filter(e=>e.lamp||e.runner).sort((a,b)=>dist(a,u)-dist(b,u))[0]:null;
     const tgt=lp||(u.aiTarget&&byId(M,u.aiTarget))||foes.slice().sort((a,b)=>dist(a,u)-dist(b,u))[0];if(!tgt||!tgt.alive)continue;
     const dj=dijkstra(M,u),AP=planAP(u),budget=AP-cost;let best=null,bs=-1e9;
+    // 灯籠が削られている（敵が隣にいて、ほかの味方が誰も隣にいない）なら、灯籠へ寄る（人なら急ぐ場面。2026-12-10 地図を縮めて、川越しの撃ち合いで止まるようになったため）
+    const LL=M.lantern,Lp=side==='P'&&LL&&LL.hp>0&&M.units.some(o=>o.alive&&o.side===LL.by&&Math.hypot(o.x-LL.x,o.y-LL.y)<=1.5)&&!M.units.some(o=>o.alive&&o!==u&&o.side==='P'&&!o.familiar&&Math.hypot(o.x-LL.x,o.y-LL.y)<=1.5)?LL:null;
     for(let k=0;k<W*H;k++){const d=dj.d[k];if(!(d<=budget))continue;const x=k%W,y=(k/W)|0;
       if(M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y))continue;
       const here={x,y};let sc=0;
@@ -2553,6 +2557,7 @@ function aiTerrain(M,side,onlyUid){if(!M.pve)return;const foes=M.units.filter(e=
         if(cellFlag(M,x,y)==='d')sc+=AITX.dark;if(hAt(M.map,x,y)>=2)sc+=AITX.high;}
       if(AP-d>=STK.wait&&inR.length)sc+=AITX.stay;// 撃てる場所でだけ待ち構える（双方が動かず膠着しないように）
       if(side==='P'&&M.lantern&&M.lantern.hp>0&&Math.hypot(M.lantern.x-x,M.lantern.y-y)<=1.5)sc+=AITX.guardL;
+      if(Lp)sc-=Math.hypot(Lp.x-x,Lp.y-y)*AITX.lanternPull;
       if(side==='P'&&M.protect){const w=byId(M,M.protect);if(w&&w.alive&&w!==u&&Math.hypot(w.x-x,w.y-y)<=2.2)sc+=AITX.guardW;}
       if(AP-d<=STK.run)sc-=AITX.run;
       if(side==='P'&&M.walk&&!M.walk.done){const w=byId(M,M.walk.uid);if(w&&w.alive&&w!==u){const T=M.walk.to,dd=Math.hypot(T.x-w.x,T.y-w.y)||1,k=Math.min(WALKX.step,dd),e=w.path.length?w.path[w.path.length-1]:[Math.round(w.x+(T.x-w.x)/dd*k),Math.round(w.y+(T.y-w.y)/dd*k)];if(Math.hypot(e[0]-x,e[1]-y)<=1.5)sc+=AITX.walk;}}// 一人で歩いていく相棒の行く先へ
@@ -2577,13 +2582,13 @@ function aiGoals(M,side,onlyUid){const W=M.map.W,H=M.map.H;
   for(const u of M.units)if(u.alive&&u.side===side&&u.runner&&(!onlyUid||u.uid===onlyUid)){u.path=[];const dj=dijkstra(M,u);let best=null,bd=Infinity;
     for(let x=0;x<W;x++){const dd=dj.d[x];if(!(dd<bd)||M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===0))continue;bd=dd;best=[x,0];}
     const held=M.units.some(o=>o.alive&&o.side!==u.side&&!o.ward&&Math.hypot(o.x-u.x,o.y-u.y)<=1.5);// 隣に立たれると、足が鈍る
-    if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,held?1:(u.runStep||RUNX.step));}
+    if(best&&!(u.x===best[0]&&u.y===0))u.path=pathTo(M,dj,best[0],best[1]).slice(0,held?1:turnStep(M,u.runStep||RUNX.step));}
   for(const u of M.units)if(u.alive&&u.side===side&&u.walker&&M.walk&&!M.walk.done&&(!onlyUid||u.uid===onlyUid)){u.path=[];const T=M.walk.to,dj=dijkstra(M,u);let best=null,bd=Infinity;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=T.x+dx,y=T.y+dy;if(x<0||y<0||x>=W||y>=H)continue;const dd=dj.d[y*W+x];if(dd<bd&&!M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y)){bd=dd;best=[x,y];}}
-    if(best)u.path=pathTo(M,dj,best[0],best[1]).slice(0,WALKX.step);}
+    if(best)u.path=pathTo(M,dj,best[0],best[1]).slice(0,turnStep(M,WALKX.step));}
   if(M.bound&&!M.bound.fail)for(const u of M.units)if(u.alive&&u.side===side&&u.town&&!u.sat&&(!onlyUid||u.uid===onlyUid)){u.path=[];const T=M.bound.exit,dj=dijkstra(M,u);let best=null,bd=Infinity;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=T.x+dx,y=T.y+dy;if(x<0||y<0||x>=W||y>=H)continue;const dd=dj.d[y*W+x];if(dd<bd&&!M.units.some(o=>o!==u&&o.alive&&o.x===x&&o.y===y)){bd=dd;best=[x,y];}}
-    if(best)u.path=pathTo(M,dj,best[0],best[1]).slice(0,M.bound.step);
+    if(best)u.path=pathTo(M,dj,best[0],best[1]).slice(0,turnStep(M,M.bound.step));
     const k=byId(M,u.boundK);if(k&&k.alive&&k.side===side){const e=u.path.length?u.path[u.path.length-1]:[u.x,u.y],dk=dijkstra(M,k);let kb=null,kd=Infinity;
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const x=e[0]+dx,y=e[1]+dy;if(x<0||y<0||x>=W||y>=H)continue;const dd=dk.d[y*W+x];if(dd<kd&&!M.units.some(o=>o!==k&&o.alive&&o.x===x&&o.y===y)){kd=dd;kb=[x,y];}}
       if(kb)k.path=pathTo(M,dk,kb[0],kb[1]);}}
@@ -2608,7 +2613,7 @@ function freeNear(M,x,y){const{W,H}=M.map;let best=null,bd=Infinity;for(let yy=0
 function arrivals(M){for(const u of M.units){if(!u.pending||u.arriveT!==M.turn)continue;
   if(u.arriveNear){const pc=M.units.find(o=>o.alive&&o.side===u.side&&String(o.mid).startsWith('c_')),L=M.lantern,t=pc||(L?{x:L.x,y:L.y}:null)||M.units.find(o=>o.alive&&o.side===u.side);if(t){u.arriveX=t.x;u.arriveY=t.y;}}// 主人公（倒れていれば灯籠）のそばに現れる
   const sp=freeNear(M,u.arriveX,u.arriveY);if(sp){u.x=sp[0];u.y=sp[1];}
-  u.alive=true;u.pending=0;u.path=[];(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:u.arriveSub||'駆けつけた',text:u.arriveLine||'……待たせたな',side:u.side==='P'?'P':'G',big:1,snd:u.side==='P'?'fu':'roar'});}}
+  u.alive=true;u.pending=0;u.path=[];if(!u.arriveQuiet)(M.notices=M.notices||[]).push({mid:u.mid,name:u.name,sub:u.arriveSub||'駆けつけた',text:u.arriveLine||'……待たせたな',side:u.side==='P'?'P':'G',big:1,snd:u.side==='P'?'fu':'roar'});}}
 function startTurn(M){
   M.tick=0;M.phase='plan';arrivals(M);if(M.onTurnStart)M.onTurnStart(M);
   lanternTick(M);foxIllusion(M);trainTick(M);demonTick(M);tideTick(M);bellTick(M);
@@ -3905,7 +3910,7 @@ function coachStart(M){if(!coachOn(M)||tutSeen().coach1)return;const u=coachPc(M
   try{const dj=dijkstra(M,u),ap=planAP(u),sv=u.path;const cand=[];
     for(let i=0;i<dj.d.length;i++){if(dj.d[i]>ap)continue;const x=i%M.map.W,y=(i/M.map.W)|0;if((x===u.x&&y===u.y)||M.units.some(o=>o.alive&&o.uid!==u.uid&&o.x===x&&o.y===y))continue;
       u.path=pathTo(M,dj,x,y);const df=dirTo(x-u.x,y-u.y);const hp=(()=>{const a=u.f,b=u.f2;if(df!==null){u.f=df;u.f2=df;}try{return hitPreview(M,u);}finally{u.f=a;u.f2=b;}})();if(!hp.length){continue;}
-      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0);cand.push({sc,c:[x,y],p:u.path,f:df});}
+      const sc=Math.max(...hp.map(h=>h.hit*h.pw*(h.cv?.5:1)))+((ap-dj.d[i])>=STK.wait?400:0)+(u.path.length?50:0)-(M.map.h[i]>=2?300:0);cand.push({sc,c:[x,y],p:u.path,f:df});}// 建物の屋根（高さ2以上）は勧めない：初めての操作で登らせると分かりにくい（2026-12-10）
     // 点数の高い順に予測で試し、本当に敵とぶつかる（攻撃する）マスを選ぶ
     cand.sort((a,b)=>b.sc-a.sc);let best=null;
     const f0=u.f,f1=u.f2;
@@ -3933,22 +3938,23 @@ function drawCoach(ctx,M,cs,ctr){const C=ui.coach;if(!C||C.i>=COACH.length)retur
 //   2行の吹き出しに戻し、出す量だけ減らした：
 //   選んだ駒の攻撃＝相手の頭上に金「酒 命中84%／10ダメ」、選んだ駒が受ける攻撃＝自分の頭上に赤い1つの吹き出し（計と相手ごとの行）
 //   ほかの味方が傷を受けるなら小さな赤い札「-3」。届く見込みは、敵をタップしたときだけ点線の吹き出し。上の「数字」ボタンで消せる
-const BUBX={font:11,pad:3,max:4,key:'yakyo-bub'};
+const BUBX={font:11,fmax:14,pad:3,max:4,key:'yakyo-bub'};// fmax：字の大きさの上限（マスを大きくしたので、吹き出しが盤面を覆わないように。2026-12-10）
 ui.bubOff=(()=>{try{return localStorage.getItem(BUBX.key)==='off';}catch(e){return false;}})();
 function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay||ui.bubOff)return;const sel=ui.sel&&byId(M,ui.sel);const W=M.map.W*cs,H=M.map.H*cs,placed=[];
   const at=(uid,tk)=>{const j=F.uids.indexOf(uid),f=F.fr[Math.min(tk,F.fr.length-1)];return j>=0&&f?f[j]:null;};
-  const bub=(x,y,lines,st,small)=>{const fs=Math.max(small?9:10,Math.round((small?9:BUBX.font)*cs/24)),lh=fs+2;ctx.font=`700 ${fs}px ${fn('num')}`;
+  const bub=(x,y,lines,st,small)=>{const fs=Math.min(BUBX.fmax-(small?2:0),Math.max(small?9:10,Math.round((small?9:BUBX.font)*cs/24))),lh=fs+2;ctx.font=`700 ${fs}px ${fn('num')}`;
     const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+BUBX.pad*2+2,h=lines.length*lh+BUBX.pad*2;
     let bx=Math.max(1,Math.min(W-w-1,x-w/2)),by=y-cs*.5-h-5;
     for(let g=0;g<6;g++){const o=placed.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!o)break;by=o.y-h-2;}
     if(by<1)by=Math.min(H-h-1,y+cs*.5+5);placed.push({x:bx,y:by,w,h});
-    const bg=st==='o'?'rgba(240,186,104,.95)':st==='e'?'rgba(214,60,88,.95)':'rgba(16,18,30,.9)',fg=st==='o'?'#1a1206':'#fff';
-    ctx.save();ctx.fillStyle=bg;ctx.strokeStyle=st==='p'?'rgba(240,186,104,.95)':'rgba(0,0,0,.55)';ctx.lineWidth=1.2;if(st==='p')ctx.setLineDash([3,2]);
+    const bg=st==='o'?'rgba(240,186,104,.95)':st==='k'?'rgba(255,214,90,.98)':st==='e'?'rgba(214,60,88,.95)':'rgba(16,18,30,.9)',fg=st==='o'||st==='k'?'#1a1206':'#fff';
+    ctx.save();if(st==='k'){ctx.shadowColor='rgba(255,170,40,.95)';ctx.shadowBlur=10+4*Math.sin(fxNow()/160);}// 倒せる・崩せる：明るい金で、ふわりと光らせる
+    ctx.fillStyle=bg;ctx.strokeStyle=st==='p'?'rgba(240,186,104,.95)':st==='k'?'rgba(255,255,255,.9)':'rgba(0,0,0,.55)';ctx.lineWidth=st==='k'?1.6:1.2;if(st==='p')ctx.setLineDash([3,2]);
     const r=4,up=by>y,tx=Math.max(bx+6,Math.min(bx+w-6,x));ctx.beginPath();ctx.moveTo(bx+r,by);
     if(up){ctx.lineTo(tx-4,by);ctx.lineTo(tx,by-5);ctx.lineTo(tx+4,by);}
     ctx.lineTo(bx+w-r,by);ctx.quadraticCurveTo(bx+w,by,bx+w,by+r);ctx.lineTo(bx+w,by+h-r);ctx.quadraticCurveTo(bx+w,by+h,bx+w-r,by+h);
     if(!up){ctx.lineTo(tx+4,by+h);ctx.lineTo(tx,by+h+5);ctx.lineTo(tx-4,by+h);}
-    ctx.lineTo(bx+r,by+h);ctx.quadraticCurveTo(bx,by+h,bx,by+h-r);ctx.lineTo(bx,by+r);ctx.quadraticCurveTo(bx,by,bx+r,by);ctx.closePath();ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    ctx.lineTo(bx+r,by+h);ctx.quadraticCurveTo(bx,by+h,bx,by+h-r);ctx.lineTo(bx,by+r);ctx.quadraticCurveTo(bx,by,bx+r,by);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,bx+w/2,by+BUBX.pad+lh*i+lh/2+1));ctx.restore();};
   const num=v=>Math.round(v*10)/10;
   const res=(e,mine)=>e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':null;
@@ -3961,7 +3967,12 @@ function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay||ui.bubOff)
   const inc=[];let incT=null,incD=0,k=0;
   for(const g of grp.values()){const e=g.e,mine=e.a===sel.uid,T=at(e.e,e.tk);if(!T)continue;
     const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`,tail=g.n>1?`（${g.hit}/${g.n}回）`:'';
-    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e);bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${num(g.d)}ダメ`+tail:(res(e,1)||'―')],'o');}
+    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e),TE=F.end[e.e];
+      // 予測でこのターンのうちに倒れる／鎧が崩れるなら、はっきり言う（2026-12-10）
+      // とどめを刺すのが自分なら「倒す」、味方がとどめなら「味方と倒す」
+      const bl=g.d>0&&TE&&!TE.alive?F.ev.findIndex(x=>x.k==='bail'&&x.uid===e.e):-1;let fin=null;for(let j=bl;j>=0;j--){const x=F.ev[j];if(x.k==='atk'&&x.e===e.e&&x.d>0){fin=x;break;}}
+      const kill=bl>=0?(fin&&fin.a===sel.uid?' 倒す':' 味方と倒す'):'',brk=!kill&&F.ev.some(x=>x.k==='break'&&x.uid===e.e&&x.by===sel.uid);
+      bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${num(g.d)}ダメ`+tail+(kill||(brk?' 崩す':'')):(res(e,1)||'―')],kill||brk?'k':'o');}
     else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+num(g.d)+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
   if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${num(incD)}`,...inc.slice(0,BUBX.max)],'e');}
   // 敵をタップしたとき：移動先から、その敵に届くか
@@ -4293,7 +4304,7 @@ function hardAid(M,h){const x=Object.assign({},HARDX,h===true?{}:h);M.hard=1;
 if(M.lantern&&x.lantern){M.lantern.hp+=x.lantern;M.lantern.max+=x.lantern;}
   for(const u of M.units){if(u.side==='P'){const add=String(u.mid).startsWith('c_')?x.pcHp:x.allyHp;u.maxhp+=add;u.hp+=add;continue;}
     u.atk-=x.foeAtk;u.maxhp=Math.round(u.maxhp*x.foeHp);u.hp=Math.min(u.hp,u.maxhp);}}
-const PCX={hp:14};// 作ったキャラクターのHP上乗せ
+const PCX={hp:20};// 作ったキャラクターのHP上乗せ（2026-12-10 地図を縮めて撃ち合いが密になり、主人公に攻撃が集まりやすくなったので14→20）
 
 const PN=Object.fromEntries(MK_P.map(x=>[x[0],x[1]]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -4653,14 +4664,14 @@ const SCENARIOS=[{
   d:'雨の夜回りの途中、相棒の妹が消えた。古い神社で、怪異と、もうひとつの組織が待っている。',
   goal:'親玉の鬼を倒す。あなたが倒れても相棒が残っていれば連れ帰ってくれる',
   battles:{
-    tut:{map:'alley',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
+    tut:{map:'alley',size:9,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kama_s','kai_kama_s']},names:{pc:'あなたと鳴海',kai:'鎌鼬'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_narumi','来るぞ。背中は見せるなよ']]},
       tips:{1:['npc_narumi','まずは動かし方だ。敵がどう動くかは、先に読める',['move','plan']],
             2:['npc_narumi','走り回るな。足を残しておけば、待ち構えられる',['ap','stance']],
             3:['npc_narumi','カードのいちばん上を見ろ。どこでぶつかるか、もう出てる','forecast'],
             kg:['npc_narumi','覚悟が満ちたな。切り札だ','ult']}},
-    main:{map:'shrine11',size:11,mv:3,rs:.65,weather:'storm',turns:7,boss:'kai_oni',// 試作：狭い地図（元は map:'shrine',size:17）
+    main:{map:'shrine',size:11,weather:'storm',turns:7,boss:'kai_oni',
       teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio'],cult:[]},
       names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'鷲尾',cult:'鳴海'},
       zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
@@ -5019,13 +5030,13 @@ SCENARIOS.push({
   histFlags(R,o){return{suzuLeft:(o.left||[]).includes('npc_suzu'),suzuConf:!!R.suzuConf,groomGo:!!R.groomGo,groomStay:!!R.groomStay,lanternBroken:!!o.lanternBroken};},
   simHo(i,R){const k=i%5;if(k===0){R.suzuConf=1;}if(k===1)R.foxSeen=1;if(k===2)R.lanternGuard=1;if(k===3)R.taiLate=1;if(k===4)R.cultEarly=1;},
   battles:{
-    pre:{map:'arcade',size:13,weather:'kitsune',turns:4,teams:{pc:'PC',kai:['kai_kitsune_s','kai_kitsune_s']},names:{pc:'あなたとすず',kai:'狐の侍女'},
+    pre:{map:'arcade',size:9,weather:'kitsune',turns:4,teams:{pc:'PC',kai:['kai_kitsune_s','kai_kitsune_s']},names:{pc:'あなたとすず',kai:'狐の侍女'},
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,reveal:0,
       barks:{start:[['npc_suzu','この雨の中じゃ、狐の動きは読めないよ。近づいて確かめて']]},
       tips:{1:['npc_suzu','狐の行動予定は、いくつか嘘だよ','fox'],
             2:['npc_suzu','スキルは、使いたいターンに選ぶんだよ','skill'],
             kg:['npc_suzu','覚悟が満ちたね。切り札、使っちゃいな','ultform']}},
-    main:{map:'shotengai',size:17,weather:'kitsune',turns:10,boss:'kai_tamamo',
+    main:{map:'shotengai',size:11,weather:'kitsune',turns:10,boss:'kai_tamamo',
       teams:{pc:'PC',kai:['kai_tamamo','kai_kitsune'],tai:['tai_washio'],cult:['cult_agent','cult_m']},
       names:{pc:'あなたとすず',kai:'嫁入り行列',tai:'鷲尾',cult:'黒百合の結社'},
       zones:{pc:[.35,.74,.65,.92],kai:[.3,0,.7,.2],tai:[0,.35,.18,.7],cult:[.82,.35,1,.7],def:[0,0,1,1]},
@@ -5334,6 +5345,7 @@ Object.assign(ARMOR,{kai_saegusa:26,kai_kage:8,kai_kage_s:6});
 Object.assign(KAI_KEI,{kai_saegusa:'uwasa',kai_kage:'uwasa',kai_kage_s:'uwasa'});
 const BOND3={unseal:1};
 const KUX={hp:12};// 守る相手（久遠）のHPの上乗せ
+const GZWX={hp:8};// 守る相手（銭湯の源三）のHPの上乗せ（2026-12-10 地図を縮めて、雪の怪異がすぐ届くようになったので）
 // 打ち明けず（白鷺②）絆がこれ以下なら、帰り人が本性を現したときに白鷺が封を解いて去る
 const INTRO3={
   kyuka:'宵宮から、研究会の院生と組むように頼まれた。十年前の送り火の夜は、旧家にとっても忘れられない夜だ。',
@@ -5383,13 +5395,13 @@ SCENARIOS.push({
   histFlags(R,o){return{shiraConf:!!R.shiraConf,kuonLost:!!o.protectLost};},
   simHo(i,R){const k=i%6;if(k===0)R.shiraConf=1;if(k===1)R.soumaOk=1;if(k===2)R.saeKnown=1;if(k===3)R.kuonMem=1;if(k===4)R.soumaAlert=1;if(k===5)R.saeAlert=1;},
   battles:{
-    pre:{map:'apart',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
+    pre:{map:'apart',size:9,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},protect:'npc_kuon',
       zones:{pc:[.35,.62,.65,.85],kai:[.3,.12,.7,.35]},tutorial:1,
       barks:{start:[['npc_shirasagi','久遠さんは戦えません。そばにいて、影を近づけないで']]},
       tips:{1:['npc_shirasagi','「守」の印が久遠さんです。倒れたら終わり','protect'],
             2:['npc_shirasagi','影を久遠さんに近づけないで。間に立つだけでも、違います'],
             kg:['npc_shirasagi','覚悟が満ちました。切り札を']}},
-    main:{map:'hospital',size:17,weather:'storm',turns:8,boss:'kai_saegusa',protect:'npc_kuon',
+    main:{map:'hospital',size:11,weather:'storm',turns:8,boss:'kai_saegusa',protect:'npc_kuon',
       teams:{pc:'PC+',kai:['kai_saegusa','kai_kage','kai_kage'],tai:[]},
       names:{pc:'あなたたち',kai:'帰り人',tai:'特異事案対策室'},
       zones:{pc:[.35,.72,.65,.95],kai:[.3,.02,.7,.25],tai:[.02,.4,.2,.7],def:[0,0,1,1]},
@@ -5654,6 +5666,7 @@ const ARRIVE4=[
   ['tai_washio',4,R=>R.callOk?'呼んだな。俺の番号に':'かけてこないから、来た',R=>worldOf(R).washio==='number'],// 2026-12-03 作者の決定：鷲尾は個人の番号を知っているキャラにだけ来る（「援軍を呼ぶ」を開けると2ターン目）。白鷺は第4・5話には来ない
 ];
 const anyPlayed=R=>['ep1','ep2','ep3','ex1','ex2'].some(id=>played(R,id));
+const EP4WAVE={mids:['cult_agent','cult_m'],t:3,x:[3,7],line:{cult_m:'灯籠を。灯籠を、あの方に'}};// line のない者は、黙って現れる（お知らせを重ねない）// 先生の本戦：裏口から回りこむ結社（2026-12-10）
 SCENARIOS.push({
   id:'ep4',arc:'灯籠編',
   // 難しい道：鳴海に裏切られた世界（すずも去っていれば厚く）。2026-12-03 白鷺が来なくなったので数え直した
@@ -5682,24 +5695,26 @@ SCENARIOS.push({
     for(const[m,t,line,ok]of ARRIVE4){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;
       const tt=m==='tai_washio'&&R.callOk?2:t;u.alive=false;u.pending=1;u.arriveT=tt;u.arriveNear=1;u.arriveLine=typeof line==='function'?line(R):line;}
     if(L){if(R.yoiConf){L.hp+=2;L.max+=2;}if(R.wardOk){L.hp+=1;L.max+=1;}}
-    if(R.lilyName)for(const u of M.units)if(u.mid==='cult_m')u.cur=0;// 名前を呼ばれて、信徒がためらう
+    // 2026-12-10 地図を縮めたので、結社の2人は3ターン目に裏口から回りこんでくる（全員が一度に押し寄せると、狭い事務所では持たない。前と後ろの挟み撃ちにする）
+    M.units.filter(u=>u.side!=='P'&&EP4WAVE.mids.includes(u.mid)).forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=EP4WAVE.t;u.arriveX=EP4WAVE.x[i%EP4WAVE.x.length];u.arriveY=H-1;u.arriveSub='裏口から回りこんできた';u.arriveLine=EP4WAVE.line[u.mid];u.arriveQuiet=!EP4WAVE.line[u.mid];});
+    if(R.lilyName)for(const u of M.units)if(u.mid==='cult_m'){u.cur=0;if(u.pending)u.leadW=99;}// 名前を呼ばれて、信徒がためらう（裏口から来たターンは動けない）
     if(R.callFail)for(const u of M.units)if(M.teams[u.side]==='cult')u.cur+=3;},
   result(R,o){const cx=[];if(R.yoimiyaPast)cx.push('yoimiya_past');if(R.yoiSealed)cx.push('yoimiya_seal');if(o.win)cx.push('kuroyuri_goal');if(R.lilyName)cx.push('kuroyuri_name');
     return{cx,bond:R.yoiSealed?'宵宮は、自分の身を灯籠の封にした':R.yoiConf?'宵宮は最後まで、あなたの隣で灯守の術を張り続けた':R.bond>=2?'宵宮との間に、確かな信頼が生まれた':'宵宮は、最後まで何かを抱えたままだった'};},
   histFlags(R,o){return{yoiSealed:!!R.yoiSealed,lilyName:!!R.lilyName,lanternBroken:!!o.lanternBroken};},
   simHo(i,R){const k=i%6;if(k===0){R.yoiConf=1;R.yoimiyaPast=1;}if(k===1)R.lilyName=1;if(k===2)R.weakKnown=1;if(k===3)R.wardOk=1;if(k===4)R.callOk=1;if(k===5)R.callFail=1;},
   battles:{
-    pre:{map:'stair',size:13,weather:'storm',turns:4,holdWin:1,teams:{pc:'PC',cult:['cult_m','cult_m']},names:{pc:'あなたと宵宮',cult:'結社の信徒'},
+    pre:{map:'stair',size:9,weather:'storm',turns:4,holdWin:1,teams:{pc:'PC',cult:['cult_m','cult_m']},names:{pc:'あなたと宵宮',cult:'結社の信徒'},
       zones:{pc:[.38,.5,.62,.7],cult:[.2,.02,.8,.2]},tutorial:1,lantern:{at:[.5,.55],by:'cult',hp:3,hitLine:'灯籠を削れ',breakLine:'栓が、抜けた'},
       barks:{start:[['npc_yoimiya','灯籠の隣に誰かが立っていれば、削られない。持ちこたえるのも、戦いだ']]},
       tips:{1:['npc_yoimiya','灯籠の数字は、あと何回で壊れるか。敵の予定を見て、灯籠へ向かう者の前に立ちなさい'],
             kg:['npc_yoimiya','覚悟が満ちたね。切り札は、ここぞという時に']}},
-    main:{map:'office',size:17,weather:'storm',turns:8,boss:'kai_shuten',holdWin:1,
+    main:{map:'office',size:11,weather:'storm',turns:8,boss:'kai_shuten',holdWin:1,
       teams:{pc:'PC',cult:['kai_shuten','kai_doji','cult_agent','cult_m']},
       names:{pc:'宵宮調査事務所',cult:'黒百合の結社'},
       zones:{pc:[.36,.42,.64,.66],cult:[0,0,1,.16],def:[0,0,1,1]},
       lantern:{at:[.5,.55],by:'cult',hp:4,hitLine:'灯籠を、いただきます',breakLine:'栓が抜けた。先生、迎えに来ました'},
-      tips:{1:['npc_yoimiya','夜明けまで、灯籠を守りなさい','hold'],3:['npc_yoimiya','「味」の印は、自分で動く者。「守」の印は、倒れさせてはいけない者だ',['ally','protect']]},
+      tips:{1:['npc_yoimiya','夜明けまで、灯籠を守りなさい','hold'],2:['npc_yoimiya','裏の路地に足音がある。次は、裏口から来るぞ'],3:['npc_yoimiya','「味」の印は、自分で動く者。「守」の印は、倒れさせてはいけない者だ',['ally','protect']]},
       barks:{start:[['npc_suzu','階段はあたしが見る。所長は灯籠！'],['kai_shuten','酒が冷める。さっさと済ませるぞ']],
         bossPhase:[['kai_shuten','面白い。ならば、酔いを覚まして相手をしてやろう！']],
         bossDown:[['npc_yoimiya','鬼の王が、退いたか']],
@@ -5939,7 +5954,7 @@ const yoiState=R=>{const l=lastOf(R,'ep4');if(!played(R,'ep4'))return'ally';if(!
 // 救える条件：手紙と送り火の記録の両方を知り、呼びかける人（宵宮か、名前を知っている自分）がいる
 const canSave5=R=>!!(R.letter&&R.parents&&(yoiState(R)==='ally'||lastOf(R,'ep4').lilyName||R.lilyNameNow));
 // 灯籠編 第5話の取り巻きの持ち場（橋のたもと→その奥）。名前のある人（鳴海・宵宮）から順に
-const EP5POST=[[4,6],[12,6],[8,5],[5,5],[11,5]];
+const EP5POST=[[2,4],[8,4],[5,4],[3,4],[7,4]];// 橋のたもとと中洲の向こうに1列（2026-12-10 地図を縮めたとき、灯籠のすぐ脇に置くと近づけなかった）
 const ARRIVE5=[
   ['npc_narumi',3,R=>lastOf(R,'ep1').win?'灯を返してくれた礼だ。最後まで付き合う':'灯を探すのは、ここを片づけてからだ',R=>played(R,'ep1')&&!lastOf(R,'ep1').betrayed],
   ['tai_washio',4,'俺の番号は、まだ有効だ',R=>worldOf(R).washio==='number'],
@@ -5981,7 +5996,7 @@ SCENARIOS.push({
   after(M,R,key){if(key!=='main')return;const L=M.lantern;
     // 駆けつける仲間は下の端から、白い影は最後の灯籠のそばから現れる
     const{W,H}=M.map;for(const[m,t,line,ok]of ARRIVE5){if(!ok(R))continue;const u=M.units.find(x=>x.mid===m&&x.side==='P');if(!u)continue;u.alive=false;u.pending=1;u.arriveT=t;u.arriveNear=1;u.arriveLine=typeof line==='function'?line(R):line;}
-    const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:8;u.arriveY=L?L.y-1:2;u.arriveSub='境から現れた';u.arriveLine='カエリタイ……';});
+    const kg=M.units.filter(u=>u.mid==='kai_kage'&&u.side!=='P');kg.forEach((u,i)=>{u.alive=false;u.pending=1;u.arriveT=i?5:3;u.arriveX=L?L.x:5;u.arriveY=L?L.y-1:1;u.arriveSub='境から現れた';u.arriveLine='カエリタイ……';});
     if(L&&R.lanternGuard){L.hp+=2;L.max+=2;}
     if(R.weakFail)for(const u of M.units)if(u.mid==='kai_lily')u.cur+=3;
     // 黒百合は奥（最後の灯籠の向こう側）に控え、取り巻きが川の向こうの橋のたもとで足止めする（2026-12-04 作者の案）
@@ -5993,15 +6008,15 @@ SCENARIOS.push({
   histFlags(R,o){return{saved:!!o.saved,lanternBroken:!!o.lanternBroken};},
   simHo(i,R){const k=i%6;if(k===0){R.letter=1;R.parents=1;}if(k===1)R.riftSealed=1;if(k===2)R.lanternGuard=1;if(k===3)R.weakKnown=1;if(k===4)R.letter=1;if(k===5)R.weakFail=1;},
   battles:{
-    pre:{map:'bank',size:13,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},
+    pre:{map:'bank',size:9,weather:'storm',turns:4,teams:{pc:'PC',kai:['kai_kage_s','kai_kage_s']},names:{pc:'あなたたち',kai:'白い影'},
       zones:{pc:[.3,.55,.7,.8],kai:[.3,0,.7,.18]},tutorial:1,
       barks:{start:[['npc_suzu','白い影。十年前に帰れなかった人たちだよ。せめて、楽にしてあげよう']]},
       tips:{1:['npc_suzu','橋は一本だけ。渡ってくるところを、待ち構えて撃とう','record']}},
-    main:{map:'kawara',size:17,weather:'storm',turns:9,boss:'kai_lily',lanternFail:1,
+    main:{map:'kawara',size:11,weather:'storm',turns:9,boss:'kai_lily',lanternFail:1,
       teams:{pc:'PC',cult:['kai_lily','cult_agent','cult_m']},
       names:{pc:'あなたたち',cult:'黒百合'},
       zones:{pc:[.25,.6,.75,.78],cult:[.2,0,.8,.3],def:[0,0,1,1]},
-      lantern:{at:[.5,.18],by:'cult',hp:7,hitLine:'あと少し。もうすぐ、会える',breakLine:'開いた。お父さん、お母さん……！'},
+      lantern:{at:[.5,.18],by:'cult',hp:8,hitLine:'あと少し。もうすぐ、会える',breakLine:'開いた。お父さん、お母さん……！'},
       tips:{1:['npc_suzu','川は橋か中洲でしか渡れないよ。最後の灯籠は向こう岸。白い影が、裂け目から出てくるからね']},
       barks:{start:[['kai_lily','来てくれたんですね。でも、止めないで'],['npc_suzu','行くよ。最後の夜だ']],
         bossPhase:[['kai_lily','どうして……どうして、みんな邪魔をするの！']],
@@ -6260,7 +6275,7 @@ SCENARIOS.push({
   histFlags(R,o){return{washioBond:R.bond};},
   simHo(i,R){const k=i%4;if(k===0){R.washioPast=1;R.bond+=1;}if(k===1)R.weakKnown=1;if(k===2)R.lairOk=1;if(k===3)R.lairFail=1;},
   battles:{
-    main:{map:'port',size:17,weather:'sunny',turns:7,boss:'kai_otake',
+    main:{map:'port',size:11,weather:'sunny',turns:7,boss:'kai_otake',
       teams:{pc:'PC',kai:['kai_otake','kai_doji','kai_doji','kai_doji']},
       names:{pc:'あなたと第三班',kai:'大嶽丸'},
       zones:{pc:[.3,.78,.7,1],kai:[.3,0,.7,.25],def:[0,0,1,1]},
@@ -6353,7 +6368,7 @@ SCENARIOS.push({
   setup(M,R,key,ids,B,pc){if(key!=='main')return;
     const kaiSd=RW_SIDES[ids.indexOf('kai')],taiSd=RW_SIDES[ids.indexOf('tai')];
     const yk=M.units.find(u=>u.mid==='npc_yukino'),gz=M.units.find(u=>u.mid==='npc_genzo'),boss=M.units.find(u=>u.mid==='kai_rikka'),wa=M.units.find(u=>u.mid==='tai_washio');
-    if(gz){gz.ward=1;M.protect=gz.uid;}
+    if(gz){gz.ward=1;M.protect=gz.uid;gz.maxhp+=GZWX.hp;gz.hp=gz.maxhp;}
     // 六花は、七年前の仇（鷲尾）を狙う。対策室は、話がついていなければ雪乃を狙う
     if(boss&&wa)boss.goalU=wa.uid;
     const tai=M.units.filter(u=>u.side===taiSd);
@@ -6376,7 +6391,7 @@ SCENARIOS.push({
   histFlags(R,o){return{yukiBond:R.bond,saved:!!o.saved,yukiStay:!!R.yukiStay,yukiGo:!!R.yukiGo,deal:!!R.deal,washioRikka:!!R.washioRikka};},
   simHo(i,R){const k=i%6;if(k===0){R.bond+=2;R.confessed=1;}if(k===1)R.deal=1;if(k===2){R.weakKnown=1;R.nameOk=1;}if(k===3)R.escaped=1;if(k===4)R.alert=1;if(k===5){R.bond+=2;R.confessed=1;R.nameOk=1;R.weakKnown=1;}},
   battles:{
-    main:{map:'sento',size:17,weather:'snow',turns:8,boss:'kai_rikka',
+    main:{map:'sento',size:11,weather:'snow',turns:8,boss:'kai_rikka',
       teams:{pc:'PC',kai:['kai_rikka','kai_hyo','kai_hyo'],tai:['tai_washio','tai_in1','tai_in2']},
       names:{pc:'あなたと互助会',kai:'雪の怪異',tai:'特異事案対策室'},
       zones:{pc:[.3,.8,.7,1],kai:[.35,.42,.65,.62],tai:[.25,0,.75,.12],def:[0,0,1,1]},
@@ -6504,13 +6519,13 @@ SCENARIOS.push({
   preTeams(R,key,T){if(key==='main'&&R.hqAlert&&T.tai)T.tai.m.push('tai_in1');},
   setup(M,R,key,ids,B,pc){if(key!=='main')return;
     const kaiSd=RW_SIDES[ids.indexOf('kai')],taiSd=RW_SIDES[ids.indexOf('tai')];
-    M.train={rows:[[2,3],[13,14]],at:TRAINX.first,lane:null,side:kaiSd,every:TRAINX.every};
+    M.train={rows:[[2,3],[9,10]],at:TRAINX.first,lane:null,side:kaiSd,every:TRAINX.every};
     const ku=M.units.find(u=>u.mid==='npc_kusakabe'),tai=M.units.filter(u=>u.side===taiSd);
     // 七瀬に本部の命令を見せていれば、2ターン目に手を貸す
     if(R.order&&R.nanaseConf)M.betray=tai.map((u,i)=>({uid:u.uid,turn:2,to:'P',quiet:i>0,sub:'手帳を閉じた',msg:'記憶処理は中止します。先に、この駅を止めます',fn:(M,x)=>{x.aiAlly=1;x.goalU=null;R.nanaseAlly=1;}}));
     if(ku&&pc&&R.confessed&&R.bond>=BONDK.guard){ku.guardFor=pc.uid;ku.kg=BOND.startKg;}
     const leave=false;// 2026-12-04 単発は一本道（日下部は去らない）
-    if(R.sakuName)M.mark={x:3,y:5,label:'朔'};
+    if(R.sakuName)M.mark={x:2,y:5,label:'朔'};
     M.onTurnStart=M=>{
       if(leave&&M.turn===3&&ku.alive&&ku.side==='P'){leaveBattle(M,ku,'0番線の電車に乗った','朔。今、迎えに行く');R.kusaLeft=1;}
       const mk=M.mark;if(mk&&!mk.done&&pc&&pc.alive&&Math.hypot(pc.x-mk.x,pc.y-mk.y)<=1.5){mk.done=1;R.sakuBack=1;
@@ -6522,14 +6537,14 @@ SCENARIOS.push({
   histFlags(R,o){return{kusaConf:!!R.confessed,kusaLeft:!!R.kusaLeft,nanaseAlly:!!R.nanaseAlly,memWiped:!!R.memWiped,sakuBack:!!R.sakuBack,article:R.article||'',hqKnows:!!R.hqKnows,soumaGave:!!R.soumaGave};},
   simHo(i,R){const k=i%5;if(k===0){R.confessed=1;R.bond+=2;}if(k===1){R.order=1;R.nanaseConf=1;}if(k===2)R.weakKnown=1;if(k===3)R.sakuName=1;if(k===4){R.order=1;R.nanaseConf=1;R.hqAlert=1;}},
   battles:{
-    pre:{map:'chika',size:13,weather:'sunny',turns:6,escape:['npc_youth1','npc_youth2'],
+    pre:{map:'chika',size:9,weather:'sunny',turns:6,escape:['npc_youth1','npc_youth2'],
       teams:{pc:'PC+',kai:['kai_jokyaku_s','kai_jokyaku_s']},names:{pc:'あなたたち',kai:'乗客の影'},
       zones:{pc:[.3,.85,.7,1],kai:[0,.45,1,.62]},tutorial:1,
       barks:{start:[['npc_kusakabe','若いのは出口へ走らせろ。俺たちで影を止める']]},
       tips:{1:['npc_kusakabe','「守」の印が逃げる若者だ。放っておいても、上の出口へ向かう','escape'],
             2:['npc_kusakabe','影の通り道に立て。壁になるだけでいい'],
             kg:['npc_kusakabe','覚悟が満ちたな。切り札、使っちまえ']}},
-    main:{map:'zero',size:17,weather:'storm',turns:9,boss:'kai_ekiin',bossEnd:1,
+    main:{map:'zero',size:11,weather:'storm',turns:9,boss:'kai_ekiin',bossEnd:1,
       teams:{pc:'PC',kai:['kai_ekiin','kai_jokyaku','kai_jokyaku','kai_jokyaku'],tai:['tai_nanase','tai_in1','tai_in2']},
       names:{pc:'あなたと日下部',kai:'0番線',tai:'特異事案対策室'},
       zones:{pc:[.2,.9,.8,1],kai:[.3,.25,.7,.45],tai:[.2,0,.8,.1]},
@@ -6685,7 +6700,7 @@ SCENARIOS.push({
      出口に着いたら連れ去られて失敗。小さな提灯を全部消すか、大提灯を倒すと足が止まって達成。
      手がかり「辰の部屋」で出口が盤面に出て、辰の歩みが GUIDEX.slow マス遅くなる。大提灯は本性を現すと提灯を2つ灯しなおす。
    - 網の若い衆は戦場に出ない（2026-12-04）。「網の噂」を開けていれば裏手の提灯を1つ消しておく、気づかれていれば騒ぎで1つ多く灯る。 */
-const GUIDEX={max:2,maxMain:3,slow:1,relight:2};
+const GUIDEX={max:1.3,maxMain:1.7,slow:.5,relight:2};
 // 提灯の絵：素材がないので、ゲームの中で描く（和紙の提灯に灯。大提灯は本性で目と舌が出る）
 function chochinSvg(o){o=o||{};const big=!!o.big,ph=!!o.ph,w=200,h=300,cx=100,top=big?40:70,bot=big?270:250,rx=big?82:62,col=o.col||'#e0662e';
   const ribs=[];for(let i=1;i<9;i++){const y=top+(bot-top)*i/9,k=Math.sin(Math.PI*i/9);ribs.push(`<path d="M${cx-rx*k} ${y} Q${cx} ${y+8} ${cx+rx*k} ${y}" stroke="#5a2410" stroke-width="2.5" fill="none" opacity=".55"/>`);}
@@ -6752,8 +6767,8 @@ SCENARIOS.push({
         x.x=sp[0];x.y=sp[1];x.alive=true;x.spare=0;x.pending=0;x.hp=x.maxhp;x.armor=x.armorMax||0;x.path=[];n++;}
       if(n)(M.notices=M.notices||[]).push({mid:'kai_ochochin2',name:'大提灯',sub:`提灯が${n}つ灯りなおした`,text:'オカエリ。オカエリ。ミンナ、オカエリ',side:'E',big:1,snd:'roar'});};},
   after(M,R,key){const g=M.units.find(u=>u.guided);if(!g)return;const{W,H}=M.map;
-    const at=key==='main'?[8,12]:[6,9],sp=freeNear(M,at[0],at[1]);if(sp){g.x=sp[0];g.y=sp[1];}
-    if(key==='main'){const b=M.units.find(u=>u.mid==='kai_ochochin'),bp=b&&freeNear(M,8,4);if(bp){b.x=bp[0];b.y=bp[1];}
+    const at=key==='main'?[5,7]:[4,6],sp=freeNear(M,at[0],at[1]);if(sp){g.x=sp[0];g.y=sp[1];}
+    if(key==='main'){const b=M.units.find(u=>u.mid==='kai_ochochin'),bp=b&&freeNear(M,5,2);if(bp){b.x=bp[0];b.y=bp[1];}
 }
     if(key==='main'&&R.room){M.guide.known=1;M.guide.slow=GUIDEX.slow;}},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.milk)cx.push('yukino_tatsu');if(R.hoOk&&R.hoOk.techo)cx.push('nanase_names');if(o.win)cx.push('tatsu_exit');else cx.push('tatsu_gone');
@@ -6763,7 +6778,7 @@ SCENARIOS.push({
   histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,tatsuBack:!!o.win,amiAlly:!!R.amiAlly,amiNg:!!R.amiNg};},
   simHo(i,R){const k=i%5;if(k===0){R.bond+=2;R.bond2=2;}if(k===1)R.ami=1;if(k===2)R.weakKnown=1;if(k===3)R.room=1;if(k===4)R.amiNg=1;},
   battles:{
-    pre:{map:'roji',size:13,weather:'snow',turns:7,guide:'npc_matsu',
+    pre:{map:'roji',size:9,weather:'snow',turns:7,guide:'npc_matsu',
       teams:{pc:'PC+',kai:['kai_chochin','kai_chochin','kai_chochin']},names:{pc:'あなたたち',kai:'迎え提灯'},
       zones:{pc:[.25,.85,.75,1],kai:[.2,.35,.8,.62]},tutorial:1,
       barks:{start:[['npc_yukino','あれ、網の……松じいだ！'],['npc_genzo','ありゃ、網の松じいだ！'],['tai_nanase','導かれています。灯を、消してください']]},
@@ -6771,7 +6786,7 @@ SCENARIOS.push({
       tips:{1:['npc_yukino','提灯の後ろ、何もいない。灯だけが、歩いてる','guide'],
             2:['tai_nanase','足もとが見えていません。あの方、雪の中を素足です'],
             kg:['tai_nanase','覚悟が満ちています。切り札を、どうぞ']}},
-    main:{map:'bochi',size:17,weather:'snow',turns:8,boss:'kai_ochochin',guide:'npc_tatsu',guideName:'辰',
+    main:{map:'bochi',size:11,weather:'snow',turns:8,boss:'kai_ochochin',guide:'npc_tatsu',guideName:'辰',
       teams:{pc:'PC',kai:['kai_ochochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin','kai_chochin']},
       names:{pc:'あなたと雪乃・七瀬',kai:'迎え提灯'},
       zones:{pc:[.25,.88,.75,1],kai:[.25,.5,.75,.72],def:[0,0,1,1]},
@@ -7044,19 +7059,19 @@ SCENARIOS.push({
     M.onTurnStart=M=>{if(!leave||M.turn!==3||!na.alive||na.side!=='P'||M.walk)return;R.nanaLeft=1;R.memLost=1;
       na.ward=1;na.walker=1;na.noTgt=1;na.guardFor=null;na.path=[];
       M.goalText='目標：大提灯を倒す。七瀬が輪に着く前に、隣に立って止める';
-      M.walk={uid:na.uid,to:{x:8,y:6},label:'輪',stopLine:'……はい。行きません',takeLine:'ミオ、と呼ばれました',onStop:()=>{R.nanaStopped=1;}};
+      M.walk={uid:na.uid,to:{x:5,y:4},label:'輪',stopLine:'……はい。行きません',takeLine:'ミオ、と呼ばれました',onStop:()=>{R.nanaStopped=1;}};
       if(M.weak)M.weak.known=false;if(M.fog)M.fog.r=FOGX.r;// 記憶を消されて、開けた手がかりの効き目が消える
       (M.notices=M.notices||[]).push({mid:'tai_nanase',name:'七瀬 澪',sub:'あなたの記憶を消して、提灯の輪へ歩きだした',text:'この夜のことは、忘れてください。わたし一人で、足ります',side:'P',big:1,snd:'fu'});};
     M.onPhase=(M,u)=>{if(u.mid==='kai_ochochin'){u.portMid='kai_ochochin2';u.name='大提灯（本性）';}};},
   after(M,R,key){if(key!=='main')return;if(R.fogClear&&M.fog)M.fog.r=FOGX.rClear;if(R.roadNg)for(const u of M.units)if(String(u.mid).startsWith('ks_'))u.cur+=3;
-    const b=M.units.find(u=>u.mid==='kai_ochochin'),bp=b&&freeNear(M,8,5);if(bp){b.x=bp[0];b.y=bp[1];}},
+    const b=M.units.find(u=>u.mid==='kai_ochochin'),bp=b&&freeNear(M,5,3);if(bp){b.x=bp[0];b.y=bp[1];}},
   result(R,o){const cx=[];if(R.nconf)cx.push('nanase_first');if(o.win&&!R.nanaLeft)cx.push('nanase_mio');if(R.nanaStopped)cx.push('nanase_mio');if(!o.win)cx.push('nanase_taken');
     const b2=!o.win?'七瀬は、回収班に連れていかれた。手帳を、こちらに預けて':R.nanaStopped?'七瀬は一人で行こうとした。あなたの記憶を消して':(R.bond2||0)>=BONDD.guard?'七瀬は、あなたの隣で、自分を数に入れて戦った':'七瀬は、まだどこか自分を数に入れていない';
     return{cx,bond:b2};},
   histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,nconf:!!R.nconf,nanaLeft:!!R.nanaLeft,nanaStopped:!!R.nanaStopped,nanaTaken:!o.win,memLost:!!R.memLost,han:!!R.han,roadNg:!!R.roadNg};},
   simHo(i,R){const k=i%5;if(k===0){R.nconf=1;R.bond2=2;}if(k===1){R.fogClear=1;R.house=1;}if(k===2)R.weakKnown=1;if(k===3)R.roadOk=1;if(k===4){R.roadNg=1;R.bond2=0;}},
   battles:{
-    pre:{map:'apart',size:13,weather:'snow',turns:7,fog:['ks_lead'],
+    pre:{map:'apart2',size:9,weather:'snow',turns:7,fog:['ks_lead'],
       teams:{pc:'PC',ks:['ks_lead','ks_in1','ks_in2']},names:{pc:'あなたたち',ks:'対策室の回収班'},
       zones:{pc:[.3,.85,.7,1],ks:[.2,.05,.8,.3]},tutorial:1,
       barks:{start:[['npc_yukino','霧、凍らせる。少しは晴れるかも'],['npc_genzo','霧なら、杖で散らす'],['tai_nanase','班長の動きを、見ていてください。霧を撒いているのは、あの人です']]},
@@ -7064,7 +7079,7 @@ SCENARIOS.push({
       tips:{1:['tai_nanase','吸いこみすぎないでください。相手の動きが、読めなくなります','fog'],
             2:['tai_nanase','同じ班で、三年働いた方々です。……加減は、要りません'],
             kg:['tai_nanase','覚悟が満ちています。切り札を、どうぞ']}},
-    main:{map:'kosha',size:17,weather:'snow',turns:8,boss:'kai_ochochin',bossEnd:1,fog:['ks_lead'],
+    main:{map:'kosha',size:11,weather:'snow',turns:8,boss:'kai_ochochin',bossEnd:1,fog:['ks_lead'],
       teams:{pc:'PC',kai:['kai_ochochin','kai_chochin','kai_chochin','ks_lead']},
       names:{pc:'あなたと雪乃・七瀬',kai:'迎え提灯と回収班'},
       zones:{pc:[.25,.88,.75,1],kai:[.2,.02,.8,.35],def:[0,0,1,1]},
@@ -7264,23 +7279,23 @@ SCENARIOS.push({
     if(yk&&pc&&R.bond>=BONDD.guard){yk.guardFor=pc.uid;yk.kg=BOND.startKg;}
     if(na&&pc&&(R.bond2||0)>=BONDD.guard){na.guardFor=pc.uid;na.kg=BOND.startKg;}
     const leave=!!(yk&&yk.mid==='npc_yukino'&&!R.yconf&&R.bond<=BOND23.leave);
-    M.onTurnStart=M=>{if(leave&&M.turn===3&&yk.alive&&yk.side==='P'){leaveBattle(M,yk,'雪の壁で道をふさいで、去った','ごめん。出口、わたし、行かなきゃ');R.yukiLeft=1;snowWall(M,8);}};
+    M.onTurnStart=M=>{if(leave&&M.turn===3&&yk.alive&&yk.side==='P'){leaveBattle(M,yk,'雪の壁で道をふさいで、去った','ごめん。出口、わたし、行かなきゃ');R.yukiLeft=1;snowWall(M,Math.floor(M.map.H/2));}};
     M.onPhase=(M,u)=>{if(u.mid==='kai_decarabia')u.name='デカラビア（本性）';};},
   after(M,R,key){if(key!=='main')return;if(R.meiboNg)for(const u of M.units)if(u.side!=='P'&&(u.mid==='kou_lauf'||u.mid==='kai_decarabia'))u.cur+=3;
-    const L=M.units.find(u=>u.mid==='kou_lauf'),lp=L&&freeNear(M,8,11);if(lp){L.x=lp[0];L.y=lp[1];}
-    const D=M.units.find(u=>u.mid==='kai_decarabia'),dp=D&&freeNear(M,8,8);if(dp){D.x=dp[0];D.y=dp[1];}},
+    const L=M.units.find(u=>u.mid==='kou_lauf'),lp=L&&freeNear(M,5,7);if(lp){L.x=lp[0];L.y=lp[1];}
+    const D=M.units.find(u=>u.mid==='kai_decarabia'),dp=D&&freeNear(M,5,5);if(dp){D.x=dp[0];D.y=dp[1];}},
   result(R,o){const cx=[];if(R.yconf)cx.push('yukino_deguchi');if(o.win)cx.push('gin_book');cx.push('lauf_met');if(R.meibo)cx.push('lauf_meibo');
     const yn=R.yg?'源三':'雪乃',b1=R.yukiLeft?'雪乃は、雪の壁の向こうへ、一人で出口へ向かった':R.bond>=BONDD.guard?`${yn}は、あなたの隣で戦った`:`${yn}は、まだ何かを言いあぐねている`;
     return{cx,bond:b1};},
   histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,nt:!!R.nt,yconf:!!R.yconf,yukiLeft:!!R.yukiLeft,book:!!o.win,meibo:!!R.meibo,meiboNg:!!R.meiboNg};},
   simHo(i,R){const k=i%5;if(k===0){R.yconf=1;R.bond=2;}if(k===1)R.weakKnown=1;if(k===2)R.meibo=1;if(k===3){R.meiboNg=1;R.bond=0;}if(k===4){R.nt=1;}},
   battles:{
-    pre:{map:'kura',size:13,weather:'snow',turns:7,runner:'yc_suri',runStep:2,goal:'目標：手帳を持って逃げる掏摸を、上の端へ逃げきる前に止める',
+    pre:{map:'kura',size:9,weather:'snow',turns:7,runner:'yc_suri',runStep:1.3,goal:'目標：手帳を持って逃げる掏摸を、上の端へ逃げきる前に止める',
       teams:{pc:'PC',yc:['yc_suri','yc_bou1']},names:{pc:'あなたたち',yc:'夜市の掏摸'},
       zones:{pc:[.3,.85,.7,1],yc:[.3,.5,.7,.62]},tutorial:1,
       barks:{start:[['npc_yukino','足もと、凍らせる。滑って転べばいい'],['npc_genzo','足もとを杖で払う。転べばいい'],['tai_nanase','あの手帳には、四百十二人分の名前があります']]},
       tips:{1:['npc_yukino','屋台の陰、こっちの近道','run'],kg:['npc_yukino','覚悟、溜まってる。使って']}},
-    main:{map:'bochi',size:17,weather:'snow',turns:8,boss:'kai_decarabia',runner:'kou_lauf',runStep:2,goal:'目標：帳面を持って逃げるラウフを、上の端へ逃げきる前に止める',
+    main:{map:'bochi',size:11,weather:'snow',turns:8,boss:'kai_decarabia',runner:'kou_lauf',runStep:1.3,goal:'目標：帳面を持って逃げるラウフを、上の端へ逃げきる前に止める',
       teams:{pc:'PC',kou:['kou_lauf','kai_decarabia']},
       names:{pc:'あなたと雪乃・七瀬',kou:'ラウフと星の使い魔'},
       zones:{pc:[.25,.88,.75,1],kou:[.35,.5,.65,.65],def:[0,0,1,1]},
@@ -7453,7 +7468,7 @@ SCENARIOS.push({
     if(key==='main'&&R.orderOk&&T.ks&&!(R.nt&&!R.nanaBack))T.ks.m=T.ks.m.filter(m=>!m.startsWith('kai_'));},
   setup(M,R,key,ids,B,pc){
     if(key==='main'&&R.nt&&!R.nanaBack){const g=M.units.find(u=>u.mid==='tai_nanase');if(g){g.ward=1;g.guided=1;g.noTgt=1;g.ap=g.cur=14;
-      M.guide={uid:g.uid,max:GUIDEX.max,slow:0,known:1,noEnd:1,to:{x:8,y:2},stopLine:R.yg?'……源三さん？':'……雪乃さん？',
+      M.guide={uid:g.uid,max:GUIDEX.max,slow:0,known:1,noEnd:1,to:{x:5,y:2},stopLine:R.yg?'……源三さん？':'……雪乃さん？',
         onStop:(M,u)=>{u.ward=0;u.guided=0;u.noTgt=0;u.ap=u.ap0;R.nanaBack=1;R.nanaBack2=1;},onTake:()=>{R.nanaGone=1;}};
       for(const u of M.units)if(u.mid==='kai_chochin')u.lamp=1;}}
     const yk=M.units.find(u=>u.mid==='npc_yukino'),na=M.units.find(u=>u.mid==='tai_nanase'&&!u.guided),gz=M.units.find(u=>u.mid==='npc_genzo');
@@ -7466,7 +7481,7 @@ SCENARIOS.push({
     if(na&&pc&&(R.bond2||0)>=BONDD.guard){na.guardFor=pc.uid;na.kg=BOND.startKg;}
     if(gz){gz.ward=1;gz.maxhp+=BOLTX.hp||10;gz.hp=gz.maxhp;}
     const need=Math.max(BOLTX.min,BOLTX.need-(R.kui?1:0)-(lastOf(R,'dg3').meibo?1:0));
-    if(gz)M.bolt={uid:gz.uid,x:8,y:1,n:0,need,doneLine:'……閂は、かかった',autoName:'銀',autoMid:'npc_gin2'};
+    if(gz)M.bolt={uid:gz.uid,x:5,y:1,n:0,need,doneLine:'……閂は、かかった',autoName:'銀',autoMid:'npc_gin2'};
     for(const u of M.units)if(u.side!=='P'&&gz)u.goalU=gz.uid;
     const lf=M.units.find(u=>u.mid==='kou_lauf');if(lf){lf.ward=1;lf.noTgt=1;lf.name='ラウフ（手出しできない）';lf.noTgtWhy='出口を開けにかかっている。攻撃はしてこないが、こちらの攻撃も届かない。戦うのはデカラビアと回収班';}// ラウフは出口を開けにかかるだけで、攻撃はしない
     const gin=M.units.find(u=>u.mid==='npc_gin');if(gin){gin.ward=1;gin.noTgt=1;gin.goalU=null;gin.noTgtWhy='見ているだけ。攻撃はしないし、されない';}// 銀は渡し場の手前で見ているだけ（攻撃もされない）
@@ -7478,24 +7493,24 @@ SCENARIOS.push({
     M.onPhase=(M,u)=>{if(u.mid==='kai_decarabia')u.name='デカラビア（本性）';};},
   after(M,R,key){
     if(key!=='main'){if(R.nt){const n=M.units.find(u=>u.mid==='tai_nanase');if(n)n.name='七瀬 澪';}return;}
-    const gz=M.units.find(u=>u.mid==='npc_genzo');if(gz){gz.x=8;gz.y=1;gz.f=4;gz.f2=4;}
-    const D=M.units.find(u=>u.mid==='kai_decarabia'),dp=D&&freeNear(M,8,6);if(dp){D.x=dp[0];D.y=dp[1];}
-    const L=M.units.find(u=>u.mid==='kou_lauf'),lp=L&&freeNear(M,8,4);if(lp){L.x=lp[0];L.y=lp[1];}
-    if(M.guide){const g=byId(M,M.guide.uid),gp=g&&freeNear(M,3,14);if(gp){g.x=gp[0];g.y=gp[1];}}
+    const gz=M.units.find(u=>u.mid==='npc_genzo');if(gz){gz.x=5;gz.y=1;gz.f=4;gz.f2=4;}
+    const D=M.units.find(u=>u.mid==='kai_decarabia'),dp=D&&freeNear(M,5,4);if(dp){D.x=dp[0];D.y=dp[1];}
+    const L=M.units.find(u=>u.mid==='kou_lauf'),lp=L&&freeNear(M,5,3);if(lp){L.x=lp[0];L.y=lp[1];}
+    if(M.guide){const g=byId(M,M.guide.uid),gp=g&&freeNear(M,2,9);if(gp){g.x=gp[0];g.y=gp[1];}}
     if(R.orderNg)for(const u of M.units)if(String(u.mid).startsWith('ks_'))u.cur+=3;
-    if(R.orderOk){const{W,H}=M.map;for(const u of M.units)if(String(u.mid).startsWith('ks_')){u.alive=false;u.pending=1;u.arriveT=3;u.arriveX=W-2;u.arriveY=5;u.arriveSub='沢の上流から駆け下りてきた';u.arriveLine='担保の引き渡しを、続行します';}}},
+    if(R.orderOk){const{W,H}=M.map;for(const u of M.units)if(String(u.mid).startsWith('ks_')){u.alive=false;u.pending=1;u.arriveT=3;u.arriveX=W-2;u.arriveY=3;u.arriveSub='沢の上流から駆け下りてきた';u.arriveLine='担保の引き渡しを、続行します';}}},
   result(R,o){const cx=[];if(R.gconf)cx.push('genzo_shimekata');if(R.ginStay&&o.win)cx.push('gin_stay');if(o.win&&!R.ginStay)cx.push('genzo_across');if(!o.win)cx.push('deguchi_open');
     const r=!o.win?'出口は、開いたままになった':R.ginStay?'銀が閂を引き受け、向こう岸に残った':'源三が向こう岸に残り、内側から閂をかけた';
     return{cx,bond:r};},
   histFlags(R,o){return{bond2:R.bond2||0,yg:!!R.yg,nt:!!R.nt,nanaBack:!!R.nanaBack,nanaBack2:!!R.nanaBack2,nanaGone:!!R.nanaGone,gconf:!!R.gconf,bolt:!o.win?'open':R.ginStay?'gin':'genzo',faustOpen:!o.win};},
   simHo(i,R){const k=i%5;if(k===0){R.gconf=1;R.bond=2;}if(k===1)R.photo=1;if(k===2){R.kui=1;R.weakKnown=1;}if(k===3)R.orderOk=1;if(k===4){R.orderNg=1;R.nt=1;}},
   battles:{
-    pre:{map:'yamamichi',size:13,weather:'snow',turns:7,guide:R=>R.nt?'tai_nanase':'npc_rojin',guideName:'担保の列',
+    pre:{map:'yamamichi',size:9,weather:'snow',turns:7,guide:R=>R.nt?'tai_nanase':'npc_rojin',guideName:'担保の列',
       teams:{pc:'PC+',ks:['kai_chochin','kai_chochin','kai_chochin','ks_in1','ks_in2']},names:{pc:'あなたたち',ks:'回収班と迎え提灯'},
       zones:{pc:[.25,.85,.75,1],ks:[.2,.3,.8,.62]},tutorial:1,
       barks:{start:[['npc_yukino','提灯から消す。霧は、凍らせて沈める'],['npc_genzo','年寄りの杖でも、提灯くらいは叩ける']]},
       tips:{kg:['npc_genzo','覚悟が満ちたな。使え']}},
-    main:{map:'watashi',size:17,weather:'snow',turns:8,boss:'kai_decarabia',
+    main:{map:'watashi',size:11,weather:'snow',turns:8,boss:'kai_decarabia',
       teams:{pc:'PC',kou:['kou_lauf','kai_decarabia'],ks:['ks_lead','ks_in1','ks_in2','kai_chochin','kai_chochin'],gin:['npc_gin']},
       names:{pc:'あなたたち',kou:'ラウフと星の使い魔',ks:'回収班と迎え提灯',gin:'銀'},
       zones:{pc:[.3,.4,.7,.6],kou:[.3,.85,.7,1],ks:[.85,.3,1,.7],gin:[0,.6,.15,.9],def:[0,0,1,1]},
@@ -7852,7 +7867,7 @@ function buildScnMatch(R,key,o){
   // 借りに呑まれたキャラは、怪異に成り果てて現れる（同時には1体まで）
   const fl=(key==='main'&&!R.noFallen&&SCN_T.kai)?fallenList()[0]:null;
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.webp';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
-  trigScale(B.rs||1);
+  trigScale(B.rs||RSX);
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
   if(B.mv)M.mvStep=B.mv;
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
@@ -7870,7 +7885,7 @@ function buildScnMatch(R,key,o){
   if(B.weather==='kitsune'){M.foxSide=ids.includes('kai')?RW_SIDES[ids.indexOf('kai')]:null;M.foxFake=true;M.foxSeed=o.seed||7;}
   if(typeof B.goal==='string'&&!B.runner)M.goalText=B.goal.startsWith('目標')?B.goal:'目標：'+B.goal;// 戦闘ごとの勝ち方の一言（あれば）
   if(B.escape){M.escape=1;M.goalText='目標：若者たちを、上の出口まで逃がす';const es=M.units.filter(u=>B.escape.includes(u.mid)),foes=M.units.filter(u=>u.side!=='P');
-    for(const u of es){u.ward=1;u.escaper=1;}foes.forEach((u,i)=>{if(es.length)u.goalU=es[i%es.length].uid;});}
+    for(const u of es){u.ward=1;u.escaper=1;u.maxhp+=ESCX.hp;u.hp+=ESCX.hp;}foes.forEach((u,i)=>{if(es.length)u.goalU=es[i%es.length].uid;});}
   if(B.runner){const r=M.units.find(u=>u.mid===B.runner);if(r){r.runner=1;r.ward=1;r.runStep=B.runStep||RUNX.step;r.ap=r.cur=Math.max(r.ap,14);M.runEnd=1;M.goalText=B.goal||`目標：${r.name.split('（')[0]}が上の端へ逃げきる前に、倒して取り返す`;}}
   if(B.fog){M.fog={r:FOGX.r};for(const u of M.units)if(B.fog.includes(u.mid))u.fogger=1;}
   if(B.guide){const gm=typeof B.guide==='function'?B.guide(R):B.guide,g=M.units.find(u=>u.mid===gm);if(g){g.ward=1;g.guided=1;g.noTgt=1;g.ap=g.cur=14;M.guide={uid:g.uid,max:key==='main'?GUIDEX.maxMain:GUIDEX.max,slow:0,known:key==='main'?0:1};
@@ -8006,7 +8021,7 @@ function scnOutcome(M,R){
   return{pcAlive,win,kills,exp,rescued,reqOk,fallenBeat,left,lanternBroken,protectLost,saved,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
 }
 // 戦闘が終わったら：チュートリアルは物語に戻る（ロストなし）。本戦は結果を覚えて結末の場面へ
-function scnBattleEnd(){try{trigScale(1);}catch(e){}
+function scnBattleEnd(){try{trigScale(RSX);}catch(e){}
   stopTimer();const M=G.M,R=G.scn,o=scnOutcome(M,R);
   const c=o.win&&!M.tutorial&&barkCut(M,'win','勝った');if(c){c.snd='ult';playCuts([c],()=>scnBattleEnd2(M,R,o));return;}scnBattleEnd2(M,R,o);}
 function scnBattleEnd2(M,R,o){
@@ -8781,9 +8796,9 @@ IMPPK.sh1='bri';IMPPK2.sh1='tsu';
 TUTQ.push(['tide',{t:'潮の満ち引き',b:['青く光る浅瀬は、そのターンの終わりに沈む。沈んだマスには入れない（海の怪異だけは入れる）。','沈むマスに立っていると、陸のほうへ押し流されて、少しダメージを受ける。','潮は海の側から1列ずつ満ちてくる。戦う場所は、だんだん陸へ寄っていく。']}]);
 Object.assign(SCN_MAPS,{
   // 第3章 第1話 前哨戦：岬の浅瀬。上が海（W）、浅瀬（S）が上から1列ずつ沈む。下は石段（^）と岩（#）
-  misaki:['WWWWWWWWWWWWW','WWWW#WWWWW#WW','WWWWWWWWWWWWW','SSS#SSSSSSSSS','SSSSSSSS#SSSS','SSSSSSSSSSSSS','SS#SSSSSSSS#S','.............','..=.......=..','.............','#...^^^^^...#','##..^^^^^..##','###.^^^^^.###'],
+  misaki:['WWWWWWWWW','WWW#WWW#W','SS#SSSSSS','SSSSSS#SS','S#SSSSSSS','.........','..=...=..','#..^^^..#','##.^^^.##'],
   // 第3章 第1話 本戦：港の堤防。上が港の口と沖（W）、堤防（^）の内側の岸壁が浅瀬（S）。漁船（#）、倉庫（H）、物陰（=）、暗がり（:）
-  teibo:['WWWWWWWWWWWWWWWWW','WWWWWWWWWWWWWWWWW','WWWWWWWWWWWWWWWWW','^^^^^^WWWWW^^^^^^','S=SSSSWWWWWSSSS=S','SSSSSSSWWWSSSSSSS','SSSS#SSSSSSS#SSSS','SSSSSSSSSSSSSSSSS','..=....=.=....=..','.................','::.............::','.....HH...HH.....','..=..HH...HH..=..','.................','::.............::','.................',',,,,,,,,,,,,,,,,,'],
+  teibo:['WWWWWWWWWWW','WWWWWWWWWWW','^^^^WWW^^^^','S=SSWWWSS=S','SSS#SSS#SSS','SSSSSSSSSSS','..=..=..=..','...........','::.HH.HH.::','..=.....=..',',,,,,,,,,,,'],
 });
 Object.assign(RW_MAPS,{misaki:{n:'岬の浅瀬',d:'潮が満ちると浅瀬が沈む',gen(){return asciiMap(SCN_MAPS.misaki);}},teibo:{n:'港の堤防',d:'大潮の夜の港',gen(){return asciiMap(SCN_MAPS.teibo);}}});
 
@@ -8824,8 +8839,8 @@ SCENARIOS.push({
     if(key!=='main')return;
     if(br&&pc&&R.bond>=BONDD.guard){br.guardFor=pc.uid;br.kg=BOND.startKg;}
     if(ts&&pc&&(R.bond2||0)>=BONDD.guard){ts.guardFor=pc.uid;ts.kg=BOND.startKg;}},
-  after(M,R,key){if(key==='pre'){const b=M.units.find(u=>u.mid==='npc_bri'),sp=b&&freeNear(M,6,7);if(sp){b.x=sp[0];b.y=sp[1];}}
-    if(key==='main'){const b=M.units.find(u=>u.mid==='kai_umibozu'),bp=b&&freeNear(M,8,1);if(bp){b.x=bp[0];b.y=bp[1];}}},
+  after(M,R,key){if(key==='pre'){const b=M.units.find(u=>u.mid==='npc_bri'),sp=b&&freeNear(M,4,5);if(sp){b.x=sp[0];b.y=sp[1];}}
+    if(key==='main'){const b=M.units.find(u=>u.mid==='kai_umibozu'),bp=b&&freeNear(M,5,1);if(bp){b.x=bp[0];b.y=bp[1];}}},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.diary)cx.push('bri_diary');if(R.hoOk&&R.hoOk.aza)cx.push('tsu_aza');
     const b1=R.bond>=BONDD.guard?'ブリジットは、あなたの隣で灯を守った':R.bond>=1?'ブリジットは、少しだけ強がりをやめた':'ブリジットは、まだ「よそもん」と呼ぶ',
       b2=(R.bond2||0)>=BONDD.guard?'ツバサは、黙ってあなたの前に立った':(R.bond2||0)>=1?'ツバサは、あなたの分の飯もよそうようになった':'ツバサは、まだ多くを話さない';
@@ -8833,15 +8848,15 @@ SCENARIOS.push({
   histFlags(R,o){return{bond2:R.bond2||0,nar:!!R.nar,diary:!!R.diary,aza:!!R.aza,tideOk:!!R.tideOk};},
   simHo(i,R){const k=i%4;if(k===0){R.bond=2;R.diary=1;}if(k===1){R.bond2=2;R.aza=1;}if(k===2)R.weakKnown=1;if(k===3)R.tideOk=1;},
   battles:{
-    pre:{map:'misaki',size:13,weather:'storm',turns:7,tide:{first:2,every:1,per:1},
-      teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa','kai_funa']},names:{pc:'あなたとブリジット',kai:'船幽霊'},
+    pre:{map:'misaki',size:9,weather:'storm',turns:7,tide:{first:2,every:1,per:1},
+      teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa']},names:{pc:'あなたとブリジット',kai:'船幽霊'},// 3体（2026-12-10 地図を9×9に縮めたので4体から減らした）
       zones:{pc:[.25,.72,.75,.95],kai:[.1,0,.9,.22]},
       barks:{start:[['npc_bri','誰か知らんけど、邪魔せんといて']],hurt:{npc_bri:'平気じゃ。慣れとる'},win:[['npc_bri','……ふん']],allyDown:{npc_bri:'うちが……灯を……'}},
       tips:{2:['npc_bri','白う泡立っとるとこ、次に沈むけ。立っとったら流されるよ','tide']}},
-    main:{map:'teibo',size:17,weather:'storm',turns:8,boss:'kai_umibozu',tide:R=>({first:1,every:1,per:1,ahead:!!R.tideOk}),
+    main:{map:'teibo',size:11,weather:'storm',turns:8,boss:'kai_umibozu',tide:R=>({first:1,every:1,per:1,ahead:!!R.tideOk}),
       teams:{pc:'PC',kai:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa']},
       names:{pc:'あなたとブリジット・ツバサ',kai:'海坊主と船幽霊'},
-      zones:{pc:[.2,.5,.8,.75],kai:[.15,0,.85,.2],def:[0,0,1,1]},
+      zones:{pc:[.2,.6,.8,.8],kai:[.1,0,.9,.3],def:[0,0,1,1]},
       tips:{1:['npc_bri','今夜は満ちるのが早いよ。足もと、見とって','tide'],2:['npc_tsu','堤防の陰に入れ。波をかぶらない','terrain']},
       cover:{'npc_bri>pc':'よそもんに倒れられたら、寝覚めが悪いけ','npc_tsu>pc':'下がってろ'},
       barks:{start:[['npc_tsu','下がるな。前は俺がやる'],['npc_narumi','見届けんのも楽じゃねえな！']],
@@ -9008,11 +9023,11 @@ HTX.sh2={p:'ブリジット',p2:'ツバサ',f:L=>[L.win?'満ち潮の夜、町�
 IMPPK.sh2='bri';IMPPK2.sh2='tsu';
 Object.assign(SCN_MAPS,{
   // 第3章 第2話 前哨戦：夜の商店街。上の端が海へ出る通り（出口）
-  arcade:['##.........##','##.........##','#H#.=...=.#H#','#.#.......#.#','###...:...###','.............','#=#.......#=#','#.#..=.=..#.#','###.......###','.............','::.........::','#=#.......#=#','###.......###'],
+  arcade3:['#.......#','#H.=.=.H#','##.....##','.........','#=..:..=#','.........','##.=.=.##','::.....::','##.....##'],
   // 第3章 第2話 本戦：夜の魚市場。上の搬入口（出口）の向こうは海（W）。競りの台（=）
-  ichiba:['WWWWWWWWWWWWWWWWW','WWWWWWWWWWWWWWWWW','#######...#######','#...............#','#.==..==.==..==.#','#...............#','#:.............:#','#.==..==.==..==.#','#...............#','#...............#','#.==..==.==..==.#','#:.............:#','#...............#','###...........###','.................','.................',',,,,,,,,,,,,,,,,,'],
+  ichiba:['WWWWWWWWWWW','####...####','#.........#','#.==...==.#','#:.......:#','#.==.=.==.#','#.........#','#.==...==.#','##.......##','...........',',,,,,,,,,,,'],
 });
-Object.assign(RW_MAPS,{arcade:{n:'夜の商店街',d:'海へ出る通り',gen(){return asciiMap(SCN_MAPS.arcade);}},ichiba:{n:'夜の魚市場',d:'搬入口の向こうは海',gen(){return asciiMap(SCN_MAPS.ichiba);}}});
+Object.assign(RW_MAPS,{arcade3:{n:'夜の商店街',d:'海へ出る通り',gen(){return asciiMap(SCN_MAPS.arcade3);}},ichiba:{n:'夜の魚市場',d:'搬入口の向こうは海',gen(){return asciiMap(SCN_MAPS.ichiba);}}});
 TUTQ.push(['bound',{t:'結ばれた二人',b:['帰り人と、契約した町の人は、光の糸で結ばれている。町の人は、海（出口）へ歩いていく。','町の人は、近くの帰り人をかばう。帰り人を狙っても、町の人が受け止めてしまう。町の人は倒れないが、傷つけば座りこむ。','帰り人を倒せば糸が切れて、町の人はその場に座りこむ。出口に何人も入られたら失敗。']}]);
 HOS.sh2=[
   {id:'tori',n:'アンドラスの取り立て',who:'tsu',stat:'jin',reqF:R=>!!lastOf(R,'sh1').aza,reqT:'第1話で「腕の痣」を開けたキャラだけ',hint:'夜明け前の網小屋で、ツバサの話を聞く。ツバサは打ち明け、一人で背負いに行かずにすむ',
@@ -9056,9 +9071,9 @@ SCENARIOS.push({
     // 2026-12-04 ツバサは離れない（docs/プロット/12_離脱の整理.md）。絆が深いか、取り立ての話を聞いていれば、3ターン目に一言
     M.onTurnStart=M=>{if(M.turn!==3||!ts||!ts.alive||M.tsuDone)return;M.tsuDone=1;
       if((R.bond2||0)>=BONDD.guard||R.tori)(M.notices=M.notices||[]).push({mid:'npc_tsu',name:'ツバサ',sub:'',text:'一人では行かない。約束したからな',side:'P',big:0,snd:'fu'});};},
-  after(M,R,key){if(key==='main'){const an=M.units.find(u=>u.mid==='kou_ann'),ap=an&&freeNear(M,8,4);if(ap){an.x=ap[0];an.y=ap[1];}
-      for(const u of M.units)if(an&&u.side===an.side&&(u.mid==='kai_kaeri_g'||u.mid==='npc_narumi')){const sp=freeNear(M,8,5);if(sp){u.x=sp[0];u.y=sp[1];}}
-      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,8,0);if(up){um.x=up[0];um.y=up[1];}}},
+  after(M,R,key){if(key==='main'){const an=M.units.find(u=>u.mid==='kou_ann'),ap=an&&freeNear(M,5,3);if(ap){an.x=ap[0];an.y=ap[1];}
+      for(const u of M.units)if(an&&u.side===an.side&&(u.mid==='kai_kaeri_g'||u.mid==='npc_narumi')){const sp=freeNear(M,5,4);if(sp){u.x=sp[0];u.y=sp[1];}}
+      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,5,0);if(up){um.x=up[0];um.y=up[1];}}},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.tori)cx.push('tsu_tori');if(R.hoOk&&R.hoOk.cho)cx.push('lis_cho');if(R.hoOk&&R.hoOk.deshi)cx.push('lis_deshi');
     const b1=R.bond>=BONDD.guard?'ブリジットは、あなたを「うちの町の客」と呼んだ':R.bond>=1?'ブリジットは、少しだけ弱音を吐いた':'ブリジットは、まだ一人で抱えこんでいる',
       b2=R.tsuDown?'ツバサは倒れ、灯台で寝こんでいる':(R.bond2||0)>=BONDD.guard?'ツバサは、あなたの隣で背負うと決めた':'ツバサは、まだ一人で背負うつもりでいる';
@@ -9066,12 +9081,12 @@ SCENARIOS.push({
   histFlags(R,o){return{bond2:R.bond2||0,nar:!!R.nar,narc:!!R.narc,tori:!!R.tori,cho:!!R.cho,deshi:!!R.deshi,tsuDown:!!R.tsuDown,tsuLeft:!!R.tsuLeft,ashiNg:!!R.ashiNg};},
   simHo(i,R){const k=i%5;if(k===0){R.bond2=2;R.tori=1;}if(k===1){R.cho=1;R.deshi=1;}if(k===2)R.weakKnown=1;if(k===3)R.ashiOk=1;if(k===4){R.ashiNg=1;R.bond2=0;}},
   battles:{
-    pre:{map:'arcade',size:13,weather:'storm',turns:7,bound:R=>({exit:{x:6,y:0},need:2,step:1,show:true}),
+    pre:{map:'arcade3',size:9,weather:'storm',turns:7,bound:R=>({exit:{x:4,y:0},need:2,step:.7,show:true}),
       teams:{pc:'PC',ann:['kai_kaeri','kai_kaeri','kai_kaeri','tw_okami','tw_a','tw_b']},names:{pc:'あなたとブリジット・ツバサ',ann:'帰り人と町の人'},
       zones:{pc:[.25,.78,.75,1],ann:[.2,.4,.8,.62]},
       barks:{start:[['npc_bri','女将さん！　うちじゃ、ブリジットじゃ！']],cut:[['npc_bri','よし。座っとって、女将さん']],win:[['npc_tsu','怪我はないな']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん'}},
       tips:{1:['npc_tsu','女将さんを殴るな。糸の先を切れ','bound']}},
-    main:{map:'ichiba',size:17,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,bound:R=>({exit:{x:8,y:2},need:3,show:!!R.cho}),
+    main:{map:'ichiba',size:11,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,bound:R=>({exit:{x:5,y:1},need:3,show:!!R.cho}),
       teams:{pc:'PC+',ann:['kou_ann','kai_kaeri','kai_kaeri','kai_kaeri','kai_kaeri','kai_kaeri','tw_okami','tw_sengu','tw_a','tw_b','tw_c'],sea:['kai_umibozu','kai_funa','kai_funa']},
       names:{pc:'あなたとブリジット・ツバサ・リスター',ann:'アネットと結ばれた町の人',sea:'海坊主と船幽霊'},
       zones:{pc:[.2,.8,.8,.96],ann:[.15,.45,.85,.7],sea:[.2,0,.8,.1],def:[0,0,1,1]},
@@ -9216,9 +9231,9 @@ HTX.sh3={p:'ブリジット',p2:'ツバサ',f:L=>[L.win?'大潮の干潟で、�
 IMPPK.sh3='bri';IMPPK2.sh3='tsu';
 Object.assign(SCN_MAPS,{
   // 第3章 第3話 前哨戦：霧の海の上。真ん中が老漁師の船（甲板）、まわりは海と浅い岩場
-  kirium:['WWWWWWWWWWWWW','WWW..WWWWW.WW','WW....WWW..WW','WWW.WWWWWWWWW','WWWWWW.WWWWWW','WW.WW...WW.WW','WW..W...W..WW','WWW.W...W.WWW','WWWWWWWWWWWWW','WW..WWWWW..WW','WWW..WWW..WWW','WWWWW...WWWWW','WWWWWWWWWWWWW'],
+  kirium:['WWWWWWWWW','W..WWW..W','W.WWWWW.W','WWW...WWW','WWW...WWW','WWW...WWW','W.WW.WW.W','W..WWW..W','WWWWWWWWW'],
   // 第3章 第3話 本戦：大潮の干潟。真ん中に第八潮丸の骨（#）、上は海（W）
-  higata:['WWWWWWWWWWWWWWWWW','WWWWWWWWWWWWWWWWW','WWWW.........WWWW','W...............W','..:...........:..','.......###.......','......#####......','.....#######.....','......#####......','.......###.......','..:...........:..','.................','...=.........=...','.................','::.............::','.....,,,,,,,.....','.................'],
+  higata:['WWWWWWWWWWW','WW.......WW','...........','.:...#...:.','....###....','...#####...','....###....','.:...#...:.','..=.....=..','::.......::','...,,,,,...'],
 });
 Object.assign(RW_MAPS,{kirium:{n:'霧の海の上',d:'老漁師の船と浅い岩場',gen(){return asciiMap(SCN_MAPS.kirium);}},higata:{n:'大潮の干潟',d:'第八潮丸の骨と鐘',gen(){return asciiMap(SCN_MAPS.higata);}}});
 TUTQ.push(['bell',{t:'沈んだ鐘',b:['ターンの初めに鐘が鳴るたび、鐘の綱のそばに海のものが1体現れる。','緑の輪の駒が、鐘の綱。動かないし攻撃もしない。3本とも切れば鐘は鳴らなくなり、達成。','親玉（海坊主）を倒しても達成。']}]);
@@ -9273,10 +9288,10 @@ SCENARIOS.push({
         if(who)(M.notices=M.notices||[]).push({mid:who[0],name:who[1],sub:'',text:who[2],side:'P',big:0,snd:'fu'});}
       if(br&&br.possessed&&ob&&!ob.alive&&!ob.pending){br.possessed=0;br.atk+=BIFX.atk;br.side='P';br.noTgt=0;br.portMid=null;br.path=[];
         (M.notices=M.notices||[]).push({mid:'npc_bri',name:'ブリジット',sub:'我に返った',text:'……うち、今、何しよった',side:'P',big:1,snd:'fu'});}};},
-  after(M,R,key){if(key==='pre'){const r=M.units.find(u=>u.mid==='npc_ryoshi'),sp=r&&freeNear(M,6,6);if(sp){r.x=sp[0];r.y=sp[1];}}
-    if(key==='main'){const pos=[[12,7],[4,7],[8,4]];M.units.filter(u=>u.mid==='kai_tsuna').forEach((u,i)=>{const p=pos[i];if(p){u.x=p[0];u.y=p[1];u.name=['鐘の綱（右舷）','鐘の綱（左舷）','鐘の綱（舳先）'][i];}});
-      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,8,1);if(up){um.x=up[0];um.y=up[1];}
-      const ms=M.units.find(u=>u.mid==='kai_musuko'),mp=ms&&freeNear(M,8,3);if(mp){ms.x=mp[0];ms.y=mp[1];}if(ms){ms.ward=1;ms.noTgt=1;}/* 息子は綱のそばで見下ろしているだけ（結末で歩いて去る） */}},
+  after(M,R,key){if(key==='pre'){const r=M.units.find(u=>u.mid==='npc_ryoshi'),sp=r&&freeNear(M,4,4);if(sp){r.x=sp[0];r.y=sp[1];}}
+    if(key==='main'){const pos=[[8,5],[2,5],[5,2]];M.units.filter(u=>u.mid==='kai_tsuna').forEach((u,i)=>{const p=pos[i];if(p){u.x=p[0];u.y=p[1];u.name=['鐘の綱（右舷）','鐘の綱（左舷）','鐘の綱（舳先）'][i];}});
+      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,5,0);if(up){um.x=up[0];um.y=up[1];}
+      const ms=M.units.find(u=>u.mid==='kai_musuko'),mp=ms&&freeNear(M,6,1);if(mp){ms.x=mp[0];ms.y=mp[1];}if(ms){ms.ward=1;ms.noTgt=1;}/* 息子は綱のそばで見下ろしているだけ（結末で歩いて去る） */}},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.nagi)cx.push('bri_nagi');if(R.hoOk&&R.hoOk.yoru)cx.push('bri_sobo');
     const b1=R.possessed?'ブリジットは、乗っ取られていたあいだのことを覚えていない':R.bond>=BONDD.guard?'凪は、あなたの隣で灯を守った':R.bond>=1?'ブリジットは、少しだけ本当のことを話した':'ブリジットは、まだ一人で抱えこんでいる',
       b2=R.tsuOut?'ツバサは、灯台で眠ったままだった':(R.bond2||0)>=BONDD.guard?'ツバサは、あなたに背中を預けた':'ツバサは、まだ多くを話さない';
@@ -9284,12 +9299,12 @@ SCENARIOS.push({
   histFlags(R,o){return{bond2:R.bond2||0,nar:!!R.nar,narc:!!R.narc,tsuOut:!!R.tsuOut,nagi:!!R.nagi,yoru:!!R.yoru,keiOk:!!R.keiOk,keiNg:!!R.keiNg,possessed:!!R.possessed,bifOk:!!R.bifOk};},
   simHo(i,R){const k=i%5;if(k===0){R.bond=2;R.nagi=1;}if(k===1)R.yoru=1;if(k===2){R.kaneOk=1;R.weakKnown=1;}if(k===3){R.bifOk=1;R.bond=0;}if(k===4){R.keiNg=1;R.bond=0;}},
   battles:{
-    pre:{map:'kirium',size:13,weather:'storm',turns:7,protect:'npc_ryoshi',
-      teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa','kai_funa']},names:{pc:'あなたたちと老漁師の船',kai:'船幽霊'},
+    pre:{map:'kirium',size:9,weather:'storm',turns:7,protect:'npc_ryoshi',
+      teams:{pc:'PC+',kai:['kai_funa','kai_funa','kai_funa']},names:{pc:'あなたたちと老漁師の船',kai:'船幽霊'},// 3体（2026-12-10 地図を9×9に縮めたので4体から減らした）
       zones:{pc:[.38,.38,.62,.62],kai:[0,0,1,.2]},
       barks:{start:[['npc_bri','船べりに、手をかけさせんで！'],['npc_tsu','船を背にしろ'],['npc_lis','船は、借り物ですでな。傷物にはできません']],firstAtk:{npc_bri:'燃えなさい'},win:[['npc_bri','ほら、片づいた']],allyDown:{npc_bri:'うちが……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}},
       tips:{}},
-    main:{map:'higata',size:17,weather:'storm',turns:8,boss:'kai_umibozu',bossEnd:1,bell:R=>({show:!!R.kaneOk}),
+    main:{map:'higata',size:11,weather:'storm',turns:8,boss:'kai_umibozu',bossEnd:1,bell:R=>({show:!!R.kaneOk}),
       teams:{pc:'PC',sea:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa','kai_funa','kai_musuko','kai_tsuna','kai_tsuna','kai_tsuna','kai_onibi']},
       names:{pc:'あなたとブリジットたち',sea:'海のものと沈んだ鐘'},
       zones:{pc:[.2,.78,.8,.96],sea:[.1,.12,.9,.35],def:[0,0,1,1]},
@@ -9383,9 +9398,9 @@ Object.assign(WORLD,{
 });
 Object.assign(SCN_MAPS,{
   // 第3章 第4話 前哨戦：灯台への坂道。上の端が灯台（出口）、真ん中が石段の坂（^）
-  saka:['###..^^^..###','##...^^^...##','#=...^^^...=#','#....^^^....#','##...^^^...##','#.....:.....#','#=.........=#','##.........##','#...........#','#..=.....=..#','#...........#','##.........##','###.......###'],
+  saka:['##.^^^.##','#=.^^^.=#','#..^^^..#','##.^^^.##','#...:...#','#=.....=#','#.......#','#..=.=..#','##.....##'],
   // 第3章 第4話 本戦：岬の灯台。真ん中の塔（#）の扉の前に灯。上と脇は海（W）、下は広場と坂
-  todai:['WWWWWWWWWWWWWWWWW','WWWWW.......WWWWW','WWW...........WWW','WW....:...:....WW','W......###......W','W.....#####.....W','......#####......','.......###.......','.................','..=...........=..','.................','....=.......=....','.................','::.............::','.................','...,,,,,,,,,,,...','.................'],
+  todai:['WWWWWWWWWWW','WWW.....WWW','WW..###..WW','W..#####..W','....###....','...........','..=.....=..','...........','::.=...=.::','...........','..,,,,,,,..'],
 });
 Object.assign(RW_MAPS,{saka:{n:'灯台への坂道',d:'坂の上が灯台',gen(){return asciiMap(SCN_MAPS.saka);}},todai:{n:'岬の灯台',d:'満月の大潮の夜',gen(){return asciiMap(SCN_MAPS.todai);}}});
 TUTQ.push(['light',{t:'灯が回る',b:['灯台の灯は、毎ターン八方のひとつを照らす（北から時計回り）。照らされたマスの怪異は、ターンの終わりに妖気の鎧が削れる。鎧が尽きれば崩れる。','守るのは灯台の扉の前の灯。灯の隣にアネットの側の誰かがいて、こちらが誰もいないと、灯が桃色に染まっていく。最後のターンまで守るか、アネットを退かせれば達成。']}]);
@@ -9430,13 +9445,13 @@ SCENARIOS.push({
       if(R.imouto){an.atk-=3;}if(R.imoutoNg){an.armorMax=an.armor=10;}
       if(R.choujiri){an.ap-=3;an.cur-=3;if(li)li.goalU=an.uid;}}
     const na=M.units.find(u=>u.mid==='npc_narumi');
-    if(na&&R.nar){na.alive=false;na.pending=1;na.arriveT=R.iitsuke?2:4;na.arriveX=8;na.arriveY=15;na.arriveSub='言いつけを破って駆けつけた';na.arriveLine='言いつけは、破ってきた。文句あっか';}
+    if(na&&R.nar){na.alive=false;na.pending=1;na.arriveT=R.iitsuke?2:4;na.arriveX=5;na.arriveY=10;na.arriveSub='言いつけを破って駆けつけた';na.arriveLine='言いつけは、破ってきた。文句あっか';}
     if(na&&R.narc)na.name='鳴海 衛（アネットの側）';
     M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),...(R.choujiri?[['npc_lis','隣に立つくらいは、させてもらいますよ']]:[]),...(R.imouto?[['kou_ann','その写真、どこで']]:[])]});
     M.onTurnStart=M=>{if(R.ketsui&&M.turn===3&&M.light&&!M.light.strong){M.light.strong=1;
       (M.notices=M.notices||[]).push({mid:'npc_ryoshi',name:'老漁師',sub:'息子との糸を、自分で切った（灯が強くなった）',text:'もう、いい。あいつは三十年前に、ちゃんと死んだんだ',side:'P',big:1,snd:'fu'});(M.notices=M.notices||[]).push({mid:'kai_musuko',name:'帰ってきた息子',sub:'糸が切れた',text:'……親父',side:'E',big:0,snd:'fu'});}};},
-  after(M,R,key){if(key==='main'){const an=M.units.find(u=>u.mid==='kou_ann'),ap=an&&freeNear(M,8,14);if(ap){an.x=ap[0];an.y=ap[1];}
-      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,8,0);if(up){um.x=up[0];um.y=up[1];}}},
+  after(M,R,key){if(key==='main'){const an=M.units.find(u=>u.mid==='kou_ann'),ap=an&&freeNear(M,5,9);if(ap){an.x=ap[0];an.y=ap[1];}
+      const um=M.units.find(u=>u.mid==='kai_umibozu'),up=um&&freeNear(M,5,0);if(up){um.x=up[0];um.y=up[1];}}},
   onEnd(M,R,o){if(M.bkey==='main'&&R.narc&&R.mayoi&&impOf(R,'narumi')!=='bad'&&M.retreated)R.narumiLeft=1;},
   result(R,o){const cx=[];if(R.hoOk&&R.hoOk.imouto)cx.push('ann_imouto');
     const b1={saved:'凪は、灯台守のまま、あなたを見送った',out:'凪は、もう灯台守ではない。けれど、凪のままだ',light:'ブリジットは、灯台の灯になった',taken:'ブリジットは、灯の中にいる'}[R.briEnd]||'',
@@ -9445,11 +9460,11 @@ SCENARIOS.push({
   histFlags(R,o){return{bond2:R.bond2||0,nar:!!R.nar,narc:!!R.narc,briEnd:R.briEnd||'',tsuEnd:R.tsuEnd||'',narumiLeft:!!R.narumiLeft,ketsui:!!R.ketsui,imouto:!!R.imouto,choujiri:!!R.choujiri,mawari:!!R.mawari};},
   simHo(i,R){const k=i%5;if(k===0)R.ketsui=1;if(k===1)R.mawari=1;if(k===2)R.imouto=1;if(k===3){R.imoutoNg=1;R.weakKnown=1;}if(k===4)R.choujiri=1;},
   battles:{
-    pre:{map:'saka',size:13,weather:'storm',turns:7,bound:R=>({exit:{x:6,y:0},need:2,step:1,show:true}),
+    pre:{map:'saka',size:9,weather:'storm',turns:7,bound:R=>({exit:{x:4,y:0},need:2,step:.7,show:true}),
       teams:{pc:'PC',ann:['kai_kaeri','kai_kaeri','kai_kaeri','tw_okami','tw_a','tw_b']},names:{pc:'あなたとブリジットたち',ann:'帰り人と町の人'},
       zones:{pc:[.25,0,.75,.3],ann:[.2,.62,.8,.92]},
       barks:{start:[['npc_tsu','糸の先だ。町の人は殴るな'],['npc_bri','皆さん、戻ってください。ここは、危ないです']],cut:[['npc_lis','一本、勘定から外れましたな']],win:[['npc_tsu','次が本番だ']],allyDown:{npc_bri:'灯が……',npc_tsu:'……すまん',npc_lis:'帳尻が……'}}},
-    main:{map:'todai',size:17,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,holdWin:1,
+    main:{map:'todai',size:11,weather:'storm',turns:8,boss:'kou_ann',bossEnd:1,holdWin:1,
       lantern:{at:[.5,.5],by:'ann',go:['ann','sea'],hp:6,n:'灯',hitLine:'灯の色、少しずつ変わっていきますね',breakLine:'今宵より、よく灯ります'},
       light:R=>({ahead:!!R.mawari}),
       teams:{pc:'PC',ann:['kou_ann','kai_kaeri','kai_kaeri','kai_kaeri'],sea:['kai_umibozu','kai_funa','kai_funa','kai_funa','kai_funa']},
@@ -9675,25 +9690,25 @@ function hoTry(h,c,n){
 const TUT={
   move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは矢印のボタンで変える。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','決めたキャラには✓が付く。「次へ」で次の仲間に移り、全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
   plan:{t:'敵の動きを読む',b:['点線：敵の通り道。','輪：行き先。','矢印：狙っている相手。','「狙」の印：狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
-  ap:{t:'行動力',b:['1ターンに使える力。移動は1マス2、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
+  ap:{t:'行動力',b:['1ターンに使える力。移動は1マス3、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
   stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（当たりやすく、前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
   forecast:{t:'予測',b:['カードのいちばん上の「予測」は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','「何進み目に誰とぶつかるか」「誰が予定の場所まで行けないか（止の印）」が分かる。すれ違うなら、道をふさぐか、待ち構えよう。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
   ult:{t:'覚悟と切り札',b:['戦うと覚悟が溜まる。満ちたら、カードの「切り札」を押して構えると、そのターンに放つ。','使うと覚悟は0に戻り、また溜まれば使える。']},
-  terrain:{t:'地形',b:['盾の印の箱（遮蔽）：入れない。隣に立てば、その向こうからのダメージが半分。','暗いマス（暗がり）：3マスより遠くからは当たりにくい。','高い場所：射撃の射程+1。','紫のマス（境の薄い場所）：そこに立つ怪異が強くなる。']},
+  terrain:{t:'地形',b:['盾の印の箱（遮蔽）：入れない。隣に立てば、その向こうからのダメージが半分。','暗いマス（暗がり）：2マスより遠くからは当たりにくい。','高い場所：射撃の射程+1。','紫のマス（境の薄い場所）：そこに立つ怪異が強くなる。']},
   armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
-  fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','3マスまで近づけば、本当の動きが見える。']},
+  fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','2マスまで近づけば、本当の動きが見える。']},
   skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。攻撃のスキルは、選んだターンなら何度でも撃てる。1戦闘に使えるターン数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
   ultform:{t:'切り札を作る',b:['切り札は名簿で作り変えられる。形（一撃・掃射・遠当て・再起・守護）を選び、強みを付けるなら弱みも1つ付ける。','名前も自由に付けられる。戦闘では、その名前をカットインで叫ぶ。','契約者と祀りの家は、契約の相手（祀りの家は土地神）を呼ぶ「顕現」も選べる。']},
   lantern:{t:'灯籠を守る',b:['灯籠の隣に相手がいて、こちらが誰もいないと、ターンごとに削れる。数字はあと何回で壊れるか。','相手の行動予定を見て、灯籠へ向かう者の前に立とう。']},
   protect:{t:'守る相手',b:['「守」の印の味方は動かせない。倒れたら失敗。','相手は守る相手を狙ってくる。間に立つだけでも違う。']},
   ally:{t:'CPUが動かす味方',b:['「味」の印の味方は、自分で判断して動く。指示は出せない。','チップをタップすると、行動予定や持っているものが見られる。']},
-  hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンに下の端から現れる。']},
+  hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンにあなたのそばに現れる。','敵も、途中から別の入口へ回りこんでくることがある。相棒の知らせに気をつける。']},
   train:{t:'回送列車',b:['赤く光る線路には、そのターンの終わりに回送列車が走り抜ける。そこに立っていると大きなダメージ（怪異の側は無事）。','跨線橋の上は線路ではないので安全。','駅員が本性を現すと、列車の間隔が短くなる。']},
   fog:{t:'記憶の霧',b:['回収班の班長のまわり（白くかすんだマス）では、敵の行動予定が見えない。','霧の中の敵が何をするかは、動くまで分からない。霧を撒く班長を先に倒せば、霧は晴れる。']},
   run:{t:'持ち逃げ',b:['品を持った相手は、上の端（逃げ道）へ走っていく。逃げきられたら失敗。','倒せば品を取り返せる。','隣に立たれた相手は、そのターン1マスしか逃げられない。行く手に回りこもう。']},
   bolt:{t:'出口の閂',b:['閂をかける人が出口のマスでターンを終えるたびに、閂が1つ進む。決まった数まで進めば出口が閉じる。','閂をかける人は動けない。倒れたら、出口は閉められない。周りを守りきろう。']},
   guide:{t:'迎え提灯',b:['提灯に導かれている人（攻撃は当たらない）は、灯っている提灯の数だけ、上の端の出口へ歩いていく。出口に着いたら連れ去られて失敗。','提灯の灯を全部消すか、親玉の大提灯を倒すと、その人は足を止める。','提灯を一つ消すたびに、歩みは遅くなる。先に、灯を。']},
-  escape:{t:'逃がす',b:['「守」の印の若者は、自分で上の出口へ逃げていく（1ターンに3マスほど）。','若者が全員逃げ切るか、影を全部倒せば勝ち。若者が倒れたら失敗。','影の行く手に立って、道をふさごう。']},
+  escape:{t:'逃がす',b:['「守」の印の若者は、自分で上の出口へ逃げていく（1ターンに2マスほど）。','若者が全員逃げ切るか、影を全部倒せば勝ち。若者が倒れたら失敗。','影の行く手に立って、道をふさごう。']},
   demon:{t:'予告の大技',b:['悪魔や親玉の大技は、ターンの初めに落ちる場所が光る（星の印のマス）。','そのターンの終わりに落ちる。守りも鎧も効かない（最大HPの3割ほど）。大技を撃つ側は無事。','光ったマスで、ターンを終えないこと。']},
   record:{t:'手帳',b:['キャラごとに、遊んだ話の結末が記録されている。名簿のキャラの画面の「手帳を開く」で、歩んだ話・相棒との絆・出会った人々の今が見られる。','同じ話は1人1回。別のキャラで遊べば、別の結末の世界になる。']},
 };
@@ -9719,7 +9734,7 @@ const GIM=[
   {k:'walk',on:M=>M.walk&&!M.walk.done,c:'#ffc878',n:'輪へ歩く人',l:'七瀬が点線の輪へ歩いていく。隣に立ってターンを終えれば止まる'},
   {k:'escape',on:M=>!!M.escape,c:'#e8a33c',n:'逃がす',l:'「守」の若者は上の出口へ逃げる。影の行く手に立って、道をふさぐ'},
   {k:'lantern',on:M=>M.lantern&&M.lantern.hp>0,c:'#e8a33c',n:M=>`${M.lantern.n||'灯籠'} あと${M.lantern.hp}`,l:M=>`${M.lantern.n||'灯籠'}の隣に敵だけがいると、ターンごとに削れる。前に立って守る`},
-  {k:'fox',on:M=>M.weather==='kitsune',c:'#ffe1a0',n:'天気雨',l:'行動予定のいくつかは嘘。3マスまで近づけば、本当の動きが見える'},
+  {k:'fox',on:M=>M.weather==='kitsune',c:'#ffe1a0',n:'天気雨',l:'行動予定のいくつかは嘘。2マスまで近づけば、本当の動きが見える'},
   {k:'mark',on:M=>M.mark&&!M.mark.done,c:'#f0f0ff',n:M=>`「${M.mark.label}」の印`,l:'印の隣でターンを終えると、名前が届く'},
 ];
 const gimVal=(v,M)=>typeof v==='function'?v(M):v;
@@ -9738,9 +9753,9 @@ function showTutPages(keys,done){const seen=tutSeen(),q=(keys||[]).filter(k=>TUT
 const GLOSS=[
   ['戦闘の進み方',[
     ['ターン','戦闘は「ターン」の繰り返し。「行動開始」を押すと、全員が同時に少しずつ動き、画面の「進み」が15になるとそのターンが終わる。'],
-    ['行動力',['1ターンに使える力（11＋機動÷2）。','使い道：移動（1マス2。段差は重い）・攻撃（武器ごとに2〜4）・守り（攻撃を受け止めるたび1。0だと守れない）。','弾切れの次のターンは、装填で-4。','減らされる：重圧・制圧射撃・足止め狙撃など。増やせる：変化・突入・獣化（その分遠くまで動ける）。','移動と攻撃は同じ行動力を取り合う。大きく動くほど、撃てる回数が減る。']],
+    ['行動力',['1ターンに使える力（11＋機動÷2）。','使い道：移動（1マス3。段差は重い）・攻撃（武器ごとに2〜4）・守り（攻撃を受け止めるたび1。0だと守れない）。','弾切れの次のターンは、装填で-4。','減らされる：重圧・制圧射撃・足止め狙撃など。増やせる：変化・突入・獣化（その分遠くまで動ける）。','移動と攻撃は同じ行動力を取り合う。大きく動くほど、撃てる回数が減る。']],
     ['攻撃範囲・死角','駒の前の色のついたマスが、攻撃の届く範囲。中に相手が入ると、自動で攻撃する。向きは上下左右の4つ。範囲の外（背中側）が死角で、死角からの攻撃は防げない。'],
-    ['地形',['遮蔽（盾の印の箱）：入れない。隣にいると、その向こうからの攻撃のダメージが半分。','暗がり（暗いマス）：3マスより遠くからの攻撃が当たりにくい。','高所（高さ2以上）：射撃の射程+1・命中が上がる。','境の薄い場所（紫）：そこに立つ怪異は威力が上がり、鎧が戻る。']],
+    ['地形',['遮蔽（盾の印の箱）：入れない。隣にいると、その向こうからの攻撃のダメージが半分。','暗がり（暗いマス）：2マスより遠くからの攻撃が当たりにくい。','高所（高さ2以上）：射撃の射程+1・命中が上がる。','境の薄い場所（紫）：そこに立つ怪異は威力が上がり、鎧が戻る。']],
     ['行動予定',['作戦中、敵がこれからどう動くかが見える。敵はこの予定どおりに動く。','点線：移動の道すじ。','輪：移動先。','矢印：狙っている相手。','「狙」の印：狙われている味方。']],
     ['構え',['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（命中+10・前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすく、守りが半分）。','それ以外：ふつう。行動力の多いキャラは、動いても構えていられる。']],
     ['スキル',['キャラが覚えている特技。','常時：持っているだけで効く。','発動・攻撃：1戦闘に使える数が決まっている。使いたいターンに選ぶ（選ばなければ使わない）。','「回」はその場で1回効く。「ターン」は選んだターンのあいだ続く（攻撃のスキルは何度でも撃てる）。']],
@@ -9814,6 +9829,7 @@ function bindBattle(){
   bindReplay();
 }
 function start(){
+  trigScale(RSX);
   G.cfg.timer=0;G.cfg.lvl=1;registerCustom();renderGloss();bindDict();initHub();bindBattle();bindStory();show('home');
   for(const id of['bSfx','stSnd','hSnd']){const b=$('#'+id);if(b)b.onclick=sndToggle;}sndSync();
 }
