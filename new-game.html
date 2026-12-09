@@ -1432,6 +1432,8 @@ function rwGrid(m,r,per,lo,hi,skip){// per 間隔の道で区切り、区画を�
 const SCN_MAPS={
   // 第1話：高台の神社。石段（^）を上ると社（H）。社の奥は境が薄い（R）。両脇は暗い林（:）。灯籠と石垣が遮蔽（=）
   shrine:['::::.HHHHHHH.::::','::::HHRRHRRHH::::',':::.HH=HHH=HH.:::','::..^^^^^^^^^..::',':#..^^=^^^=^^..#:',':#.............#:',',,..=..^^^..=..,,',',,.....^^^.....,,','::..=..^^^..=..::','::.....^^^.....::',',,..#..^^^..#..,,',',,..#.......#..,,','::.....=.=.....::','::.............::',',,.............,,',',,,,,.......,,,,,',',,,,,.......,,,,,'],
+  // 試作（2026-12-10 作者の案「駒を大きく・移動を短く・地図を狭く」）：第1話の本戦を11×11に縮めた神社
+  shrine11:['::.HHHHH.::','::HRRHRRH::',':.H=HHH=H.:',':.^^^^^^^.:','#.^=^^^=^.#','..=.^^^.=..',',....^....,','::.=...=.::',',.........,',',,.......,,',',,,.....,,,'],
   // 第2話：狐坂商店街。屋台（=）が並ぶ通り、暗い路地（:）、二階の屋根（H）。真ん中は境が薄く、灯籠がある
   shotengai:['#:.#####.#####.:#','#:.#HH##.##HH#.:#','..=.^^...=.^^.=..','.................','##.##=#####=##.##','::.::.......::.::','..=...=...=...=..','##.##...*...##.##','..=.=..*.*..=.=..','##.##...*...##.##','..=...=...=...=..','::.::.......::.::','##.##=#####=##.##','.................','..=.^^...=.^^.=..','#:.#HH##.##HH#.:#','#:.#####.#####.:#'],
   // 第3話：市立病院の旧館。病室（#に囲まれた部屋）とベッド（=）、暗い廊下（:）、ナースステーション（^）
@@ -1468,6 +1470,7 @@ const SCN_MAPS={
 };
 const RW_MAPS={
   shrine:{n:'高台の神社',d:'石段を上ると社。社の奥は境が薄い',gen(){return asciiMap(SCN_MAPS.shrine);}},
+  shrine11:{n:'高台の神社',d:'石段を上ると社。社の奥は境が薄い',gen(){return asciiMap(SCN_MAPS.shrine11);}},
   shotengai:{n:'狐坂商店街',d:'屋台の並ぶ通りと暗い路地',gen(){return asciiMap(SCN_MAPS.shotengai);}},
   hospital:{n:'市立病院の旧館',d:'病室と暗い廊下',gen(){return asciiMap(SCN_MAPS.hospital);}},
   office:{n:'宵宮調査事務所',d:'入口が4つの籠城戦',gen(){return asciiMap(SCN_MAPS.office);}},
@@ -1638,12 +1641,17 @@ const tpR=u=>TELX.r+(has(u,'tpApt')?1:0),tpAp=u=>TELX.ap-(has(u,'tpApt')?1:0);
 function tpOK(M,u,ax,ay,bx,by){if(!canTP(M,u))return false;const d=Math.hypot(bx-ax,by-ay);if(d>tpR(u)+1e-6||d<1.5)return false;if(M.map.t[by*M.map.W+bx]==='water')return false;return los(M.map,ax,ay,bx,by);}
 // 移動の重さ（シナリオ）：1マス動くのに行動力2。移動と攻撃は同じ行動力を取り合うので、大きく動いた側は撃てる回数が減る（待ち伏せが強い）
 const MVX={step:2};
+// 狭い地図の試作：戦闘の設定 mv（1マスの行動力）・rs（射程の倍率）。射程は TRIG と切り札の数値を戦闘のあいだだけ縮め、次の戦闘の組み立てで戻す
+let RS0=null;
+function trigScale(rs){if(!RS0){RS0={t:{},sa:ULTT.sousha.area,tr:ULTT.tooate.r};for(const k in TRIG)if(TRIG[k].r!=null)RS0.t[k]=TRIG[k].r;}
+  for(const k in RS0.t){const r0=RS0.t[k];TRIG[k].r=rs===1||r0<=1.5?r0:Math.max(2,Math.round(r0*rs*2)/2);}
+  ULTT.sousha.area=rs===1?RS0.sa:Math.max(2,Math.round(RS0.sa*rs));ULTT.tooate.r=rs===1?RS0.tr:Math.max(3,Math.round(RS0.tr*rs));}
 function stepCost(M,u,ax,ay,bx,by){
   if(M.map.f&&M.map.f[by*M.map.W+bx]==='c'&&!(M.pve&&(u.nukeT===M.turn||u.sub==='nukemichi')))return Infinity;// 抜け道なら物陰を通れる
   if(M.map.f&&M.map.f[by*M.map.W+bx]==='w'&&!u.sea)return Infinity;// 沈んだマス（海の怪異は入れる）
   if(Math.abs(bx-ax)>1||Math.abs(by-ay)>1)return tpOK(M,u,ax,ay,bx,by)?tpAp(u):Infinity;
   const d=hAt(M.map,bx,by)-hAt(M.map,ax,ay),lim=climbLim(u);if(d>lim&&!(M.rw&&CLX.on))return Infinity;
-  const up=Math.max(0,d);let c=(M.pve?MVX.step:1)+(hasT(u,'gh')&&has(u,'ghMove')?0:hasT(u,'gh')&&up>=2?Math.ceil(up/2):up);
+  const up=Math.max(0,d);let c=(M.pve?(M.mvStep||MVX.step):1)+(hasT(u,'gh')&&has(u,'ghMove')?0:hasT(u,'gh')&&up>=2?Math.ceil(up/2):up);
   // ランク戦：トリオン体ならどの高さにも登れる。ただし一度に登れる高さを超えた分は行動力が余分にかかる
   if(d>lim)c+=(d-lim)*CLX.extra;
   if(M.webs&&webSet(M,u.side).has(by*M.map.W+bx))c+=1;
@@ -4652,7 +4660,7 @@ const SCENARIOS=[{
             2:['npc_narumi','走り回るな。足を残しておけば、待ち構えられる',['ap','stance']],
             3:['npc_narumi','カードのいちばん上を見ろ。どこでぶつかるか、もう出てる','forecast'],
             kg:['npc_narumi','覚悟が満ちたな。切り札だ','ult']}},
-    main:{map:'shrine',size:17,weather:'storm',turns:7,boss:'kai_oni',
+    main:{map:'shrine11',size:11,mv:3,rs:.65,weather:'storm',turns:7,boss:'kai_oni',// 試作：狭い地図（元は map:'shrine',size:17）
       teams:{pc:'PC+',kai:['kai_oni','kai_kamaitachi'],tai:['tai_washio'],cult:[]},
       names:{pc:'あなたの班',kai:'神隠しの怪異',tai:'鷲尾',cult:'鳴海'},
       zones:{pc:[.35,.82,.65,1],kai:[.3,0,.7,.22],tai:[0,.35,.2,.7],cult:[.8,.35,1,.7],def:[0,0,1,1]},
@@ -7844,7 +7852,9 @@ function buildScnMatch(R,key,o){
   // 借りに呑まれたキャラは、怪異に成り果てて現れる（同時には1体まで）
   const fl=(key==='main'&&!R.noFallen&&SCN_T.kai)?fallenList()[0]:null;
   if(fl){const L=charLoadout(fl),st=mkStats(fl.p);st[3]+=2;MEM.kai_fallen=[`成り果てた${fl.name}`,fl.s||'堕',st,L.M,L.S,L.sk,3,3];PORT.kai_fallen='images/'+fl.port+'.webp';ARMOR.kai_fallen=14;SCN_T.kai.m.push('kai_fallen');}
+  trigScale(B.rs||1);
   const M=newRankMatch({teams:ids,map:B.map,weather:B.weather,turns:B.turns,size:B.size,lvl:o.lvl||G.cfg.lvl||1,seed:o.seed});
+  if(B.mv)M.mvStep=B.mv;
   M.scn=R.sid;M.bkey=key;M.boss=B.boss||null;M.barks=B.barks||{};
   if(fl){M.fallen=fl.id;M.barks=Object.assign({},M.barks,{start:[...(M.barks.start||[]),['kai_fallen','……カエセ……オレノ……カラダヲ……']]});}M.tips=B.tips||null;if(R.yg&&M.tips)M.tips=ygTips(M.tips);
   if(B.tide&&M.map.f)tideInit(M,typeof B.tide==='function'?B.tide(R):B.tide);for(const u of M.units)if(typeof SEAM!=='undefined'&&SEAM[u.mid])u.sea=1;
@@ -7996,7 +8006,7 @@ function scnOutcome(M,R){
   return{pcAlive,win,kills,exp,rescued,reqOk,fallenBeat,left,lanternBroken,protectLost,saved,rescuer:rescuer?rescuer.name:'',betrayed:!!(M.betray&&M.betray.some(b=>b.done)),narumiAlive:!!(nar&&nar.alive)};
 }
 // 戦闘が終わったら：チュートリアルは物語に戻る（ロストなし）。本戦は結果を覚えて結末の場面へ
-function scnBattleEnd(){
+function scnBattleEnd(){try{trigScale(1);}catch(e){}
   stopTimer();const M=G.M,R=G.scn,o=scnOutcome(M,R);
   const c=o.win&&!M.tutorial&&barkCut(M,'win','勝った');if(c){c.snd='ult';playCuts([c],()=>scnBattleEnd2(M,R,o));return;}scnBattleEnd2(M,R,o);}
 function scnBattleEnd2(M,R,o){
