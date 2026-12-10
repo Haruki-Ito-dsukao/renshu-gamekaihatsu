@@ -347,6 +347,14 @@ table.st tr.me td{color:var(--own);font-weight:700}
 .scnbody{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .archead b{font-size:17px;color:var(--warn)}
 .topgo{gap:6px;margin:4px 0}.topgo .btn{min-height:36px}
+.fcbar{display:flex;flex-direction:column;justify-content:center;gap:2px;height:46px;margin:0 0 4px;padding:3px 8px;border-radius:8px;background:linear-gradient(90deg,rgba(232,163,60,.12),rgba(21,23,40,.96) 45%);border:1px solid #33375a;overflow:hidden}.fcbar[hidden]{display:none}
+.fcbar .r1,.fcbar .r2{display:flex;align-items:baseline;gap:5px;white-space:nowrap;overflow:hidden}.fcbar .r1{font-size:13px}.fcbar .r2{font-size:11.5px;color:var(--muted);gap:9px}
+.fcbar .nm{font-weight:800}.fcbar .hp{margin-left:0;font-family:var(--font-num);font-size:17px;font-weight:800;color:var(--text)}.fcbar .hp.lo{color:#ffa86a}.fcbar .hp.dead,.fcbar .dead{color:#ff5470;font-weight:800}
+.fcbar .ar{font-style:normal;color:var(--muted);font-size:11px;margin:0 1px}.fcbar .vs{font-style:normal;color:var(--muted);margin:0 2px 0 8px}.fcbar .lab{color:var(--muted);font-size:11px}.fcbar .mx{color:var(--muted);font-size:11px;margin-left:-4px}
+.fcbar .kill{align-self:center;background:#ffd65a;color:#1a1206;border-radius:4px;padding:0 6px;font-size:12px;font-weight:800;animation:fbk .9s ease-in-out infinite alternate}@keyframes fbk{from{box-shadow:0 0 3px rgba(255,170,40,.5)}to{box-shadow:0 0 12px rgba(255,190,60,1)}}
+.fcbar .r2 .o{color:#f3c97c}.fcbar .r2 .e{color:#ff8fa0}
+.fcbar .lg{display:block;text-overflow:ellipsis}.fcbar .r1.lg{font-size:12.5px}.fcbar .r1.lg.o{color:#f3c97c}.fcbar .r1.lg.e{color:#ff9aaa}.fcbar .r1.lg.x{color:var(--warn);font-weight:700}
+.chip{position:relative}.chip .cdmg{position:absolute;top:1px;right:1px;background:#c8304e;color:#fff;border-radius:6px;padding:0 3px;font-family:var(--font-num);font-size:10px;font-weight:700;line-height:13px}
 .fcbox{border-left:3px solid #8ad;padding:2px 8px;margin:6px 0}
 .fchead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.fchead .btn{margin-left:auto}
 .fctk{display:inline-block;min-width:1.6em;margin-right:6px;padding:0 4px;border-radius:8px;background:#2a3346;color:#fff;text-align:center;font-weight:700}
@@ -465,7 +473,8 @@ table.st tr.me td{color:var(--own);font-weight:700}
   </div>
   <div class="matchup"><span class="o" id="tP"></span><span class="e" id="tE"></span></div>
   <div class="bstick">
-  <div class="row topgo" id="topGo" hidden><button type="button" class="btn sm" id="tNum" aria-pressed="true">数字</button><button type="button" class="btn sm" id="tFc">予測を再生</button><button type="button" class="btn sm pri grow" id="tGo">行動開始</button></div>
+  <div class="row topgo" id="topGo" hidden><button type="button" class="btn sm" id="tNum" aria-pressed="true">危険範囲</button><button type="button" class="btn sm" id="tFc">予測を再生</button><button type="button" class="btn sm pri grow" id="tGo">行動開始</button><button type="button" class="btn sm grow" id="tSpeed" hidden>早送り</button></div>
+  <div class="fcbar" id="fcBar" hidden aria-live="polite"></div>
   <div class="board" id="board"><canvas id="cv" aria-label="戦闘マップ"></canvas></div>
   <div class="coach" id="coach" hidden></div>
   </div>
@@ -2140,7 +2149,7 @@ function doAttack(M,a,pl,ev,dmg,reg,link){
     if(e.armor>0){const wk=weakMul(M,a,e,P)>1;e.armor-=(d*(wk?BRX.weakShred:1)+BRX.hitShred)*(P.ult?BRX.ultShred:1)*(P.ultBreak?99:1)*(a.fuinKei&&keiOf(e)===a.fuinKei?KEIX.shred:1)*((TRIG[P.t]&&TRIG[P.t].shred)||1);if(!P.ult)d=Math.max(1,Math.round(d*BRX.armorMul));
       if(e.armor<=0){e.armor=0;e.broken=1;e.cur=0;e.path=[];e.chase=null;r.brk=1;ev.push({k:'break',uid:e.uid,side:e.side,by:a.uid});try{exScoop(M,e,ev);}catch(x){}}}
     else if(e.broken||e.stunNow)d=Math.round(d*BRX.brokenMul);}
-  if(d>0&&d<99){if(has(e,'trionPress')){d*=TPX.body;tg('e','霊圧','ダメージ×'+TPX.body);}if(has(e,'snMaster'))d*=AZX.body;}
+  if(d>0&&d<99){if(has(e,'trionPress')){d=Math.max(1,Math.round(d*TPX.body));tg('e','霊圧','ダメージ×'+TPX.body);}if(has(e,'snMaster'))d=Math.max(1,Math.round(d*AZX.body));}// 整数に丸める（2026-12-10：HPが16.5のように出ていた）
   if(has(e,'learning')||has(e,'sleepLearn')){e.learn=e.learn||{};const key=a.uid+'|'+P.n,c=e.learn[key]||0;if(c>0&&d>0){d=Math.max(0,d-Math.min(LRN.max,LRN.step*c));r.learn=1;}e.learn[key]=c+1;}
   if(P.silenced&&has(a,'stealthShot')&&!aw&&!cov){d=99;r.stealth=1;}
   if(has(a,'vital')&&d>0&&d<99&&rnd()<.3){d=99;r.vital=1;tg('a','急所狙い','一撃で倒す');}
@@ -2532,7 +2541,11 @@ function lanternTick(M){const L=M.lantern;if(!L||L.hp<=0||M.turn<=1)return;
 // 狐の幻：狐の陣営の行動予定のいくつかが、嘘で見える（実際の動きは変わらない）。こちらの駒から FOXX.see マス以内なら見破れる
 function foxIntents(M){M.fakeInt=null;if(!M.foxFake||!M.foxSide)return;const{W,H}=M.map,r=mulberry32(((M.foxSeed||7)+M.turn*131)>>>0),pcs=M.units.filter(u=>u.alive&&u.side==='P');
   for(const u of M.units){if(!u.alive||u.side!==M.foxSide||r()>FOXX.rate)continue;if(pcs.some(p=>dist(p,u)<=FOXX.see))continue;
-    const x=clamp(u.x+Math.round((r()-.5)*5),0,W-1),y=clamp(u.y+Math.round((r()-.5)*5),0,H-1),t=pcs[Math.floor(r()*pcs.length)];
+    // 嘘の行き先は、本当に行けるマスから選ぶ（2026-12-10：壁（遮蔽）の中や味方のいるマスを指すと、一目で嘘と分かってしまい、予測でも動けなかった）
+    let dj=null;try{dj=dijkstra(M,u);}catch(er){}const ap=planAP(u),rd=destOf(u);let x=-1,y=-1;
+    for(let k=0;k<12;k++){const cx=clamp(u.x+Math.round((r()-.5)*5),0,W-1),cy=clamp(u.y+Math.round((r()-.5)*5),0,H-1);
+      if((cx===u.x&&cy===u.y)||(cx===rd[0]&&cy===rd[1]))continue;if(dj&&!(dj.d[cy*W+cx]<=ap))continue;if(M.units.some(o=>o.alive&&o.x===cx&&o.y===cy))continue;x=cx;y=cy;break;}
+    if(x<0)continue;const t=pcs[Math.floor(r()*pcs.length)];
     (M.fakeInt=M.fakeInt||{})[u.uid]={x,y,tgt:t?t.uid:null,f:dirTo(x-u.x,y-u.y)??u.f};}}
 function foxIllusion(M){if(M.pve||!M.foxFake||!M.foxSide)return;const{W,H}=M.map,r=mulberry32(((M.foxSeed||7)+M.turn*977)>>>0);
   M.dummies=(M.dummies||[]).filter(d=>d.by!=='fox');let n=0;
@@ -3125,14 +3138,14 @@ function refreshReplays(){
 }
 function refreshResume(){refreshReplays();const L=loadLeague();$('#hResume').hidden=!(L&&!L.done);if(L&&!L.done)$('#hResume').textContent=`総当たりの続きから（${team(L.team).name}・${RULES[L.rule].name}）`;}
 function enterPlan(){
-  const M=G.M;M.phase='plan';ui.anim=null;
+  const M=G.M;M.phase='plan';ui.anim=null;ui.hpPre=null;ui.peek=null;
   ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');
   if(!ui.sel||!byId(M,ui.sel)||!ctl(byId(M,ui.sel))){const f=M.units.find(ctl);ui.sel=f?f.uid:null;}
   ui.dj=ui.sel?dijkstra(M,byId(M,ui.sel)):null;ui.touched={};ui.faced={};
   if(M.pve){for(const u of M.units)if(u.side==='P'&&u.alive&&(u.guided||u.walker))aiPlan(M,'P',2,u.uid);// 導かれる人の道すじを先に決める（提灯はその先へ付き従う）
     for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=1;foxIntents(M);
     for(const u of M.units)if(ctl(u)&&u.alive&&!u.path.length&&!u.chase&&!u.escort)autoFace(M,u);}// ターンの始めに、近くの敵の方を向いておく
-  $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;
+  $('#planPanel').hidden=false;$('#execPanel').hidden=true;$('#topGo').hidden=false;$('#tFc').hidden=!M.pve;$('#tNum').hidden=!M.pve;$('#tGo').hidden=false;$('#tSpeed').hidden=true;
   stopTimer();
   if(G.cfg.timer){M.deadline=Date.now()+PLAN_SEC*1000;ui.timer=setInterval(tickTimer,250);}else M.deadline=null;
   renderBattle();showNotices(M);
@@ -3164,8 +3177,9 @@ function renderHud(){
 function renderBattle(){if(G.M.phase==='replay'){sizeCanvas();rpHud();draw();return;}renderHud();sizeCanvas();if(G.M.phase==='plan'){renderChips();renderCard();}draw();}
 function renderChips(){
   const M=G.M;const us=M.units.filter(ctl);
+  const F=M.pve&&M.phase==='plan'?getFC(M):null,dmg=u=>{const E=F&&F.end[u.uid];if(!E)return'';const l=F.hp0[u.uid]-(E.alive?E.hp:0);return l>0?`<b class="cdmg" title="このターンに受ける傷の見込み">${E.alive?'-'+l:'倒'}</b>`:'';};
   $('#chips').innerHTML=us.map(u=>{const c=pathCost(M,u);const set=u.path.length||ui.touched[u.uid];
-    return `<button type="button" class="chip${set?' done':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${planAP(u)-c}</span></button>`;}).join('')+
+    return `<button type="button" class="chip${set?' done':''}" data-u="${u.uid}" aria-pressed="${u.uid===ui.sel}">${dmg(u)}<span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${planAP(u)-c}</span></button>`;}).join('')+
     M.units.filter(u=>u.side==='P'&&u.alive&&(u.ward||u.aiAlly)).map(u=>`<button type="button" class="chip ${u.ward?'ward':'ally'}" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" title="${u.ward?'守る相手（動かせない）':'CPUが動かす味方'}"><span class="lb">${u.ward?'守':'味'}${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%"></i></span><span class="ap">${u.hp}</span></button>`).join('')+
     `<span class="chipsep">敵</span>`+M.units.filter(u=>u.alive&&u.side!=='P').map(u=>`<button type="button" class="chip foe" data-ins="${u.uid}" aria-pressed="${ui.inspect===u.uid}" style="border-color:${shex(u.side)}" title="${u.name}"><span class="lb">${lbl(u)}</span><span class="hpb"><i style="width:${Math.round(u.hp/u.maxhp*100)}%;background:${shex(u.side)}"></i></span><span class="ap">${u.hp}</span></button>`).join('');
   for(const b of document.querySelectorAll('#chips .chip[data-u]'))b.onclick=()=>{ui.inspect=null;selectUnit(b.dataset.u);};
@@ -3202,6 +3216,12 @@ function hitPreview(M,u){if(!M.pve)return[];const d=destOf(u),me={x:d[0],y:d[1],
       if(!best||hit*pw>best.hit*best.pw)best={n:p.n,hit,pw,cv,multi:p.multi,line:p.line};}
     if(best)out.push({e,...best});}
   return out;}
+// 敵の情報カードの「このターン」：予測（見えている予定）から。狙っている相手ではなく、本当に攻撃が届くかで言う（2026-12-10）
+function inspPlan(M,u,t){if(!M.pve)return `行動予定：${t&&t.alive?`${esc(t.name)}を狙っている`:'様子を見ている'}`;
+  if(inFog(M,u))return 'このターン：霧の中で、行動予定が見えない（赤いマスは、いまの場所から届く分）';
+  const F=getFC(M);if(!F)return '';const ev=F.ev.filter(e=>e.k==='atk'&&e.a===u.uid&&!e.splash&&!e.extra),names=[];
+  for(const e of ev){const o=byId(M,e.e);if(o&&!names.includes(o.name))names.push(o.name);}
+  return names.length?`このターン：<b>${names.map(esc).join('・')}</b>を攻撃する見込み（${ev[0].tk}進み目から）`:'このターン：誰にも攻撃が届かない見込み';}
 function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.chase,t=tg&&byId(M,tg);
   const role=u.rope?'鐘の綱（動かない。切れば鐘が鳴らなくなる）':u.possessed?'ビフロンスに乗っ取られている（攻撃できない。鬼火を消せば戻る）':u.onibi?'ビフロンスの鬼火（消せばブリジットが我に返る）':u.town?(u.sat?'糸が切れて、座りこんでいる':'糸で結ばれた町の人（海へ歩いていく。近くの帰り人をかばう。倒れない）'):u.kaeri?'帰り人（倒すと、結ばれた町の人の糸が切れる）':u.runner?'品を持って逃げている（上の端へ）':own?(u.walker?'一人で歩いていく（隣に立てば止まる）':u.guided?'導かれている人（攻撃は当たらない）':u.ward?'守る相手（動かせない）':u.aiAlly?'CPUが動かす味方':'相棒'):rwTeam(M.teams[u.side]).name;
   return `<div class="uhead">${PORT[u.portMid||u.mid]?`<img class="mini" src="${PORT[u.portMid||u.mid]}" alt="">`:''}<span class="badge">${lbl(u)}</span><b>${u.name}</b><span class="src">${role}</span><span class="hp">HP ${u.hp}/${u.maxhp}</span></div>
@@ -3209,7 +3229,7 @@ function renderInspect(M,u){const kk=keiOf(u),own=u.side==='P',tg=u.aiTarget||u.
     ${u.mid===M.boss&&!u.noTgt?'<p class="note warnt">親玉：倒すと勝ち。HPが半分を切ると本性を現して強くなる</p>':''}
     ${u.armorMax?`<p class="note">妖気の鎧 ${Math.max(0,Math.round(u.armor))}／${u.armorMax}${u.stunNow?'（崩れて動けない）':''}　鎧があるうちはダメージが減る。削り切ると崩れる</p>`:''}
     ${kk?`<p class="note">系統：${KEI[kk].n}（${KEI[kk].d}）</p>`:''}
-    ${!own&&M.phase==='plan'?`<p class="note">行動予定：${t&&t.alive?`${t.name}を狙っている`:'様子を見ている'}</p>`:''}
+    ${!own&&M.phase==='plan'?`<p class="note">${inspPlan(M,u,t)}</p>`:''}
     <div class="abil">${unitAbilities(u).map(([n,d])=>`<p class="note"><b>${n}</b>${d?`：${d}`:''}</p>`).join('')}</div>
     <p class="stats">行動力${u.ap} 攻${u.atk} 防${u.def} 回${u.eva+(u.evaB||0)} 技${u.tec} 霊力${u.tr}</p>
     <button type="button" class="btn sm" id="insBack">閉じる</button>`;}
@@ -3316,7 +3336,7 @@ function renderCard(){
   if(ui.coach)coachTick();
 }
 const destOf=u=>u.path.length?u.path[u.path.length-1]:[u.x,u.y];
-// 向きの自動合わせ（2026-12-10 作者の要望：向きが違うと、隣の敵にも攻撃せず吹き出しも出ない）
+// 向きの自動合わせ（2026-12-10 作者の要望：向きが違うと、隣の敵にも攻撃せず吹き出しも出ない。吹き出しは同じ日に上の帯へ）
 // 行き先から、敵の通り道（見えている予定）が届く距離に入る方角を集める。1つならその方を向く。
 // 2つ以上なら予測で比べ、いちばん戦える向き（与える傷・とどめ − 受ける傷）。どこにもいなければ、いちばん近い敵の方。
 // 予測は1回で数ms〜十数ms（駒が多いほど重い）なので、比べるのは方角が割れたときだけ
@@ -3337,7 +3357,7 @@ function autoFace(M,u){if(!M||!M.pve||!u||!u.alive)return;let best=null,bF=null;
       if(sc>bs){bs=sc;best=f;bF=F;}}}finally{u.f=f0;u.f2=g0;}}
   else best=nf;}catch(er){console.error(er);}
   if(best==null)return;if(u.f===u.f2)u.f2=best;u.f=best;
-  if(bF&&M===G.M&&M.phase==='plan'){ui.fc=bF;ui.fcSig=fcSig(M);}}// 選んだ向きの予測は、そのまま吹き出しに使う
+  if(bF&&M===G.M&&M.phase==='plan'){ui.fc=bF;ui.fcSig=fcSig(M);}}// 選んだ向きの予測は、そのまま上の帯に使う
 function onBoardTap(ev){
   const M=G.M;if(!M||M.phase!=='plan')return;
   const r=$('#cv').getBoundingClientRect(),cs=ui.cs;
@@ -3361,7 +3381,7 @@ function onBoardTap(ev){
   if(!sel||!sel.alive)return;
   if(own&&own.uid===ui.sel){sel.path=[];sel.escort=null;if(!(ui.faced||{})[sel.uid])autoFace(M,sel);ui.touched[sel.uid]=1;renderCard();renderChips();draw();return;}
   const foe=M.units.find(u=>u.side!=='P'&&u.alive&&u.x===x&&u.y===y&&(ui.vis.vis.has(u.uid)||ui.vis.radar.has(u.uid)));
-  if(foe)ui.peek=foe.uid;
+  ui.peek=foe?foe.uid:null;
   if(foe&&sel.chase){sel.chase=foe.uid;sel.path=[];ui.touched[sel.uid]=1;renderCard();renderChips();draw();return;}
   if(foe&&ui.vis.vis.has(foe.uid)){const d=destOf(sel);const f=dirTo(x-d[0],y-d[1]);if(f!==null){const fs=ui.faceSd||'B';if(fs!=='S')sel.f=f;if(fs!=='M')sel.f2=f;(ui.faced=ui.faced||{})[sel.uid]=1;ui.touched[sel.uid]=1;renderCard();renderChips();draw();}return;}
   const i=y*M.map.W+x;if(!ui.dj||ui.dj.d[i]>planAP(sel))return;
@@ -3386,7 +3406,7 @@ function execute(){
   for(const u of M.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(M,'P',2,u.uid);
   if(!M.planned)for(const sd of sidesOf(M))if(sd!=='P')aiPlan(M,sd,M.lvl);M.planned=0;M.fakeInt=null;
   M.phase='exec';M.log=[];recFrame(M,[],true);if(ui.coach)coachTick();
-  $('#planPanel').hidden=true;$('#execPanel').hidden=false;$('#topGo').hidden=true;$('#log').innerHTML='';
+  $('#planPanel').hidden=true;$('#execPanel').hidden=false;$('#topGo').hidden=false;for(const id of['tNum','tFc','tGo'])$('#'+id).hidden=true;$('#tSpeed').hidden=false;$('#tSpeed').textContent=ui.speed>1?'通常速度':'早送り';$('#log').innerHTML='';
   renderHud();runTicks();
 }
 // テンポ（ミリ秒）：当たる・崩れる・倒れる進みだけ見せ、移動だけの進みは短く、何もない進みはほぼ飛ばす
@@ -3394,6 +3414,7 @@ const TEMPO={hit:460,hitF:200,move:200,moveF:90,idle:15,idleF:5};
 function runTicks(){
   const M=G.M;if(!M||M.phase!=='exec')return;
   if(M.tick>=TICKS||!anyAction(M)){finishTurn();return;}
+  ui.hpPre={};for(const u of M.units)ui.hpPre[u.uid]=u.alive?u.hp:0;
   const ev=stepTick(M);recFrame(M,ev,false);if(ev.some(e=>e.k==='phase')){M.phasedBoss=1;musPlay('boss');}ui.vis=sideVision(M,'P');ui.fog=fogFor(M,'P');remember(M,'P',ui.vis);
   try{logEvents(ev);renderHud();}catch(er){console.error(er);}// 表示の失敗で戦闘が止まらないように
   const big=ev.some(e=>e.k!=='mv'),dur=big?(ui.speed>1?TEMPO.hitF:TEMPO.hit):ev.length?(ui.speed>1?TEMPO.moveF:TEMPO.move):(ui.speed>1?TEMPO.idleF:TEMPO.idle);
@@ -3852,78 +3873,201 @@ function fanCells(gx,gy,f,arc,r){const M=G.M,k=[gx,gy,f,arc,r,M&&M.map.W].join('
 //   進路をふさぐ・横から殴って行動力を減らす、なども、そのまま結果に出る
 const FCX={step:170,hold:900};// 再生：1進みのミリ秒・最後に止める時間
 function fcSig(M){return M.turn+'|'+M.units.map(u=>u.alive?[u.uid,u.x,u.y,u.f,u.f2,u.sub||'',u.ultOn?1:0,u.mvFirst?1:0,u.chase||'',u.path.map(q=>q.join(',')).join(';')].join(':'):'').join('/');}
+// 複製の盤面の敵を、こちらに見えている予定に置きかえる（2026-12-10）。予測・危ないマス・向きの自動合わせ・敵の情報カードが、
+//   天気雨の嘘の予定や霧の中の本当の動きを漏らさないように（前は「予測を再生」で嘘の予定の敵の本当の動きが見えていた）
+//   嘘の予定の敵＝見えている行き先へ、見えている向きで。霧の中の敵＝いまの場所から動かない
+function visPlans(C,M){if(!M.pve)return;const fk=M.fakeInt||{};
+  for(const u of C.units){if(!u.alive||u.side==='P')continue;const R=byId(M,u.uid)||u;
+    if(inFog(M,R)){u.path=[];u.chase=null;u.escort=null;u.kite=null;continue;}
+    const f=fk[u.uid];if(!f)continue;u.chase=null;u.escort=null;u.kite=null;u.f=u.f2=f.f;
+    try{const dj=dijkstra(C,u);u.path=isFinite(dj.d[f.y*C.map.W+f.x])?pathTo(C,dj,f.x,f.y):[];}catch(er){u.path=[];}}}
 function forecast(M){
   const C=Object.assign({},M);C.units=M.units.map(u=>JSON.parse(JSON.stringify(u)));
   for(const k of['webs','dummies','pts','lantern','train','tide','light','zones'])if(M[k]!=null)C[k]=JSON.parse(JSON.stringify(M[k]));
   if(M.tide&&M.map.f)C.map=Object.assign({},M.map,{f:M.map.f.slice(),t:M.map.t.slice()});
-  C.rec=null;C.onPhase=null;C.onTurnStart=null;C.notices=[];C.log=[];C.fc=1;
+  C.rec=null;C.onPhase=null;C.onTurnStart=null;C.notices=[];C.log=[];C.fc=1;visPlans(C,M);
   const sv=rnd,sm=M_CUR,out={fr:[],ev:[],end:{},hp0:{},ap0:{}};rnd=()=>.5;
   try{for(const u of C.units)if(u.side==='P'&&u.alive&&(u.aiAlly||u.ward))aiPlan(C,'P',2,u.uid);
     for(const u of C.units){out.hp0[u.uid]=u.hp;out.ap0[u.uid]=planAP(u);}
     out.fr.push(C.units.map(u=>[u.x,u.y,u.alive?1:0]));
     let g=0;while(C.tick<TICKS&&anyAction(C)&&g++<TICKS+2){const ev=stepTick(C);
-      for(const e of ev)if(e.k==='atk'||e.k==='bail'||e.k==='break')out.ev.push(Object.assign({tk:C.tick},e));
+      for(const e of ev)if(e.k==='atk'||e.k==='bail'||e.k==='break'||((e.k==='train'||e.k==='tide'||e.k==='demon')&&e.hits&&e.hits.length))out.ev.push(Object.assign({tk:C.tick},e));
       out.fr.push(C.units.map(u=>[u.x,u.y,u.alive?1:0]));}
   }catch(er){console.error(er);}finally{rnd=sv;M_CUR=sm;}
   for(const u of C.units)out.end[u.uid]={x:u.x,y:u.y,hp:u.hp,alive:u.alive,cur:u.cur,stance:u.stance,left:Math.round((u.apT||0)-Math.max(u.mvPlan||0,u.mvSpent||0))};
   out.uids=C.units.map(u=>u.uid);return out;}
 function getFC(M){if(!M||M.phase!=='plan'||!M.pve)return null;const sg=fcSig(M);if(ui.fcSig!==sg){ui.fc=forecast(M);ui.fcSig=sg;}return ui.fc;}
+// 危ないマス（2026-12-10 作者「分かりやすく、遊びやすく、面白くなるまで」：FEHの危険範囲にならい、敵の矢印をやめて赤いマスに）
+//   このターンのどこかで、敵の攻撃が届きうるマス。こちらの駒を「動かない・狙われない」にした複製の盤面で、敵の側だけ1ターン進め、
+//   進みごとに、その時の場所・向き・行動力で撃てる武器の届くマスを足し合わせる（敵が誰かを撃って足を止める分は考えない＝少し広めに出る）。
+//   こちらの指示には左右されない（行き先を変えても赤は変わらない）。嘘の予定（天気雨）の敵は、見えている予定のまま。
+//   霧の中の敵は予定が見えないので、いまの場所から、どの向きにも撃てるものとして出す（動いた先の分は出ない）。
+//   引き撃ちの敵は、狙う相手の来うる方へ向き直り、1歩さがることがある：その向きと1歩先も足す。
+//   敵をタップすると、その敵の分だけを濃く出す。上の「危険範囲」ボタンで消せる
+const DGX={a:.26,lv:[0,.16,.28,.4],aPeek:.42,dim:.1,fill:'255,64,96',edge:'rgba(255,110,136,.95)',key:'yakyo-danger',fogAll:1,kite:1};
+ui.dangerOff=(()=>{try{return localStorage.getItem(DGX.key)==='off';}catch(e){return false;}})();
+function dangerSig(M){return M.turn+'|'+M.units.map(u=>!u.alive?'':u.side==='P'?u.uid+':'+u.x+':'+u.y:[u.uid,u.x,u.y,u.f,u.f2,u.cur,u.sub||'',u.ultOn?1:0,u.chase||'',u.escort||'',u.path.map(q=>q.join(',')).join(';')].join(':')).join('/')+'|'+(M.fakeInt?JSON.stringify(M.fakeInt):'');}
+// 1つの武器が、その場所・向きから届くマス（射程・扇・射線・高所の射程を canHit と同じに見る）
+const DGC=new Map();
+function reachCells(M,map,u,p){const W=map.W,H=map.H,hi=map.f&&p.k!=='blade'?TERX.highR:0,ex=u.reachT===M.turn&&p.k==='blade'?1.5:0,R=Math.ceil(p.r+hi+ex),hu=hAt(map,u.x,u.y);
+  const k=[u.x,u.y,u.f,u.f2,p.sd,p.r,p.arc,p.homing?1:0,p.arcShot?1:0,hi,ex].join(',');let c=DGC.get(k);if(c)return c;c=[];
+  for(let y=Math.max(0,u.y-R);y<=Math.min(H-1,u.y+R);y++)for(let x=Math.max(0,u.x-R);x<=Math.min(W-1,u.x+R);x++){if(x===u.x&&y===u.y)continue;
+    const d=Math.hypot(x-u.x,y-u.y);if(d>p.r+ex+(hi&&hu>=hAt(map,x,y)+2?hi:0)+1e-6)continue;
+    if(!inFanSd(u,x,y,p.arc,p.sd))continue;if(!p.homing&&!p.arcShot&&!los(map,u.x,u.y,x,y))continue;c.push(y*W+x);}
+  if(DGC.size>4000)DGC.clear();DGC.set(k,c);return c;}
+function dangerCompute(M){const out={all:new Set(),by:{}};if(!M||!M.pve)return out;const map=M.map,W=map.W;if(DGC.ref!==map){DGC.clear();DGC.ref=map;}
+  // fs：試す向き（省くと、その駒の向きのまま）
+  const add=(u,uid,ap,fs)=>{let s=out.by[uid];if(!s)s=out.by[uid]=new Set();
+    for(const f of fs||[null]){const v=f==null?u:Object.assign({},u,{f,f2:f});
+      for(const p of profiles(v)){if(!p.r||!p.arc||p.esc||p.k==='act'||pCost(v,p)>ap)continue;for(const k of reachCells(M,map,v,p)){s.add(k);out.all.add(k);}}}};
+  const fk=M.fakeInt||{},use=u=>u.alive&&u.side!=='P'&&!u.ward&&!inFog(M,u),ALLF=[0,2,4,6];
+  // 霧の中の敵：いまの場所から、どの向きにも
+  if(DGX.fogAll)for(const u of M.units)if(u.alive&&u.side!=='P'&&!u.ward&&inFog(M,u))add(Object.assign({},u,{path:[]}),u.uid,planAP(u),ALLF);
+  // 引き撃ちの敵：狙う相手が今ターン行けるマス（向き直る方を決める）
+  const kf={};if(DGX.kite)for(const u of M.units){if(!use(u)||fk[u.uid]||!u.kite)continue;const X=byId(M,u.kite.uid);if(!X||X.side!=='P'||!X.alive)continue;
+    try{const dj=dijkstra(M,X),ap=planAP(X),cells=[X.y*W+X.x];for(let i=0;i<dj.d.length;i++)if(dj.d[i]<=ap)cells.push(i);kf[u.uid]=cells;}catch(er){}}
+  const kiteAdd=(C,u,ap)=>{const cells=kf[u.uid],pos=[[u.x,u.y,0]];
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=u.x+dx,ny=u.y+dy;if(nx<0||ny<0||nx>=W||ny>=map.H)continue;let c;try{c=stepCost(C,u,u.x,u.y,nx,ny);}catch(er){c=Infinity;}if(isFinite(c)&&c<=3&&c<ap)pos.push([nx,ny,c]);}
+    for(const[x,y,c]of pos){const fs=new Set([u.f]);for(const k of cells){const f=dirTo(k%W-x,((k/W)|0)-y);if(f!=null)fs.add(f);}add(Object.assign({},u,{x,y,path:c?[]:u.path}),u.uid,ap-c,[...fs]);}};
+  // ほかの敵：こちらの駒を動かさず・狙われないようにして、1ターン裏で進める
+  const C=Object.assign({},M);C.units=M.units.map(u=>JSON.parse(JSON.stringify(u)));
+  for(const k of['webs','dummies','pts','lantern','train','tide','light','zones'])if(M[k]!=null)C[k]=JSON.parse(JSON.stringify(M[k]));
+  if(M.tide&&M.map.f)C.map=Object.assign({},M.map,{f:M.map.f.slice(),t:M.map.t.slice()});
+  C.rec=null;C.onPhase=null;C.onTurnStart=null;C.notices=[];C.log=[];C.fc=1;visPlans(C,M);// 嘘の予定の敵は、見えている（嘘の）予定のまま進める
+  //   こちらの駒は盤面から外す（道をふさがない＝敵は予定の道をどこまでも行ける、の広めの見込み）。こちらを追う敵は、いまの場所へ向かう道に置きかえる
+  for(const u of C.units){if(u.side==='P'||!u.alive||!u.chase)continue;const t=C.units.find(o=>o.uid===u.chase);if(!t||t.side!=='P'||!t.alive)continue;
+    t.alive=false;try{u.path=pathTo(C,dijkstra(C,u),t.x,t.y).slice(0,-1);}catch(er){}t.alive=true;u.chase=null;}
+  for(const u of C.units)if(u.side==='P'){u.alive=false;u.path=[];u.chase=null;u.escort=null;u.sub=null;u.ultOn=false;}
+  const L=C.units.filter(u=>use(byId(M,u.uid)||u));
+  const sv=rnd,sm=M_CUR;rnd=()=>.5;
+  try{let g=0;while(C.tick<TICKS&&g++<TICKS+2){for(const u of L)if(u.alive){const ap=C.tick===0?Math.max(u.cur,planAP(u)):u.cur;if(kf[u.uid])kiteAdd(C,u,ap);else add(u,u.uid,ap);}if(!anyAction(C))break;stepTick(C);}}
+  catch(er){console.error(er);}finally{rnd=sv;M_CUR=sm;}
+  out.end={};for(const u of C.units)if(u.side!=='P')out.end[u.uid]=u.alive?[u.x,u.y]:null;// こちらがいないときの、敵の行き着く場所（「止」の印を、こちらの作戦で止まる敵だけにする）
+  return out;}
+function getDanger(M){if(!M||M.phase!=='plan'||!M.pve)return null;const sg=dangerSig(M);if(ui.dgSig!==sg){ui.dg=dangerCompute(M);ui.dgSig=sg;}return ui.dg;}
+// 盤面：危ないマスを赤く塗り、外側の縁に線を引く。敵をタップしたら、その敵の分だけ濃く
+function drawDanger(ctx,M,cs){if(ui.dangerOff||ui.fcPlay)return;const D=getDanger(M);if(!D)return;const W=M.map.W,H=M.map.H;
+  const pk=ui.peek&&byId(M,ui.peek),ps=pk&&pk.alive&&pk.side!=='P'?(D.by[pk.uid]||new Set()):null;
+  const ok=k=>{const x=k%W,y=(k/W)|0;return cellFlag(M,x,y)!=='c'&&M.map.t[k]!=='water';};
+  const fill=(S,a)=>{ctx.fillStyle=`rgba(${DGX.fill},${a})`;for(const k of S)if(ok(k))ctx.fillRect((k%W)*cs,((k/W)|0)*cs,cs,cs);};
+  const edge=(S,lw)=>{const has=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&S.has(y*W+x)&&ok(y*W+x);ctx.strokeStyle=DGX.edge;ctx.lineWidth=lw;ctx.beginPath();
+    for(const k of S){if(!ok(k))continue;const x=k%W,y=(k/W)|0,X=x*cs,Y=y*cs;
+      if(!has(x,y-1)){ctx.moveTo(X,Y+.5);ctx.lineTo(X+cs,Y+.5);}if(!has(x,y+1)){ctx.moveTo(X,Y+cs-.5);ctx.lineTo(X+cs,Y+cs-.5);}
+      if(!has(x-1,y)){ctx.moveTo(X+.5,Y);ctx.lineTo(X+.5,Y+cs);}if(!has(x+1,y)){ctx.moveTo(X+cs-.5,Y);ctx.lineTo(X+cs-.5,Y+cs);}}ctx.stroke();};
+  //   ふだんは、届く敵の数で濃くする（1体・2体・3体以上）。敵の多い戦場で盤面じゅうが赤くなっても、手薄なところが分かるように（2026-12-10）
+  if(!D.cnt){D.cnt=new Map();for(const S of Object.values(D.by))for(const k of S)D.cnt.set(k,(D.cnt.get(k)||0)+1);}
+  ctx.save();if(ps){fill(D.all,DGX.dim);fill(ps,DGX.aPeek);edge(ps,1.8);}
+  else{for(let n=1;n<=3;n++){const S=[];for(const[k,c]of D.cnt)if(Math.min(3,c)===n)S.push(k);fill(S,DGX.lv[n]);}edge(D.all,1.4);}ctx.restore();}
 // 選んだ駒の予測を、ふつうの言葉で
 function fcLines(M,u,F){const nm=id=>{const o=byId(M,id);return o?o.name.replace('（親玉）',''):'？';},out=[];
   for(const e of F.ev){if(e.k==='atk'&&!e.splash&&(e.a===u.uid||e.e===u.uid)){const mine=e.a===u.uid,res=e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':`${e.d}ダメージ`;
       out.push([e.tk,mine?`${nm(e.e)}を${e.n}で攻撃（${e.p>=100?'必中':'命中'+Math.round(twoRN(e.p)*100)+'%'}） → <b>${res}</b>`:`${nm(e.a)}の${e.n}を受ける → <b>${res}</b>`,mine?'o':'e']);}
     else if(e.k==='bail'&&(e.uid===u.uid||F.ev.some(a=>a.k==='atk'&&a.a===u.uid&&a.e===e.uid&&a.tk===e.tk)))out.push([e.tk,e.uid===u.uid?'<b>倒れる</b>':`${nm(e.uid)}を<b>倒す</b>`,e.uid===u.uid?'e':'o']);
-    else if(e.k==='break'&&e.by===u.uid)out.push([e.tk,`${nm(e.uid)}の鎧が<b>崩れる</b>`,'o']);}
+    else if(e.k==='break'&&e.by===u.uid)out.push([e.tk,`${nm(e.uid)}の鎧が<b>崩れる</b>`,'o']);
+    else if(e.hits){const h=e.hits.find(q=>q[0]===u.uid);if(h)out.push([e.tk,`${areaName(e)}を受ける → <b>${h[1]}ダメージ</b>`,'e']);}}
   return out;}
+const areaName=e=>e.k==='train'?'回送列車':e.k==='tide'?'潮':e.n||'大技';
 function fcCard(M,u){const F=getFC(M);if(!F)return'';const E=F.end[u.uid];if(!E)return'';const L=fcLines(M,u,F),d=destOf(u);
   const stop=E.alive&&(E.x!==d[0]||E.y!==d[1])&&!u.chase;
   const near=M.units.filter(e=>e.alive&&e.side!=='P'&&F.end[e.uid]&&F.end[e.uid].alive).map(e=>Math.hypot(F.end[e.uid].x-E.x,F.end[e.uid].y-E.y)).sort((a,b)=>a-b)[0];
   // 敵が予定の場所まで行けない（ふさいだ・行動力を削った）
-  const blocked=M.units.filter(e=>e.alive&&e.side!=='P'&&e.path.length&&F.end[e.uid]&&F.end[e.uid].alive&&(F.end[e.uid].x!==destOf(e)[0]||F.end[e.uid].y!==destOf(e)[1])).map(e=>e.name.replace('（親玉）',''));
+  const blocked=M.units.filter(e=>e.side!=='P'&&fcStopped(M,F,e)).map(e=>e.name.replace('（親玉）',''));
   return `<div class="fcbox"><div class="fchead"><b>予測</b><span class="note">この作戦で1ターン進めると（運しだいで変わる）</span><button type="button" class="btn sm" id="fcPlay">予測を再生</button></div>
     ${L.length?L.slice(0,6).map(l=>`<p class="note fc-${l[2]}"><span class="fctk">${l[0]}</span>${l[1]}</p>`).join(''):`<p class="note">このターンは誰ともぶつからない${near!=null?`（いちばん近い敵まで ${Math.round(near)} マス）`:''}</p>${(()=>{const hp=hitPreview(M,u);return hp.length?`<p class="note">移動先から届く：${hp.map(h=>`${h.e.name.replace('（親玉）','')} 命中${h.hit}%・威力${h.pw}${h.cv?'（遮蔽で半分）':''}`).join('／')}</p>`:'';})()}`}
     ${stop?`<p class="note warnt">予定の場所まで行けない（道をふさがれる・行動力が足りない）</p>`:''}
     ${blocked.length?`<p class="note">${blocked.join('・')}は、予定の場所まで行けない</p>`:''}
     <p class="note">ターンの終わり：${E.alive?`HP ${F.hp0[u.uid]}→<b>${E.hp}</b>・構え ${STN2[E.stance]||'ふつう'}`:'<b class="neg">倒れる</b>'}</p></div>`;}
+// 予定の場所まで行けない駒か（盤面の「止」とカードで使う）
+function fcStopped(M,F,u){if(!u.alive||!u.path.length)return false;const E=F.end[u.uid],d=destOf(u);if(!E||!E.alive||(E.x===d[0]&&E.y===d[1]))return false;
+  if(u.side==='P')return true;if(inFog(M,u)||(M.fakeInt&&M.fakeInt[u.uid]))return false;const D=getDanger(M),g=D&&D.end&&D.end[u.uid];return !!(g&&g[0]===d[0]&&g[1]===d[1]);}
 // 盤面：選んだ駒がぶつかる進みと、予定どおりに行けない駒
 function drawForecast(ctx,M,cs,ctr){const F=getFC(M);if(!F)return;const sel=ui.sel&&byId(M,ui.sel);
   const at=(uid,tk)=>{const j=F.uids.indexOf(uid),f=F.fr[Math.min(tk,F.fr.length-1)];return j>=0&&f?f[j]:null;};
-  // 予定どおりに行けない駒：止まる場所に「止」
-  for(const u of M.units){if(!u.alive||!u.path.length)continue;const E=F.end[u.uid],d=destOf(u);if(!E||!E.alive||(E.x===d[0]&&E.y===d[1]))continue;
+  // 予定どおりに行けない駒：止まる場所に「止」。敵は、こちらの作戦で止まるものだけ（こちらがいなくても止まる＝敵どうしで詰まる分は出さない。2026-12-10）
+  //   霧の中・嘘の予定の敵には出さない（本当の行き先が分かってしまう）
+  //   敵の「止」は、タップした敵だけ（ターンの始めから3つも4つも出て、盤面がうるさかった。2026-12-10）
+  for(const u of M.units){if(u.side!=='P'&&ui.peek!==u.uid)continue;if(!fcStopped(M,F,u))continue;const E=F.end[u.uid];
     const x=ctr(E.x),y=ctr(E.y);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.6;ctx.setLineDash([3,2]);ctx.beginPath();ctx.arc(x,y,cs*.38,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle='rgba(20,22,30,.9)';ctx.beginPath();ctx.arc(x+cs*.36,y-cs*.36,cs*.22,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(cs*.3)}px ${fn('num')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('止',x+cs*.36,y-cs*.35);}
   if(!sel||ui.fcPlay)return;
-  // 選んだ駒の攻撃・被弾：その進みの位置に番号
-  // 同じ相手との撃ち合いは1つにまとめる（最初の進み＋回数）
-  const grp=new Map();
-  for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==sel.uid&&e.e!==sel.uid))continue;const key=e.a+'>'+e.e;if(grp.has(key))grp.get(key).n++;else grp.set(key,{e,n:1});}
-  for(const{e,n}of grp.values()){
-    const A=at(e.a,e.tk),T=at(e.e,e.tk);if(!A||!T)continue;const mine=e.a===sel.uid,col=mine?'240,186,104':'255,84,112';
-    const x0=ctr(A[0]),y0=ctr(A[1]),x1=ctr(T[0]),y1=ctr(T[1]);
-    ctx.strokeStyle=`rgba(${col},.9)`;ctx.lineWidth=2;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x1,y1);ctx.stroke();ctx.setLineDash([]);
-    const bx=x0+(x1-x0)*(mine?.38:.62),by=y0+(y1-y0)*(mine?.38:.62);ctx.fillStyle=`rgba(${col},.95)`;ctx.beginPath();ctx.arc(bx,by,cs*.27,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font=`700 ${Math.round(cs*.32)}px ${fn('num')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(e.tk)+(n>1?'+':''),bx,by+1);}}
+  // 選んだ駒が攻撃する相手：当たる進みの場所に金の照準。倒す・崩すなら光らせて「倒」「崩」（2026-12-10：撃ち合いの線と進みの番号はやめ、くわしくは上の帯へ）
+  const S=fcSum(M,F,sel),pul=.5+.5*Math.sin(fxNow()/170);
+  for(const g of S.mine){const T=at(g.uid,g.tk);if(!T)continue;const x=ctr(T[0]),y=ctr(T[1]),big=g.kill||g.brk,r=cs*.52;
+    ctx.save();if(big){ctx.shadowColor='rgba(255,170,40,.95)';ctx.shadowBlur=8+6*pul;}
+    ctx.strokeStyle=big?`rgba(255,220,110,${.8+.2*pul})`:'rgba(240,186,104,.9)';ctx.lineWidth=big?2.6:1.8;if(!g.d)ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+    ctx.beginPath();for(const a of[0,1,2,3]){const c=Math.cos(a*Math.PI/2),s2=Math.sin(a*Math.PI/2);ctx.moveTo(x+c*r*.78,y+s2*r*.78);ctx.lineTo(x+c*r*1.16,y+s2*r*1.16);}ctx.stroke();
+    if(big){const bx=x+cs*.42,by=y-cs*.42;ctx.fillStyle='rgba(255,214,90,.98)';ctx.beginPath();ctx.arc(bx,by,cs*.25,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+      ctx.fillStyle='#1a1206';ctx.font=`800 ${Math.round(cs*.32)}px ${fn('body')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(g.kill?'倒':'崩',bx,by+1);}
+    ctx.restore();}}
+// 予測のまとめ（盤面の照準と上の帯で使う）：選んだ駒が攻撃する相手ごと（mine）と、受ける攻撃の相手ごと（inc）
+//   倒す：このターンのうちに相手が倒れる。とどめが味方なら 'ally'（とどめの決め方は hitCredit と同じ：同じ進みならいちばん大きく当てた人）
+function fcSum(M,F,u){const mine=new Map(),inc=new Map();
+  for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==u.uid&&e.e!==u.uid))continue;const me=e.a===u.uid,m=me?mine:inc,k=me?e.e:e.a;
+    const g=m.get(k)||{uid:k,n:0,hit:0,d:0,p:0,tk:e.tk,r:e.r};g.n++;if(e.d>0){g.d+=e.d;g.hit++;}else g.r=e.r;g.p=Math.max(g.p,e.p);m.set(k,g);}
+  for(const g of mine.values()){const TE=F.end[g.uid],bl=g.d>0&&TE&&!TE.alive?F.ev.findIndex(x=>x.k==='bail'&&x.uid===g.uid):-1;
+    let fin=null;for(let j=0;j<bl;j++){const x=F.ev[j];if(x.k==='atk'&&x.e===g.uid&&x.d>0&&(!fin||x.tk!==fin.tk||x.d>=fin.d))fin=x;}
+    g.kill=bl>=0?(fin&&fin.a!==u.uid?'ally':'self'):null;g.brk=!g.kill&&F.ev.some(x=>x.k==='break'&&x.uid===g.uid&&x.by===u.uid);}
+  const rank=g=>(g.kill?1e4:0)+(g.brk?5e3:0)+g.d*10+g.p/100;
+  // 盤面の仕掛けから受ける傷（回送列車・潮・予告の大技）
+  const area=[];for(const e of F.ev){if(!e.hits)continue;const h=e.hits.find(q=>q[0]===u.uid);if(h)area.push({n:areaName(e),d:h[1]});}
+  return{mine:[...mine.values()].sort((a,b)=>rank(b)-rank(a)),inc:[...inc.values()].sort((a,b)=>b.d-a.d),area};}
+const fcPct=p=>p>=100?'必中':'命中'+Math.round(twoRN(p)*100)+'%';
+const fcRes=(r,mine)=>r==='miss'?(mine?'外れる':'避ける'):r==='block'?(mine?'止められる':'受け止める'):r==='lead'?'行動力を奪う':r==='esc'?'足止め':'―';
+// 盤面の上の帯（2026-12-10、FEHの戦闘予測にならう。盤面の吹き出しの代わり）：選んだ駒のHPの見込みと、攻撃する相手のHPの見込みを1か所に
+//   1行目＝「自分 HP 32→27 ⚔ 相手 HP 18→0 倒す」、2行目＝命中とダメージ・受ける攻撃。敵をタップしたら、その敵のこと
+const FBX={name:6};
+const fbName=u=>{const n=String(u.name||'').replace('（親玉）','');return n.length>FBX.name?n.slice(0,FBX.name)+'…':n;};
+function renderFcBar(){const el=$('#fcBar');if(!el)return;const M=G.M;
+  // 実行中：いま起きたこと（ログの新しい2行）。帯を出したままにして、盤面が上下に跳ねないように
+  if(M&&M.phase==='exec'&&M.pve){const L=M.log||[],key='x|'+M.tick+'|'+(L[0]?L[0][1]:'')+'|'+(L[1]?L[1][1]:'');if(ui.fbKey===key&&!el.hidden)return;ui.fbKey=key;el.hidden=false;
+    el.innerHTML=`<div class="r1 lg ${L[0]?L[0][0]:''}">${L[0]?L[0][1]:`進み ${M.tick}/${TICKS}`}</div><div class="r2 lg">${L[1]?L[1][1]:'全員が同時に、少しずつ動く'}</div>`;return;}
+  if(!M||M.phase!=='plan'||!M.pve){if(!el.hidden)el.hidden=true;ui.fbKey=null;return;}
+  const F=getFC(M);if(!F){el.hidden=true;return;}const key=ui.fcSig+'|'+ui.sel+'|'+ui.peek;if(ui.fbKey===key&&!el.hidden)return;ui.fbKey=key;el.hidden=false;
+  const hpS=(a,b,mx)=>b==null?`<b class="hp">${a}</b>`:`<b class="hp">${a}</b><i class="ar">→</i><b class="hp${b<=0?' dead':b<=mx*.35?' lo':''}">${b<=0?0:b}</b>`;
+  const nm=u=>`<b class="nm" style="color:${shex(u.side)}">${esc(fbName(u))}</b>`;
+  const sel=ui.sel&&byId(M,ui.sel),pk=ui.peek&&byId(M,ui.peek);let r1='',r2='';
+  if(pk&&pk.alive&&pk.side!=='P'){const E=F.end[pk.uid];
+    r1=`${nm(pk)}<span class="lab">HP</span>${hpS(pk.hp,E&&E.hp!==pk.hp?(E.alive?E.hp:0):null,pk.maxhp)}<span class="mx">/${pk.maxhp}</span>${pk.armorMax?`<span class="lab">鎧</span><b class="hp">${Math.max(0,pk.armor)}</b><span class="mx">/${pk.armorMax}</span>`:''}`;
+    const atk=new Map();for(const e of F.ev)if(e.k==='atk'&&!e.splash&&e.a===pk.uid){const g=atk.get(e.e)||{d:0,n:0};g.d+=Math.max(0,e.d||0);g.n++;atk.set(e.e,g);}
+    const tg=[...atk.entries()].map(([id,g])=>{const t=byId(M,id);return t?`${esc(fbName(t))} ${g.d>0?'-'+g.d:'0'}`:'';}).filter(Boolean);
+    const hp=sel?hitPreview(M,sel).find(x=>x.e.uid===pk.uid):null;
+    r2=`<span>${tg.length?'このターン：'+tg.join('・')+'を攻撃':'このターンは、誰も攻撃しない'}</span>${sel?`<span>${esc(fbName(sel))}の行き先から：${hp?`命中${hp.hit}%・威力${hp.pw}${hp.cv?'（遮蔽で半分）':''}`:'届かない'}</span>`:''}`;}
+  else if(sel&&sel.alive){const E=F.end[sel.uid];if(!E){el.hidden=true;return;}const S=fcSum(M,F,sel),g=S.mine[0];
+    r1=`${nm(sel)}${hpS(F.hp0[sel.uid],E.alive?E.hp:0,sel.maxhp)}${E.alive?'':'<b class="dead">倒れる</b>'}`;
+    if(g){const t=byId(M,g.uid),TE=F.end[g.uid];if(t)r1+=`<i class="vs">⚔</i>${nm(t)}${hpS(F.hp0[g.uid],TE?(TE.alive?TE.hp:0):null,t.maxhp)}${g.kill?`<b class="kill">${g.kill==='ally'?'味方と倒す':'倒す'}</b>`:g.brk?'<b class="kill">崩す</b>':''}`;
+      r2=`<span class="o">${fcPct(g.p)}・${g.d>0?`${g.d}ダメ${g.n>1?`（${g.hit}/${g.n}回）`:''}`:fcRes(g.r,1)}${S.mine.length>1?`・ほか${S.mine.length-1}体`:''}</span>`;}
+    const IN=[];for(const q of S.inc.map(q=>{const a=byId(M,q.uid);return{t:`${a?esc(fbName(a)):'？'} ${q.d>0?'-'+q.d:fcRes(q.r,0)}`,d:q.d};}).concat(S.area.map(q=>({t:`${esc(q.n)} -${q.d}`,d:q.d})))){const o=IN.find(z=>z.t===q.t);if(o){o.n++;o.d+=q.d;}else IN.push(Object.assign({n:1},q));}// 同じ名前・同じ結果はまとめる（鎌鼬 受け止める×2）
+    if(IN.length){const tot=IN.reduce((a,b)=>a+b.d,0),many=IN.length>1||IN[0].n>1;r2+=`<span class="e">受ける：${many&&tot>0?`計-${tot}（`:''}${IN.slice(0,3).map(q=>q.t+(q.n>1?'×'+q.n:'')).join('・')}${IN.length>3?'…':''}${many&&tot>0?'）':''}</span>`;}
+    // 攻撃のほかに減る分（呪具の代償・巻きこみなど）。HPの見込みと足し算が合うように
+    {const rem=E.alive?F.hp0[sel.uid]-E.hp-IN.reduce((a,b)=>a+b.d,0):0;if(rem>0)r2+=`<span class="e">${F.ev.some(e=>e.k==='atk'&&e.a===sel.uid&&TRIG[e.t]&&TRIG[e.t].curse)?'呪具の代償':'ほか'} -${rem}</span>`;}
+    if(!S.mine.length&&!IN.length){const near=M.units.filter(e=>e.alive&&e.side!=='P'&&F.end[e.uid]&&F.end[e.uid].alive&&!e.ward).map(e=>Math.hypot(F.end[e.uid].x-E.x,F.end[e.uid].y-E.y)).sort((a,b)=>a-b)[0];
+      const hp=hitPreview(M,sel);r2=`<span>誰ともぶつからない${near!=null?`（いちばん近い敵まで${Math.round(near)}マス）`:''}</span>${hp.length?`<span>行き先から届く：${hp.slice(0,2).map(h=>`${esc(fbName(h.e))} 命中${h.hit}%`).join('・')}</span>`:''}`;}
+    const d=destOf(sel);if(E.alive&&(E.x!==d[0]||E.y!==d[1])&&!sel.chase)r2=`<span class="e">予定の場所まで行けない</span>`+r2;}
+  else{const L=M.units.filter(u=>u.side==='P'&&u.alive&&F.end[u.uid]&&F.hp0[u.uid]>F.end[u.uid].hp).map(u=>`${esc(fbName(u))} -${F.hp0[u.uid]-Math.max(0,F.end[u.uid].hp)}`);
+    r1='<span class="lab">このターンの見込み</span>';r2=L.length?`<span class="e">受ける傷：${L.join('・')}</span>`:'<span>誰も傷を受けない</span>';}
+  el.innerHTML=`<div class="r1">${r1}</div><div class="r2">${r2}</div>`;}
 // 遊んで覚えるチュートリアル（2026-12-04 テストプレイの感想「チュートリアルをやらせてください」）
 //   灯籠編 第1話の鎌鼬の戦い、1ターン目。鳴海の指示どおりに1手ずつ実際に操作する。端末ごとに1回（「飛ばす」もできる）
 //   手順：ok＝満たしたら自動で次へ／btn＝「次へ」で進む。hl＝光らせる部品、cell＝光らせるマス
 const COACH=[
-  {t:'点線と矢印が、鎌鼬の行動予定だ。どこへ動いて、誰を狙うか、先に読める',sub:'敵はこの予定どおりに動く',btn:1},
+  {t:'点線が鎌鼬の通り道、輪が行き先だ。赤いマスには、鎌鼬の攻撃が届く',sub:'敵はこの予定どおりに動く。先に読めるのが、こっちの強みだ',btn:1},
   {t:'まずは、あんたの駒をタップしろ',sub:'光っている駒',cell:M=>{const u=coachPc(M);return u&&[u.x,u.y];},ok:M=>ui.sel===(coachPc(M)||{}).uid},
   {t:'光っているマスをタップ。そこへ動く',sub:'ほかのマスでもいい。色のついたマスが、行ける範囲',cell:M=>ui.coachCell,ok:M=>{const u=coachPc(M);return u&&u.path.length>0;},hl:null},
-  // 2026-12-05 作者：「動いた先で敵とぶつからないと吹き出しが出ない」→ぶつかる所へ動かし直させる（ぶつかっていれば飛ばす）
+  // 2026-12-05 作者：「動いた先で敵とぶつからないと吹き出しが出ない」→ぶつかる所へ動かし直させる（ぶつかっていれば飛ばす）。2026-12-10 吹き出しは上の帯に
   //   向きを変えればぶつかるなら、先に向きを変えさせる（向きは自動で合わせるが、守りを優先した向きになることがある）
   {v:M=>coachNeed(M),
    t:v=>v==='face'?'敵が向きの外だ。矢印で、鎌鼬のいる方を向け':'そこだと、鎌鼬とぶつからない。光っているマスへ動かし直せ',
-   sub:v=>v==='face'?'攻撃は、向いている前にしか届かない':'敵の予定の場所に攻撃が届くと、盤面に吹き出しが出る',
+   sub:v=>v==='face'?'攻撃は、向いている前にしか届かない':'鎌鼬とぶつかる所へ動くと、上の帯に「⚔ 鎌鼬」と出る',
    hl:()=>coachNeed(G.M)==='face'?'.pad':null,cell:M=>coachNeed(M)==='face'?null:ui.coachCell,ok:M=>coachNeed(M)==='ok'},
-  {t:'盤面の吹き出しを見ろ。金色が、あんたの攻撃の命中とダメージだ',sub:'赤は、受ける攻撃。敵をタップすると、届くかどうかも出る',btn:1},
+  {t:'盤面の上の帯を見ろ。このターンが終わったときの、あんたと鎌鼬のHPだ',sub:'下の段は命中とダメージ。受ける攻撃も出る。「倒す」と出れば、このターンで倒せる',hl:'#fcBar',btn:1},
   {t:'向きは、近くの敵の方へ自動で合わせてある。矢印で変えられる',sub:'前に色のついたマスが、攻撃の届く範囲。背中側は死角',hl:'.pad',btn:1},
   {t:'よし。「次へ」で、俺に移れ',sub:'決めたキャラには、下の並びに✓が付く',hl:'#uDone',ok:M=>{const u=coachPc(M);return !!(u&&ui.sel&&ui.sel!==u.uid);}},
   {t:'俺の番だ。迷ったら「このユニットをおまかせ」でいい',sub:'自分で動かしてもいい',hl:()=>ui.ptab==='do'?'#uAuto':'.ptab button[data-pt="do"]',ok:M=>M.units.filter(ctl).every(u=>ui.touched[u.uid])},
   {t:'全員決まった。「行動開始」で、みんな同時に動く',sub:'そのあとは、見ているだけでいい',hl:'#tGo',ok:M=>M.phase!=='plan'},
 ];
 const coachPc=M=>M.units.find(u=>u.mid===(G.scn&&G.scn.pcMid)&&u.alive);
-// 予測で、作ったキャラが敵を攻撃するか（＝盤面に金の吹き出しが出るか）
+// 予測で、作ったキャラが敵を攻撃するか（＝上の帯に相手が出るか）
 const coachAtk=M=>{const F=getFC(M),u=coachPc(M);return !!(F&&u&&F.ev.some(e=>e.k==='atk'&&e.a===u.uid&&!e.splash));};
 // ok＝ぶつかる／face＝向きを変えればぶつかる／move＝この場所ではぶつからない（盤面が変わるまで覚えておく）
 function coachNeed(M){const C=ui.coach,u=coachPc(M);if(!C||!u)return'ok';if(coachAtk(M))return'ok';const sg=fcSig(M);if(C.needSig===sg)return C.need;
@@ -3960,51 +4104,6 @@ function coachTick(){const M=G.M,C=ui.coach,el=$('#coach');if(!C||!el)return;if(
 function drawCoach(ctx,M,cs,ctr){const C=ui.coach;if(!C||C.i>=COACH.length)return;const S=COACH[C.i];const c=S.cell&&S.cell(M);if(!c)return;
   const k=.5+.5*Math.sin(fxNow()/220),x=ctr(c[0]),y=ctr(c[1]);ctx.save();ctx.strokeStyle=`rgba(242,210,122,${.55+.45*k})`;ctx.lineWidth=3;ctx.strokeRect(x-cs/2+1.5,y-cs/2+1.5,cs-3,cs-3);
   ctx.fillStyle=`rgba(242,210,122,${.12+.12*k})`;ctx.fillRect(x-cs/2,y-cs/2,cs,cs);ctx.restore();}
-// 盤面の吹き出し（2026-12-04 テストプレイの感想）。同じ日に「吹き出しで盤面が見えない」→小さな札にしたが「前の方が分かりやすい」→
-//   2行の吹き出しに戻し、出す量だけ減らした：
-//   選んだ駒の攻撃＝相手の頭上に金「酒 命中84%／10ダメ」、選んだ駒が受ける攻撃＝自分の頭上に赤い1つの吹き出し（計と相手ごとの行）
-//   ほかの味方が傷を受けるなら小さな赤い札「-3」。届く見込みは、敵をタップしたときだけ点線の吹き出し。上の「数字」ボタンで消せる
-const BUBX={font:11,fmax:14,pad:3,max:4,key:'yakyo-bub'};// fmax：字の大きさの上限（マスを大きくしたので、吹き出しが盤面を覆わないように。2026-12-10）
-ui.bubOff=(()=>{try{return localStorage.getItem(BUBX.key)==='off';}catch(e){return false;}})();
-function drawBubbles(ctx,M,cs,ctr){const F=getFC(M);if(!F||ui.fcPlay||ui.bubOff)return;const sel=ui.sel&&byId(M,ui.sel);const W=M.map.W*cs,H=M.map.H*cs,placed=[];
-  const at=(uid,tk)=>{const j=F.uids.indexOf(uid),f=F.fr[Math.min(tk,F.fr.length-1)];return j>=0&&f?f[j]:null;};
-  const bub=(x,y,lines,st,small)=>{const fs=Math.min(BUBX.fmax-(small?2:0),Math.max(small?9:10,Math.round((small?9:BUBX.font)*cs/24))),lh=fs+2;ctx.font=`700 ${fs}px ${fn('num')}`;
-    const w=Math.max(...lines.map(t=>ctx.measureText(t).width))+BUBX.pad*2+2,h=lines.length*lh+BUBX.pad*2;
-    let bx=Math.max(1,Math.min(W-w-1,x-w/2)),by=y-cs*.5-h-5;
-    for(let g=0;g<6;g++){const o=placed.find(r=>bx<r.x+r.w&&bx+w>r.x&&by<r.y+r.h&&by+h>r.y);if(!o)break;by=o.y-h-2;}
-    if(by<1)by=Math.min(H-h-1,y+cs*.5+5);placed.push({x:bx,y:by,w,h});
-    const bg=st==='o'?'rgba(240,186,104,.95)':st==='k'?'rgba(255,214,90,.98)':st==='e'?'rgba(214,60,88,.95)':'rgba(16,18,30,.9)',fg=st==='o'||st==='k'?'#1a1206':'#fff';
-    ctx.save();if(st==='k'){ctx.shadowColor='rgba(255,170,40,.95)';ctx.shadowBlur=10+4*Math.sin(fxNow()/160);}// 倒せる・崩せる：明るい金で、ふわりと光らせる
-    ctx.fillStyle=bg;ctx.strokeStyle=st==='p'?'rgba(240,186,104,.95)':st==='k'?'rgba(255,255,255,.9)':'rgba(0,0,0,.55)';ctx.lineWidth=st==='k'?1.6:1.2;if(st==='p')ctx.setLineDash([3,2]);
-    const r=4,up=by>y,tx=Math.max(bx+6,Math.min(bx+w-6,x));ctx.beginPath();ctx.moveTo(bx+r,by);
-    if(up){ctx.lineTo(tx-4,by);ctx.lineTo(tx,by-5);ctx.lineTo(tx+4,by);}
-    ctx.lineTo(bx+w-r,by);ctx.quadraticCurveTo(bx+w,by,bx+w,by+r);ctx.lineTo(bx+w,by+h-r);ctx.quadraticCurveTo(bx+w,by+h,bx+w-r,by+h);
-    if(!up){ctx.lineTo(tx+4,by+h);ctx.lineTo(tx,by+h+5);ctx.lineTo(tx-4,by+h);}
-    ctx.lineTo(bx+r,by+h);ctx.quadraticCurveTo(bx,by+h,bx,by+h-r);ctx.lineTo(bx,by+r);ctx.quadraticCurveTo(bx,by,bx+r,by);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.stroke();ctx.setLineDash([]);
-    ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';lines.forEach((t,i)=>ctx.fillText(t,bx+w/2,by+BUBX.pad+lh*i+lh/2+1));ctx.restore();};
-  const num=v=>Math.round(v*10)/10;
-  const res=(e,mine)=>e.r==='miss'?(mine?'外れる':'避ける'):e.r==='block'?(mine?'止められる':'受け止める'):e.r==='lead'?'行動力を奪う':e.r==='esc'?'足止め':null;
-  // ほかの味方が受ける傷：小さな1行の札
-  for(const u of M.units){if(u.side!=='P'||!u.alive||(sel&&u.uid===sel.uid))continue;const E=F.end[u.uid];if(!E)continue;const lost=F.hp0[u.uid]-E.hp;if(lost<=0&&E.alive)continue;
-    bub(ctr(E.x),ctr(E.y),[E.alive?`-${num(lost)}`:'倒れる'],'e',1);}
-  if(!sel)return;
-  const grp=new Map();
-  for(const e of F.ev){if(e.k!=='atk'||e.splash||(e.a!==sel.uid&&e.e!==sel.uid))continue;const key=e.a+'>'+e.e;const g=grp.get(key)||{e,n:0,d:0,hit:0};g.n++;if(e.d>0){g.d+=e.d;g.hit++;}grp.set(key,g);}
-  const inc=[];let incT=null,incD=0,k=0;
-  for(const g of grp.values()){const e=g.e,mine=e.a===sel.uid,T=at(e.e,e.tk);if(!T)continue;
-    const pr=e.p>=100?'必中':`${Math.round(twoRN(e.p)*100)}%`,tail=g.n>1?`（${g.hit}/${g.n}回）`:'';
-    if(mine){if(k++>=BUBX.max)continue;const Tu=byId(M,e.e),TE=F.end[e.e];
-      // 予測でこのターンのうちに倒れる／鎧が崩れるなら、はっきり言う（2026-12-10）
-      // とどめを刺すのが自分なら「倒す」、味方がとどめなら「味方と倒す」（とどめの決め方は hitCredit と同じ）
-      const bl=g.d>0&&TE&&!TE.alive?F.ev.findIndex(x=>x.k==='bail'&&x.uid===e.e):-1;let fin=null;for(let j=0;j<bl;j++){const x=F.ev[j];if(x.k==='atk'&&x.e===e.e&&x.d>0&&(!fin||x.tk!==fin.tk||x.d>=fin.d))fin=x;}
-      const kill=bl>=0?(fin&&fin.a!==sel.uid?' 味方と倒す':' 倒す'):'',brk=!kill&&F.ev.some(x=>x.k==='break'&&x.uid===e.e&&x.by===sel.uid);
-      bub(ctr(T[0]),ctr(T[1]),[(Tu?lbl(Tu)+' ':'')+(e.p>=100?'必中':'命中'+pr),g.d>0?`${num(g.d)}ダメ`+tail+(kill||(brk?' 崩す':'')):(res(e,1)||'―')],kill||brk?'k':'o');}
-    else{const A=byId(M,e.a);inc.push(`${A?lbl(A):'？'} ${pr} ${g.d>0?'-'+num(g.d)+tail:(res(e,0)||'―')}`);incD+=g.d;if(!incT)incT=T;}}
-  if(inc.length){const E=F.end[sel.uid];bub(ctr(incT[0]),ctr(incT[1]),[E&&!E.alive?'受ける攻撃：倒れる':`受ける攻撃 計-${num(incD)}`,...inc.slice(0,BUBX.max)],'e');}
-  // 敵をタップしたとき：移動先から、その敵に届くか
-  const pk=ui.peek&&byId(M,ui.peek);if(pk&&pk.alive&&pk.side!=='P'&&M.phase==='plan'){const h=hitPreview(M,sel).find(x=>x.e.uid===pk.uid),d=destOf(pk);
-    bub(ctr(d[0]),ctr(d[1]),h?[`${lbl(pk)} 命中${h.hit}%`,`威力${h.pw}${h.cv?'（遮蔽で半分）':''}`]:[`${lbl(pk)}`,'届かない'],'p');}
-}
 // 予測を再生：全員の動きを、半透明の駒で速回し
 function drawFcPlay(ctx,M,cs,ctr){const P=ui.fcPlay,F=ui.fc;if(!P||!F)return;const t=(fxNow()-P.t0)/FCX.step,n=F.fr.length-1,i=Math.min(n,Math.floor(t)),k=Math.min(1,t-i),a=F.fr[i],b=F.fr[Math.min(n,i+1)];
   ctx.fillStyle='rgba(8,10,16,.45)';ctx.fillRect(0,0,M.map.W*cs,M.map.H*cs);
@@ -4018,17 +4117,12 @@ function drawFcPlay(ctx,M,cs,ctr){const P=ui.fcPlay,F=ui.fc;if(!P||!F)return;con
   ctx.fillStyle='rgba(10,12,20,.85)';ctx.fillRect(4,4,cs*4.6,cs*.9);ctx.fillStyle='#e6ecf3';ctx.font=`700 ${Math.round(cs*.42)}px ${fn('num')}`;ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(`予測　進み ${Math.min(i+1,n)}/${n}`,8,4+cs*.45);}
 function playForecast(){const M=G.M,F=getFC(M);if(!F)return;ui.fcPlay={t0:fxNow()};sfx('ui');const end=F.fr.length*FCX.step+FCX.hold;
   const f=()=>{if(!ui.fcPlay||!G.M||G.M.phase!=='plan'){ui.fcPlay=null;if(G.M)draw();return;}draw();if(fxNow()-ui.fcPlay.t0<end)requestAnimationFrame(f);else{ui.fcPlay=null;draw();}};requestAnimationFrame(f);}
-function drawIntents(ctx,M,cs,ctr){const aimed={};
+// 2026-12-10：狙う相手の矢印と「狙」の印はやめた（このターンに攻撃しない駒の矢印が6割あり、うそになっていた）。危ないところは赤いマス（drawDanger）で見せる
+function drawIntents(ctx,M,cs,ctr){
   for(const u of M.units){if(!u.alive||u.side==='P'||inFog(M,u))continue;const rgb=scol(u.side),fk=M.fakeInt&&M.fakeInt[u.uid];
-    const d=fk?[fk.x,fk.y]:destOf(u),path=fk?[d]:u.path;
-    if(path.length){ctx.strokeStyle=`rgba(${rgb},.75)`;ctx.lineWidth=1.6;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(ctr(u.x),ctr(u.y));for(const[x,y]of path)ctx.lineTo(ctr(x),ctr(y));ctx.stroke();ctx.setLineDash([]);
-      ctx.beginPath();ctx.arc(ctr(d[0]),ctr(d[1]),cs*.36,0,Math.PI*2);ctx.stroke();}
-    const tid=fk?fk.tgt:(u.aiTarget||u.chase),t=tid&&byId(M,tid);
-    if(t&&t.alive&&t.side==='P'){aimed[t.uid]=(aimed[t.uid]||0)+1;const x0=ctr(d[0]),y0=ctr(d[1]),x1=ctr(t.x),y1=ctr(t.y),a=Math.atan2(y1-y0,x1-x0),L=Math.hypot(x1-x0,y1-y0)-cs*.45;if(L>cs*.3){
-      const xe=x0+Math.cos(a)*L,ye=y0+Math.sin(a)*L;ctx.strokeStyle=`rgba(${rgb},.9)`;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(xe,ye);ctx.stroke();
-      ctx.fillStyle=`rgba(${rgb},.95)`;ctx.beginPath();ctx.moveTo(xe,ye);ctx.lineTo(xe-Math.cos(a-.45)*cs*.28,ye-Math.sin(a-.45)*cs*.28);ctx.lineTo(xe-Math.cos(a+.45)*cs*.28,ye-Math.sin(a+.45)*cs*.28);ctx.closePath();ctx.fill();}}}
-  ctx.font=`700 ${Math.round(cs*.38)}px ${fn('num')}`;ctx.textAlign='center';ctx.textBaseline='middle';
-  for(const[uid,n]of Object.entries(aimed)){const t=byId(M,uid),x=ctr(t.x)+cs*.42,y=ctr(t.y)-cs*.42;ctx.fillStyle='rgba(255,84,112,.95)';ctx.beginPath();ctx.arc(x,y,cs*.24,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(n>1?String(n):'狙',x,y+1);}
+    const d=fk?[fk.x,fk.y]:destOf(u),path=fk?[d]:u.path,pk=ui.peek===u.uid;
+    if(path.length){ctx.strokeStyle=`rgba(${rgb},${pk?.95:.7})`;ctx.lineWidth=pk?2.2:1.6;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(ctr(u.x),ctr(u.y));for(const[x,y]of path)ctx.lineTo(ctr(x),ctr(y));ctx.stroke();ctx.setLineDash([]);
+      ctx.beginPath();ctx.arc(ctr(d[0]),ctr(d[1]),cs*.36,0,Math.PI*2);ctx.stroke();}}
 }
 function drawFan(ctx,u,px,py,arc,r,cs,rgb,alpha,dashed,sd){
   if(!arc)return;const W=G.M?G.M.map.W:19,gx=Math.round((px-cs/2)/cs),gy=Math.round((py-cs/2)/cs),c=fanCells(gx,gy,faceOf(u,sd||'M'),arc,r);
@@ -4056,7 +4150,7 @@ function drawUnitAt(ctx,u,px,py,cs,o){
   ctx.beginPath();ctx.arc(px,py,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
   if(!drawFace(ctx,u,px,py,r*.82)){ctx.fillStyle='#0b0d16';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`700 ${Math.round(cs*.42)}px ${fn('body')}`;ctx.fillText(u.s,px,py+cs*.01);}
   if(isAct(u,'bag')){ctx.setLineDash([2,2]);ctx.strokeStyle='rgba(11,13,22,.9)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(px,py,r*.82,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);}
-  const hp=u.alive?u.hp:0,ratio=u.maxhp?hp/u.maxhp:1;
+  const pre=ui.hpPre&&ui.hpPre[u.uid]!=null&&!o.down?ui.hpPre[u.uid]:null,hp=pre!=null?pre:u.alive?u.hp:0,ratio=u.maxhp?hp/u.maxhp:1;
   ctx.lineWidth=Math.max(2,cs*.09);ctx.strokeStyle='rgba(0,0,0,.6)';ctx.beginPath();ctx.arc(px,py,r+cs*.08,0,Math.PI*2);ctx.stroke();
   ctx.strokeStyle=ratio>.5?'#e6ecf3':ratio>.25?'#f0c04a':'#ff5470';ctx.beginPath();ctx.arc(px,py,r+cs*.08,-Math.PI/2,-Math.PI/2+Math.PI*2*ratio);ctx.stroke();
   // 覚悟ゲージ（下側の細い金の弧）
@@ -4066,6 +4160,9 @@ function drawUnitAt(ctx,u,px,py,cs,o){
     ctx.fillStyle=u.armor>0?'#b07cff':'#55406e';ctx.fillRect(x0,y0,w*Math.max(0,u.armor)/u.armorMax,cs*.12);
     if(u.broken||u.stunNow){ctx.font=`700 ${Math.round(cs*.36)}px ${fn('body')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('崩',px+r,py-r);ctx.fillStyle='#e7c6ff';ctx.fillText('崩',px+r,py-r);}}
   if(o.sel){ctx.strokeStyle='#f0c04a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,r+cs*.26,0,Math.PI*2);ctx.stroke();}
+  // HPの数字（2026-12-10、FEHにならう）：駒の左下。味方は琥珀、敵は陣営の色
+  if(!o.down&&hp>0&&cs>=16){const t=String(Math.round(hp)),tx=px-cs*.5+1,ty=py+cs*.5+1;ctx.font=`800 ${Math.round(cs*.36)}px ${fn('num')}`;ctx.textAlign='left';ctx.textBaseline='bottom';ctx.lineJoin='round';
+    ctx.lineWidth=3.2;ctx.strokeStyle='rgba(0,0,0,.92)';ctx.strokeText(t,tx,ty);ctx.fillStyle=u.side==='P'?'#f6c27a':shex(u.side);ctx.fillText(t,tx,ty);ctx.lineJoin='miter';}
   if(o.down){ctx.font=`700 ${Math.round(cs*.3)}px ${fn('body')}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='#000';ctx.strokeText('重傷',px,py+r+cs*.25);ctx.fillStyle='#ff8a8a';ctx.fillText('重傷',px,py+r+cs*.25);}
   ctx.globalAlpha=1;
 }
@@ -4123,6 +4220,7 @@ function draw(){
   const M=G.M;if(!M)return;const c=$('#cv'),ctx=c.getContext('2d'),cs=ui.cs;
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);const[sxo,syo]=shakeOff();ctx.setTransform(ui.dpr,0,0,ui.dpr,sxo*ui.dpr,syo*ui.dpr);
   drawCells(ctx,M,cs,ui.fog);drawTerrainFlags(ctx,M,cs);
+  if(M.phase==='plan'&&M.pve)try{drawDanger(ctx,M,cs);}catch(er){console.error(er);}
   const W=M.map.W,ctr=(x)=>x*cs+cs/2;
   const sel=M.phase==='plan'&&ui.sel?byId(M,ui.sel):null;
   if(sel&&sel.alive&&ui.dj){const left=planAP(sel);
@@ -4137,8 +4235,8 @@ function draw(){
     const fk=!own&&M.phase==='plan'&&M.fakeInt&&M.fakeInt[u.uid];
     if(M.phase==='plan'&&(own||M.pve)){const d=fk?[fk.x,fk.y]:destOf(u),ff=fk?fk.f:u.f;px=ctr(d[0]);py=ctr(d[1]);ux={x:d[0],y:d[1],f:ff,f2:fk?ff:u.f2};}else[px,py]=pos(u);
     const strong=u.uid===ui.sel&&M.phase==='plan';
-    const base=own?(strong?.2:.07):(M.phase==='plan'&&M.pve?.1:.06);
-    for(const p of profiles(u)){const mul=p.sd==='S'?.6:1;if(p.k==='snipe'){drawFan(ctx,ux,px,py,SNIPE_CORE,p.r,cs,rgb,base*mul,p.sd==='S',p.sd);drawFan(ctx,ux,px,py,p.arc,p.r,cs,rgb,base*mul*.3,true,p.sd);}else drawFan(ctx,ux,px,py,p.arc,p.r,cs,rgb,base*mul,p.sd==='S',p.sd);}
+    const base=own?(strong?.2:.07):.06;
+    if(own||!(M.phase==='plan'&&M.pve))for(const p of profiles(u)){const mul=p.sd==='S'?.6:1;if(p.k==='snipe'){drawFan(ctx,ux,px,py,SNIPE_CORE,p.r,cs,rgb,base*mul,p.sd==='S',p.sd);drawFan(ctx,ux,px,py,p.arc,p.r,cs,rgb,base*mul*.3,true,p.sd);}else drawFan(ctx,ux,px,py,p.arc,p.r,cs,rgb,base*mul,p.sd==='S',p.sd);}
     let gi=0;for(const sd of SIDES){const t=live(u,sd);if(isGuardT(t)){drawShieldArc(ctx,ux,px,py,cs,rgb,strong?.95:.55,gi?.78:.6,TRIG[t].arc,sd);gi++;}}
     for(const sd of SIDES){const t=live(u,sd);if(t&&!isGuardT(t)&&!isAtk(t)&&TRIG[t].arc)drawAwareArc(ctx,ux,px,py,cs,rgb,strong?.85:.45,TRIG[t].arc,sd);}
   }
@@ -4193,7 +4291,8 @@ function draw(){
   // このカウントで倒れた駒：攻撃が当たる瞬間までは残し、そのあと薄れて消える（撃破の文字より先に消えないように）
   {const an=ui.anim;if(an&&an.seenBail)for(const u of M.units){if(u.alive||u.down||!an.seenBail[u.uid])continue;
     const al=!an.fired?1:Math.max(0,1-(fxNow()-(an.killT||fxNow()))/FXC.fade);if(al<=0)continue;const[px,py]=pos(u);drawUnitAt(ctx,u,px,py,cs,{alpha:al});}}
-  if(M.phase==='plan'&&M.pve)try{drawBubbles(ctx,M,cs,ctr);drawCoach(ctx,M,cs,ctr);}catch(er){console.error(er);}
+  if(M.phase==='plan'&&M.pve)try{drawCoach(ctx,M,cs,ctr);}catch(er){console.error(er);}
+  try{renderFcBar();}catch(er){console.error(er);}
   // 演出：攻撃の前（踏み込み・符・照準）、天気、粒、閃光
   if(an)preFX(ctx,an,p,ctr);
   drawWeather(ctx,M,W*cs,M.map.H*cs);
@@ -4213,10 +4312,10 @@ function animate(ev,dur,done){
     if(e.k==='break')hs=Math.max(hs,H.brk);}
   if(ui.speed>1)hs*=.55;
   const hasAtk=ev.some(e=>e.k==='atk'||e.k==='bail'||e.k==='train'||e.k==='demon'||e.k==='tide'||(e.k==='light'&&e.hits.length)||(e.k==='note'&&e.sk));
-  ui.anim={ev,mv,seenBail,dur,clock:0,last:fxNow(),hs,hsUntil:0,fired:!hasAtk};
+  ui.anim={ev,mv,seenBail,dur,clock:0,last:fxNow(),hs,hsUntil:0,fired:!hasAtk};if(!hasAtk)ui.hpPre=null;
   const fr=()=>{const an=ui.anim;if(!G.M||!an)return;const now=fxNow(),dt=Math.min(250,now-an.last);an.last=now;// 遅い端末でもスローにならないよう、実時間で進める
     if(now>=an.hsUntil)an.clock+=dt;
-    if(!an.fired&&an.clock/an.dur>=FXC.impact){an.fired=true;an.clock=an.dur*FXC.impact;try{impactFX(an);}catch(er){console.error(er);}an.hsUntil=now+an.hs;}
+    if(!an.fired&&an.clock/an.dur>=FXC.impact){an.fired=true;ui.hpPre=null;an.clock=an.dur*FXC.impact;try{impactFX(an);}catch(er){console.error(er);}an.hsUntil=now+an.hs;}
     try{draw();}catch(er){console.error(er);}if(an.clock<an.dur||now<an.hsUntil)requestAnimationFrame(fr);else{ui.anim=null;draw();done();}};
   requestAnimationFrame(fr);
 }
@@ -9715,15 +9814,15 @@ function hoTry(h,c,n){
 
 /* ---- 用語集：ゲームの中の言葉を、ひとつずつ短く説明する（友人のテストプレイの指摘から） ---- */
 const TUT={
-  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは、近くの敵の方へ自動で合わせる（矢印のボタンで変えられる）。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','決めたキャラには✓が付く。「次へ」で次の仲間に移り、全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
-  plan:{t:'敵の動きを読む',b:['点線：敵の通り道。','輪：行き先。','矢印：狙っている相手。','「狙」の印：狙われている味方。','敵はこの予定どおりに動く。カードの「予測」には、誰をいつ攻撃し、当たる確率とダメージがいくつかが出る。']},
+  move:{t:'動かし方',b:['自分の駒をタップして、行きたいマスをタップする。向きは、近くの敵の方へ自動で合わせる（矢印のボタンで変えられる）。','色のついたマスが攻撃の届く範囲。相手がそこに入ると、自動で攻撃する。','駒の左下の数字は、いまのHP。','決めたキャラには✓が付く。「次へ」で次の仲間に移り、全員決めたら「行動開始」。全員が同時に、少しずつ動く。','迷ったら「全員おまかせで開始」。']},
+  plan:{t:'敵の動きを読む',b:['点線：敵の通り道。','輪：行き先。','赤いマス：このターンに、敵の攻撃が届きうるところ。濃いほど、多くの敵が届く。敵をタップすると、その敵の分だけが出る。','敵はこの予定どおりに動く。盤面の上の帯に、このまま動いたときのHPの見込みが出る。']},
   ap:{t:'行動力',b:['1ターンに使える力。移動は1マス3、攻撃は武器ごとに2〜4、攻撃を受け止めるのに1。','動きすぎると、撃てる回数が減る。']},
   stance:{t:'構え',b:['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（当たりやすく、前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすくなり、守りが半分）。','待ち構えている側が、撃ち合いに強い。']},
-  forecast:{t:'予測',b:['カードのいちばん上の「予測」は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','「何進み目に誰とぶつかるか」「誰が予定の場所まで行けないか（止の印）」が分かる。すれ違うなら、道をふさぐか、待ち構えよう。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
+  forecast:{t:'予測',b:['盤面の上の帯は、このまま動いたら1ターンがどう進むかを、裏で試したもの。','1行目：選んだ駒のHP（いま→ターンの終わり）と、攻撃する相手のHP。「倒す」「崩す」が出たら、このターンのうちに倒せる・鎧を崩せる。','2行目：命中とダメージ。受ける攻撃（計と相手ごと）。','予定の場所まで行けない駒には、盤面に「止」の印。カードの「予測」には、何進み目に誰とぶつかるかが並ぶ。','「予測を再生」で、全員の動きを速回しで見られる。運しだいで外れることもある。']},
   ult:{t:'覚悟と切り札',b:['攻撃する・受ける・とどめを刺すと、覚悟が溜まる。満ちたら、カードの「切り札」を押して構えると、そのターンに放つ。','使うと覚悟は0に戻り、また溜まれば使える。']},
   terrain:{t:'地形',b:['盾の印の箱（遮蔽）：入れない。隣に立てば、その向こうからのダメージが半分。','暗いマス（暗がり）：2マスより遠くからは当たりにくい。','高い場所：射撃の射程+1。','紫のマス（境の薄い場所）：そこに立つ怪異が強くなる。']},
   armor:{t:'妖気の鎧と崩し',b:['怪異は妖気の鎧をまとっている。鎧があるうちはダメージが減る。','削り切ると崩れて、次のターンまで動けず、受けるダメージが1.5倍になる。','紫のマスは境が薄い場所。そこに立つ怪異は強くなり、鎧も戻っていく。']},
-  fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','2マスまで近づけば、本当の動きが見える。']},
+  fox:{t:'嘘の行動予定',b:['天気雨の夜は、狐の幻が混じる。いくつかの行動予定は嘘。','赤いマスと上の帯の予測も、見えている予定をもとに出す。嘘の予定の狐は、予測どおりには動かない。','2マスまで近づけば、本当の動きが見える。']},
   skill:{t:'スキル',b:['スキルは、使いたいターンに選ぶ（選ばなければ使わない）。攻撃のスキルは、選んだターンなら何度でも撃てる。1戦闘に使えるターン数が決まっている。','効いた瞬間に、名札でスキル名と効き目が出る。','霊弾や投擲のように、範囲内の何体かに同時に当たるものもある。']},
   ultform:{t:'切り札を作る',b:['切り札は名簿で作り変えられる。形（一撃・掃射・遠当て・再起・守護）を選び、強みを付けるなら弱みも1つ付ける。','名前も自由に付けられる。戦闘では、その名前をカットインで叫ぶ。','契約者と祀りの家は、契約の相手（祀りの家は土地神）を呼ぶ「顕現」も選べる。']},
   lantern:{t:'灯籠を守る',b:['灯籠の隣に相手がいて、こちらが誰もいないと、ターンごとに削れる。数字はあと何回で壊れるか。','相手の行動予定を見て、灯籠へ向かう者の前に立とう。']},
@@ -9731,7 +9830,7 @@ const TUT={
   ally:{t:'CPUが動かす味方',b:['「味」の印の味方は、自分で判断して動く。指示は出せない。','チップをタップすると、行動予定や持っているものが見られる。']},
   hold:{t:'籠城',b:['最後のターンまで灯籠を守り切れば勝ち。親玉を倒しても勝ち。','駆けつける仲間は、決まったターンにあなたのそばに現れる。','敵も、途中から別の入口へ回りこんでくることがある。相棒の知らせに気をつける。']},
   train:{t:'回送列車',b:['赤く光る線路には、そのターンの終わりに回送列車が走り抜ける。そこに立っていると大きなダメージ（怪異の側は無事）。','跨線橋の上は線路ではないので安全。','駅員が本性を現すと、列車の間隔が短くなる。']},
-  fog:{t:'記憶の霧',b:['回収班の班長のまわり（白くかすんだマス）では、敵の行動予定が見えない。','霧の中の敵が何をするかは、動くまで分からない。霧を撒く班長を先に倒せば、霧は晴れる。']},
+  fog:{t:'記憶の霧',b:['回収班の班長のまわり（白くかすんだマス）では、敵の行動予定が見えない。','霧の中の敵が何をするかは、動くまで分からない。赤いマス（危険範囲）と上の帯の予測は、その敵がいまの場所から動かないものとして出す。','霧を撒く班長を先に倒せば、霧は晴れる。']},
   run:{t:'持ち逃げ',b:['品を持った相手は、上の端（逃げ道）へ走っていく。逃げきられたら失敗。','倒せば品を取り返せる。','隣に立たれた相手は、そのターン1マスしか逃げられない。行く手に回りこもう。']},
   bolt:{t:'出口の閂',b:['閂をかける人が出口のマスでターンを終えるたびに、閂が1つ進む。決まった数まで進めば出口が閉じる。','閂をかける人は動けない。倒れたら、出口は閉められない。周りを守りきろう。']},
   guide:{t:'迎え提灯',b:['提灯に導かれている人（攻撃は当たらない）は、灯っている提灯の数だけ、上の端の出口へ歩いていく。出口に着いたら連れ去られて失敗。','提灯の灯を全部消すか、親玉の大提灯を倒すと、その人は足を止める。','提灯を一つ消すたびに、歩みは遅くなる。先に、灯を。']},
@@ -9754,14 +9853,14 @@ const GIM=[
   {k:'light',on:M=>!!M.light,c:'#c8ebff',n:'灯台の灯',l:'白く照らされたマスにいる怪異は、ターンの終わりに鎧が削れる。照らされる所へ追いこむ'},
   {k:'bell',on:M=>M.bell&&!M.bell.done,c:'#78e6a0',n:'沈んだ鐘',l:'緑の輪が鐘の綱。3本とも切れば達成。鐘が鳴るたびに、綱のそばに海のものが出る'},
   {k:'bound',on:M=>!!M.bound,c:'#78c8ff',n:'結ばれた二人',l:'町の人は青い枠（出口）へ歩き、近くの帰り人をかばう。帰り人を倒せば糸が切れる'},
-  {k:'fog',on:M=>!!M.fog&&M.units.some(f=>f.alive&&f.fogger&&f.side!=='P'),c:'#e1e6f0',n:'記憶の霧',l:'白くかすんだマスの敵は、行動予定が見えない。霧を撒く班長を倒せば晴れる'},
+  {k:'fog',on:M=>!!M.fog&&M.units.some(f=>f.alive&&f.fogger&&f.side!=='P'),c:'#e1e6f0',n:'記憶の霧',l:'白くかすんだマスの敵は、行動予定が見えない。赤いマスも予測も、いまの場所から動かないものとして出す。霧を撒く班長を倒せば晴れる'},
   {k:'run',on:M=>M.runEnd&&M.units.some(u=>u.alive&&u.runner),c:'#7fd4e8',n:'持ち逃げ',l:'品を持った敵が上の逃げ道へ走る。倒すか、隣に立って足を止める'},
   {k:'bolt',on:M=>M.bolt&&!M.bolt.done,c:'#f2d27a',n:M=>`出口の閂 ${M.bolt.n}/${M.bolt.need}`,l:'閂をかける人が金の枠のマスでターンを終えるたびに進む。その人を守りきる'},
   {k:'guide',on:M=>M.guide&&!M.guide.stopped&&!M.guide.done,c:'#ffbe5a',n:'迎え提灯',l:'導かれる人は、灯っている提灯の数だけ上の出口へ歩く。提灯を全部消せば止まる'},
   {k:'walk',on:M=>M.walk&&!M.walk.done,c:'#ffc878',n:'輪へ歩く人',l:'七瀬が点線の輪へ歩いていく。隣に立ってターンを終えれば止まる'},
   {k:'escape',on:M=>!!M.escape,c:'#e8a33c',n:'逃がす',l:'「守」の若者は上の出口へ逃げる。影の行く手に立って、道をふさぐ'},
   {k:'lantern',on:M=>M.lantern&&M.lantern.hp>0,c:'#e8a33c',n:M=>`${M.lantern.n||'灯籠'} あと${M.lantern.hp}`,l:M=>`${M.lantern.n||'灯籠'}の隣に敵だけがいると、ターンごとに削れる。前に立って守る`},
-  {k:'fox',on:M=>M.weather==='kitsune',c:'#ffe1a0',n:'天気雨',l:'行動予定のいくつかは嘘。2マスまで近づけば、本当の動きが見える'},
+  {k:'fox',on:M=>M.weather==='kitsune',c:'#ffe1a0',n:'天気雨',l:'行動予定のいくつかは嘘。赤いマスも予測も、見えている予定のまま出る。2マスまで近づけば、本当の動きが見える'},
   {k:'mark',on:M=>M.mark&&!M.mark.done,c:'#f0f0ff',n:M=>`「${M.mark.label}」の印`,l:'印の隣でターンを終えると、名前が届く'},
 ];
 const gimVal=(v,M)=>typeof v==='function'?v(M):v;
@@ -9783,7 +9882,8 @@ const GLOSS=[
     ['行動力',['1ターンに使える力（11＋機動÷2）。','使い道：移動（1マス3。段差は重い）・攻撃（武器ごとに2〜4）・守り（攻撃を受け止めるたび1。0だと守れない）。','弾切れの次のターンは、装填で-4。','減らされる：重圧・制圧射撃・足止め狙撃など。増やせる：変化・突入・獣化（その分遠くまで動ける）。','移動と攻撃は同じ行動力を取り合う。大きく動くほど、撃てる回数が減る。']],
     ['攻撃範囲・死角','駒の前の色のついたマスが、攻撃の届く範囲。中に相手が入ると、自動で攻撃する。向きは上下左右の4つで、近くの敵の方へ自動で合わせる（矢印で変えられる）。範囲の外（背中側）が死角で、死角からの攻撃は防げない。'],
     ['地形',['遮蔽（盾の印の箱）：入れない。隣にいると、その向こうからの攻撃のダメージが半分。','暗がり（暗いマス）：2マスより遠くからの攻撃が当たりにくい。','高所（高さ2以上）：射撃の射程+1・命中が上がる。','境の薄い場所（紫）：そこに立つ怪異は威力が上がり、鎧が戻る。']],
-    ['行動予定',['作戦中、敵がこれからどう動くかが見える。敵はこの予定どおりに動く。','点線：移動の道すじ。','輪：移動先。','矢印：狙っている相手。','「狙」の印：狙われている味方。']],
+    ['行動予定・危険範囲',['作戦中、敵がこれからどう動くかが見える。敵はこの予定どおりに動く。','点線：移動の道すじ。','輪：移動先。','赤いマス（危険範囲）：このターンに、敵の攻撃が届きうるところ。濃いほど、多くの敵が届く。敵をタップすると、その敵の分だけが出る。上の「危険範囲」ボタンで消せる。','霧の中の敵は予定が見えないので、いまの場所から届く分だけを赤くする。','天気雨の嘘の予定も、見えている予定のまま赤くする。']],
+    ['予測（盤面の上の帯）',['このまま動いたら、1ターンがどう進むかを裏で試したもの（運しだいで外れることもある）。','1行目：選んだ駒のHP（いま→ターンの終わり）と、攻撃する相手のHP。「倒す」「崩す」は、このターンのうちに倒せる・鎧を崩せるということ。','2行目：命中とダメージ、受ける攻撃。','下の並びの赤い札（-5 など）は、その駒がこのターンに受ける傷の見込み。']],
     ['構え',['移動したあとの行動力の残りで、自動で決まる。','残り9以上：待ち構え（命中+10・前と横からの攻撃を減らす）。','残り3以下：無防備（当たりやすく、守りが半分）。','それ以外：ふつう。行動力の多いキャラは、動いても構えていられる。']],
     ['スキル',['キャラが覚えている特技。','常時：持っているだけで効く。','発動・攻撃：1戦闘に使える数が決まっている。使いたいターンに選ぶ（選ばなければ使わない）。','「回」はその場で1回効く。「ターン」は選んだターンのあいだ続く（攻撃のスキルは何度でも撃てる）。']],
     ['命中率','攻撃が当たる見込み。高い命中率はほぼ確実に当たり、低い命中率はめったに当たらない（数字より極端に出る）。'],
@@ -9847,10 +9947,10 @@ function renderGloss(){const h=GLOSS.map(([t,list])=>`<details class="gsec"><sum
 function bindBattle(){
   $('#cv').addEventListener('click',onBoardTap);
   $('#bGo').onclick=goCheck;$('#tGo').onclick=goCheck;$('#tFc').onclick=()=>{if(G.M&&G.M.phase==='plan')playForecast();};
-  {const nb=$('#tNum'),sync=()=>{nb.setAttribute('aria-pressed',!ui.bubOff);nb.textContent=ui.bubOff?'数字：消':'数字';nb.title=ui.bubOff?'盤面の命中・ダメージの札を出す':'盤面の命中・ダメージの札を消す';};sync();
-    nb.onclick=()=>{ui.bubOff=!ui.bubOff;try{localStorage.setItem(BUBX.key,ui.bubOff?'off':'on');}catch(e){}sync();sfx('ui');if(G.M)draw();};}
+  {const nb=$('#tNum'),sync=()=>{nb.setAttribute('aria-pressed',!ui.dangerOff);nb.textContent=ui.dangerOff?'危険範囲：消':'危険範囲';nb.title=ui.dangerOff?'敵の攻撃が届くマスを赤く出す':'敵の攻撃が届くマスの赤を消す';};sync();
+    nb.onclick=()=>{ui.dangerOff=!ui.dangerOff;try{localStorage.setItem(DGX.key,ui.dangerOff?'off':'on');}catch(e){}sync();sfx('ui');if(G.M)draw();};}
   $('#bAutoAll').onclick=()=>{const M=G.M;if(M.phase!=='plan')return;aiPlan(M,'P',2);for(const u of M.units)if(u.side==='P'){ui.touched[u.uid]=1;if(u.uses&&!u.sub){const a=aiPickAct(M,u);if(a)u.sub=a;}}sfx('ui');execute();};// 全員の行動をCPUに任せて、そのまま始める（スキル・切り札もCPUが判断）
-  $('#bSpeed').onclick=()=>{ui.speed=ui.speed>1?1:3;$('#bSpeed').textContent=ui.speed>1?'通常速度':'早送り';};
+  $('#bSpeed').onclick=()=>{ui.speed=ui.speed>1?1:3;$('#bSpeed').textContent=$('#tSpeed').textContent=ui.speed>1?'通常速度':'早送り';};$('#tSpeed').onclick=()=>$('#bSpeed').click();
   $('#bQuit').onclick=()=>{if(G.scn&&!confirm('撤退して依頼を放棄します（経験点なし・ロストなし）。よろしいですか？'))return;stopTimer();ui.anim=null;G.M=null;G.scn=null;show('home');initHub();};
   window.addEventListener('resize',()=>{if(G.M&&G.scr==='battle'){sizeCanvas();draw();}});
   bindReplay();
